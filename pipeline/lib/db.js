@@ -55,6 +55,10 @@ class SupabaseDb {
   async remindersDue() { return await this.q(this.sb.from('v_reminders_due').select(EVENT_COLS), 'v_reminders_due'); }
   async getPublications(eventId) { return await this.q(this.sb.from('publications').select('id,event_id,kind,status,published_at,fb_post_id').eq('event_id', eventId), 'publications.select'); }
   async upsertPublication(row) { return await this.q(this.sb.from('publications').upsert(row, { onConflict: 'event_id,kind' }).select('id,event_id,kind,status').single(), 'publications.upsert'); }
+  async publishedSince(iso) {
+    const rows = await this.q(this.sb.from('publications').select('kind,status,events(category,town)').eq('kind', 'main').in('status', ['published', 'queued', 'publishing']).or(`published_at.gte.${iso},scheduled_for.gte.${iso}`), 'publications.today');
+    return rows.map(r => ({ category: r.events && r.events.category, town: (r.events && r.events.town) || '' }));
+  }
   async countPublishedSince(iso) {
     const { count, error } = await this.sb.from('publications').select('id', { count: 'exact', head: true }).in('status', ['published', 'queued']).gte('created_at', iso);
     if (error) throw new Error('Supabase (publications.count): ' + error.message); return count || 0;
@@ -117,6 +121,7 @@ class MemoryDb {
   async getPublications(id) { return this.pubs.filter(p => p.event_id === id); }
   async upsertPublication(row) { const i = this.pubs.findIndex(p => p.event_id === row.event_id && p.kind === row.kind); const r = { id: i >= 0 ? this.pubs[i].id : this.pubs.length + 1, ...row }; if (i >= 0) this.pubs[i] = r; else this.pubs.push(r); return r; }
   async countPublishedSince() { return 0; }
+  async publishedSince() { return this.pubs.filter(p => p.kind === 'main' && ['published', 'queued', 'publishing'].includes(p.status)).map(p => { const e = this.events.find(x => x.id === p.event_id) || {}; return { category: e.category, town: e.town || '' }; }); }
   async insertError(row) { this.errors.push(row); }
   async insertUsage(row) { this.usage.push(row); }
   async monthSpent() { return 0; }

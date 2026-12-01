@@ -84,7 +84,8 @@ Na tej samej stronie, zakładka **Variables → New repository variable**:
 | `DISCOVERY_DAYS` | `1` | dni odkrywania (1=pon … 7=niedz, np. `1,4`) |
 | `XAI_EXTRACT_MODEL` | jak `XAI_MODEL` | model do ekstrakcji (najtańszy dostępny) |
 | `PAGE_TEXT_LIMIT` | `8000` | max znaków tekstu strony wysyłanych do Groka |
-| `SCHEDULE_POSTS` | `true` | planowanie postów na sloty 08:00–20:00 (`false` = publikacja od razu) |
+| `MAX_POSTS_PER_RUN` | `2` | postów na jedno uruchomienie publikujące (4 uruchomienia × 2 = 8 dziennie) |
+| `SCHEDULE_POSTS` | `false` | eksperymentalne planowanie przez Graph (`scheduled_publish_time`); nieprzetestowane na żywo, domyślnie wyłączone |
 | `XAI_MODEL` | `grok-4.20-0309-non-reasoning` | model |
 
 ## 4. Pierwsze uruchomienie (bez publikacji)
@@ -99,10 +100,13 @@ Na tej samej stronie, zakładka **Variables → New repository variable**:
 1. Przejrzyj kilka raportów: czy wydarzenia są prawdziwe, teksty poprawne, a banery dobre.
 2. Upewnij się, że sekrety `META_PAGE_ID` i `META_PAGE_TOKEN` są ustawione.
 3. **Settings → Secrets and variables → Actions → Variables**: ustaw `PUBLISH_ENABLED` = `true`.
-4. Przebieg z harmonogramu publikuje wtedy max 8 postów dziennie. Domyślnie posty są **planowane** na sloty 08:00–20:00 (`scheduled_publish_time`). Wyłączysz to zmienną `SCHEDULE_POSTS=false`, a wtedy posty wychodzą od razu.
-5. Wyłączenie publikacji = `PUBLISH_ENABLED` z powrotem na `false` (albo usunięcie zmiennej).
+4. Posty rozkładają się w czasie przez **kilka uruchomień dziennie** (bez planowania po stronie Facebooka): 06:00 zbieranie, 08:00 / 12:00 / 16:00 / 19:00 publikacja po max 2 posty, razem max 8. Każde uruchomienie publikujące liczy, ile postów już wyszło dziś (także limity 2 na kategorię i 2 na miejscowość), i tuż przed wysłaniem jeszcze raz sprawdza w bazie, czy wydarzenie nie ma już posta – opublikowane wydarzenie nigdy nie wraca do kolejki (widok `v_publish_queue` + unikalne `(event_id, kind)` w `publications`).
+5. Przypomnienie wychodzi 2 dni przed wydarzeniem w pierwszym uruchomieniu publikującym tego dnia (pomijane, jeśli post główny ma < 3 dni).
+6. Wyłączenie publikacji = `PUBLISH_ENABLED` z powrotem na `false` (albo usunięcie zmiennej).
 
-Ręczne uruchomienie z zaznaczonym „Tryb testowy” nigdy nie publikuje, nawet przy `PUBLISH_ENABLED=true`.
+Ręczne uruchomienie z zaznaczonym „Tryb testowy” nigdy nie publikuje, nawet przy `PUBLISH_ENABLED=true`. Pole „mode” w ręcznym uruchomieniu: `full`, `collect` (tylko zbieranie) albo `publish` (tylko kolejka).
+
+Ręczna publikacja jednego szkicu (np. po poprawce redaktora): `node pipeline/publish-one.js --publication ID --title "…" --description "…" [--tickets "…"]` – bez `--confirm` tylko podgląd i baner w `output/manual/`; z `--confirm` publikuje, sprawdza GET-em i zapisuje `fb_post_id`.
 
 ## Koszty i budżet
 
@@ -135,7 +139,7 @@ W pierwszym tygodniu żadne źródło nie ma jeszcze zapisanego hasha, więc kos
 
 ## Godzina uruchomienia
 
-Cron `0 5 * * *` jest w UTC: zimą daje 06:00 w Warszawie, latem 07:00. Latem możesz zmienić wpis na `0 4 * * *` (opis jest w komentarzu w `daily.yml`).
+Crony są w UTC: `0 5` (zbieranie), `0 7`, `0 11`, `0 15`, `0 18` (publikacja). Zimą to 06:00, 08:00, 12:00, 16:00, 19:00 w Warszawie, latem o godzinę później. GitHub potrafi opóźnić start o kilka–kilkanaście minut. Uruchomienia publikujące robią jedno wywołanie Groka na teksty (≈ 0,003 USD), czyli ok. +0,3 USD/mies.
 
 ## Lokalnie
 

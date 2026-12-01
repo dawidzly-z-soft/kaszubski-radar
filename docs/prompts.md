@@ -12,6 +12,10 @@ Z podanego tekstu strony wyciągnij WYŁĄCZNIE wydarzenia, które mają konkret
 Zasady bezwzględne:
 - Nie wymyślaj niczego. Jeśli pola nie ma w tekście – zwróć null.
 - Godzina tylko, jeśli jest w tekście. Cena tylko, jeśli jest w tekście.
+- organizer: tylko podmiot WPROST nazwany organizatorem. Instytucja, na której stronie jest wydarzenie, NIE jest automatycznie organizatorem
+  (np. dopisek „Wydarzenie zewnętrzne”, „wynajem sali”, „gościnnie” → organizer = null, chyba że tekst podaje innego organizatora).
+- town: miejscowość, w której wydarzenie FIZYCZNIE się odbywa. Jeśli tekst podaje sprzeczne miejscowości – wybierz tę z pola „Miejsce” i nic nie zgaduj.
+- tickets_info: dosłownie z tekstu (np. „Wstęp wolny”, „zapisy online”, „wydarzenie bezpłatne” → „Wstęp wolny”), inaczej null.
 - Dla daty, godziny i ceny podaj w "evidence" DOSŁOWNY cytat z tekstu (2–80 znaków).
 - category: jedna z [muzyka, literatura, sztuka, warsztaty, nauka, festyny, sport, rodzina, kaszuby, kulinaria, inne].
   Wydarzenia o kulturze/języku/tradycji kaszubskiej → "kaszuby"; KGW i kulinaria → "kulinaria".
@@ -38,6 +42,9 @@ System:
 ```
 Piszesz krótkie posty informacyjne dla strony „Kaszubski Radar”. Styl: profesjonalny, przyjazny, regionalny,
 naturalny, bez przesadnej reklamy, bez clickbaitu, bez wykrzykników seriami.
+Post ma zaciekawić (konkret: co zobaczę/usłyszę/zrobię, dla kogo to jest), ale zgodnie z zasadami monetyzacji Meta:
+BEZ engagement baitu (żadnych „udostępnij/oznacz/skomentuj/polub, jeśli…”, „wpisz TAK”), bez sensacji, bez obietnic spoza danych.
+Nie pisz „X zaprasza”, jeśli X nie jest podany jako organizator.
 Na podstawie POTWIERDZONYCH faktów napisz:
 - "title": ciekawy tytuł (max 80 znaków),
 - "description": 1–3 zdania własnymi słowami (max 350 znaków).
@@ -45,4 +52,4 @@ NIE podawaj dat, godzin, cen ani adresów (wstawi je system). NIE kopiuj zdań o
 ```
 User: JSON z polami zweryfikowanego wydarzenia (+ krótki fragment opisu organizatora jako kontekst, max 800 znaków).
 
-Kod (`src/compose.js → validateCopy`) odrzuca tekst z godziną/ceną lub clickbaitem; wtedy jedna ponowna próba, potem post czeka na przegląd.
+Kod (`src/compose.js → validateCopy`) odrzuca tekst z godziną/ceną, datą, clickbaitem lub engagement baitem (wezwania do lajków/udostępnień/oznaczeń/komentarzy); wtedy jedna ponowna próba, potem post czeka na przegląd.

@@ -2,19 +2,30 @@ name: Kaszubski Radar – dzienny przebieg
 
 on:
   schedule:
-    # GitHub Actions liczy cron w UTC.
-    # '0 5 * * *' = 06:00 w Warszawie ZIMĄ (CET, UTC+1).
-    # LATEM (CEST, UTC+2, od ostatniej niedzieli marca do ostatniej niedzieli października) ten sam wpis
-    # uruchomi się o 07:00 czasu warszawskiego. Jeśli latem ma być 06:00, zmień na '0 4 * * *'
-    # (albo zostaw oba wpisy i pozwól skryptowi działać dwa razy – antyduplikacja i limit dzienny to obsłużą).
-    # Uwaga: GitHub może opóźnić start zadań cron o kilka–kilkanaście minut przy dużym obciążeniu.
-    - cron: '0 5 * * *'
+    # GitHub Actions liczy cron w UTC. Godziny poniżej podane dla czasu warszawskiego ZIMĄ (CET, UTC+1);
+    # LATEM (CEST, UTC+2, od ostatniej niedzieli marca do ostatniej niedzieli października) wszystko przesuwa się o +1 h
+    # (np. 06:00 → 07:00). Jeśli latem ma być tak samo, odejmij 1 od godzin UTC.
+    # GitHub może opóźnić start zadań cron o kilka–kilkanaście minut przy dużym obciążeniu.
+    - cron: '0 5 * * *'    # 06:00 – ZBIERANIE (źródła, Grok, weryfikacja, zapis do bazy); bez publikacji
+    - cron: '0 7 * * *'    # 08:00 – publikacja (max MAX_POSTS_PER_RUN postów, domyślnie 2)
+    - cron: '0 11 * * *'   # 12:00 – publikacja
+    - cron: '0 15 * * *'   # 16:00 – publikacja
+    - cron: '0 18 * * *'   # 19:00 – publikacja   (razem max 8 dziennie = MAX_POSTS_PER_DAY)
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'Tryb: full (zbieranie + publikacja), collect (tylko zbieranie), publish (tylko kolejka publikacji)'
+        type: choice
+        options: [full, collect, publish]
+        default: full
       dry_run:
         description: 'Tryb testowy (nic nie publikuje, nawet gdy PUBLISH_ENABLED=true)'
         type: boolean
         default: true
+      max_posts:
+        description: 'Max postów w tym przebiegu (puste = MAX_POSTS_PER_RUN, domyślnie 2)'
+        required: false
+        default: ''
       max_sources:
         description: 'Ile źródeł sprawdzić (puste = domyślnie 30)'
         required: false
@@ -47,6 +58,9 @@ jobs:
       # Publikacja na Facebooku TYLKO gdy zmienna repozytorium PUBLISH_ENABLED = true. Domyślnie: false.
       PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED || 'false' }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+      # cron 05:00 UTC = tylko zbieranie; pozostałe crony = tylko publikacja; ręcznie – wg wyboru „mode”
+      PUBLISH_ONLY: ${{ (github.event_name == 'schedule' && github.event.schedule != '0 5 * * *') || inputs.mode == 'publish' }}
+      MAX_POSTS_PER_RUN: ${{ ((github.event_name == 'schedule' && github.event.schedule == '0 5 * * *') || inputs.mode == 'collect') && '0' || (inputs.max_posts || vars.MAX_POSTS_PER_RUN || '2') }}
       XAI_MODEL: ${{ vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
       MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '30' }}
       MAX_GROK_CALLS: ${{ inputs.max_grok_calls || vars.MAX_GROK_CALLS || '40' }}
@@ -56,7 +70,7 @@ jobs:
       DISCOVERY_DAYS: ${{ vars.DISCOVERY_DAYS || '1' }}
       XAI_EXTRACT_MODEL: ${{ vars.XAI_EXTRACT_MODEL || vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
       PAGE_TEXT_LIMIT: ${{ vars.PAGE_TEXT_LIMIT || '8000' }}
-      SCHEDULE_POSTS: ${{ vars.SCHEDULE_POSTS || 'true' }}
+      SCHEDULE_POSTS: ${{ vars.SCHEDULE_POSTS || 'false' }}
       BANNER_THEME: cream
     steps:
       - uses: actions/checkout@v4

@@ -20,6 +20,7 @@ function parseArgs(argv) {
     const k = argv[i]; const v = () => argv[++i];
     if (k === '--dry-run') a.dryRun = true;
     else if (k === '--no-db') a.noDb = true;
+    else if (k === '--publish-only') a.publishOnly = true;
     else if (k === '--limit') a.limit = Number(v());
     else if (k === '--max-grok') a.maxGrok = Number(v());
     else if (k === '--discover') a.discover = true;
@@ -50,7 +51,10 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
 
     // --- publikacja: DOMYŚLNIE WYŁĄCZONA ---
     publishEnabled: bool(env.PUBLISH_ENABLED, false),
-    schedulePosts: bool(env.SCHEDULE_POSTS, true),   // rozkład postów 08:00–20:00 przez scheduled_publish_time
+    // Rozkład w czasie: domyślnie przez kilka uruchomień crona dziennie (MAX_POSTS_PER_RUN), bez scheduled_publish_time.
+    // SCHEDULE_POSTS=true = eksperymentalnie planowanie przez Graph (scheduled_publish_time) – nieprzetestowane na żywo.
+    schedulePosts: bool(env.SCHEDULE_POSTS, false),
+    publishOnly: args.publishOnly || bool(env.PUBLISH_ONLY, false),   // bez zbierania – tylko kolejka publikacji
     graphVersion: env.GRAPH_VERSION || 'v27.0',
     metaPageId: pick('META_PAGE_ID'),
     metaPageToken: pick('META_PAGE_TOKEN'), // tylko ze zmiennej środowiskowej (GitHub secret) – nigdy z pliku lokalnego
@@ -81,6 +85,7 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     // --- limity ---
     maxSources: num(args.limit ?? env.MAX_SOURCES, 30),            // rotacja: 210 źródeł / 30 dziennie ≈ cykl 7 dni
     maxPostsPerDay: num(env.MAX_POSTS_PER_DAY, 8),
+    maxPostsPerRun: num(env.MAX_POSTS_PER_RUN, 2),
     maxPerCategory: num(env.MAX_PER_CATEGORY, 2),
     maxPerTown: num(env.MAX_PER_TOWN, 2),
     pageTextLimit: num(env.PAGE_TEXT_LIMIT, 8000),              // tekst strony po odchudzeniu (lib/fetch.js → slimText)

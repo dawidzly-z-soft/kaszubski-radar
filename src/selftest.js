@@ -4,7 +4,7 @@ const assert = require('assert');
 const { fingerprint, titleSimilarity } = require('./normalize');
 const { findDuplicate } = require('./dedupe');
 const { verifyEvent, reminderDecision, pickForToday } = require('./verify');
-const { composePost } = require('./compose');
+const { composePost, validateCopy } = require('./compose');
 const { resolveCategory } = require('./symbols');
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('✔', name); };
 const today = '2026-11-29';
@@ -52,4 +52,7 @@ ok('post bez godziny nie zawiera linii z godziną; zawiera #kaszubskiradar', () 
   assert(!p.includes('🕒')); assert(p.includes('#kaszubskiradar')); console.log('\n--- przykładowy post ---\n' + p + '\n-----------------------');
 });
 ok('opis z godziną od modelu → odrzucony', () => assert.throws(() => composePost(ev, { title: 'T', description: 'Start o 17:00' }), /COPY_INVALID/));
+ok('engagement bait → odrzucony', () => assert(validateCopy({ title: 'Koncert', description: 'Udostępnij znajomym, którzy lubią jazz.' }, { title: 'Koncert' }).some(p => /bait/.test(p))));
+ok('„X zaprasza” bez organizatora → odrzucony', () => assert(validateCopy({ title: 'Gala', description: 'Nadbałtyckie Centrum Kultury zaprasza na galę.' }, { title: 'Gala', organizer: null }).length > 0));
+ok('„X zaprasza” gdy X organizatorem → OK', () => assert(validateCopy({ title: 'Gala', description: 'Nadbałtyckie Centrum Kultury zaprasza na galę.' }, { title: 'Gala', organizer: 'Nadbałtyckie Centrum Kultury' }).length === 0));
 console.log(`\n${n} testów OK`);

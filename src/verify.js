@@ -96,7 +96,7 @@ function pickForToday(verified, opts = {}) {
   const maxTotal = opts.maxTotal ?? 8, maxPerCategory = opts.maxPerCategory ?? 2, maxPerTown = opts.maxPerTown ?? 2;
   const sorted = [...verified].sort((a, b) => (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));
   const byCat = new Map(); for (const e of sorted) { if (!byCat.has(e.category)) byCat.set(e.category, []); byCat.get(e.category).push(e); }
-  const picked = [], catCount = {}, townCount = {};
+  const picked = [], catCount = { ...(opts.catCount || {}) }, townCount = { ...(opts.townCount || {}) }; // opts.*Count = już opublikowane dziś
   // round-robin po kategoriach
   let progress = true;
   while (picked.length < maxTotal && progress) {

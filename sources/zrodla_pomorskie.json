@@ -158,8 +158,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
-  "aktywne": "tak",
-  "uwagi": ""
+  "aktywne": "nie",
+  "uwagi": "wyłączone 01.12.2026: strona SPA (Angular) – bez JS brak treści; wydarzenia ZKP wyłapie cotygodniowe wyszukiwanie"
  },
  {
   "id": "SRC-010",
@@ -505,21 +505,21 @@
  },
  {
   "id": "SRC-029",
-  "nazwa": "Klub Żak – kalendarz",
+  "nazwa": "Klub Żak – aktualności i zapowiedzi",
   "subregion": "Trójmiasto",
   "typ": "instytucja kultury",
   "kategorie": "koncerty,kino",
-  "url": "https://klubzak.com.pl/pl/kalendarz",
-  "final_url": "https://klubzak.com.pl/pl/kalendarz",
+  "url": "https://klubzak.com.pl/",
+  "final_url": "https://klubzak.com.pl/",
   "http_status": 200,
-  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 29.11.2026)",
+  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 01.12.2026)",
   "rss": "",
   "ical": "nie",
   "wordpress": "nie",
-  "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
+  "metoda_pobierania": "HTML",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "01.12.2026: dawny /pl/kalendarz renderowany JS; strona główna ma zapowiedzi z datami"
  },
  {
   "id": "SRC-030",
@@ -1715,17 +1715,17 @@
   "subregion": "Kaszuby",
   "typ": "instytucja kultury",
   "kategorie": "koncerty,kultura",
-  "url": "https://wck.org.pl",
-  "final_url": "",
-  "http_status": "",
-  "zweryfikowane": "TAK – potwierdzone w wyszukiwarce (box: błąd TLS proxy)",
+  "url": "https://wck.org.pl/category/wydarzenia/repertuar/",
+  "final_url": "https://wck.org.pl/category/wydarzenia/repertuar/",
+  "http_status": 200,
+  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 01.12.2026)",
   "rss": "",
   "ical": "nie",
   "wordpress": "nie",
-  "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
+  "metoda_pobierania": "HTML",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "01.12.2026: repertuar zamiast strony głównej"
  },
  {
   "id": "SRC-097",
@@ -2273,17 +2273,17 @@
   "subregion": "Kociewie",
   "typ": "instytucja kultury",
   "kategorie": "kultura,koncerty",
-  "url": "https://sck.starogard.pl",
-  "final_url": "https://sck.starogard.pl/",
+  "url": "https://sck.starogard.pl/wydarzenia/",
+  "final_url": "https://sck.starogard.pl/wydarzenia/",
   "http_status": 200,
-  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 29.11.2026)",
+  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 01.12.2026)",
   "rss": "https://sck.starogard.pl/feed/;https://sck.starogard.pl/comments/feed/",
   "ical": "nie",
   "wordpress": "tak",
-  "metoda_pobierania": "RSS",
+  "metoda_pobierania": "HTML",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "01.12.2026: lista wydarzeń zamiast strony głównej (feed to ogólne wpisy); www.sck… bywa niedostępne (ECONNRESET), używać bez www"
  },
  {
   "id": "SRC-128",

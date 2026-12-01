@@ -15,6 +15,8 @@ const { fetchText, htmlToText } = require('./fetch');
 const { todayWarsaw } = require('./db');
 const { recordError } = require('./collect');
 const { log } = require('./log');
+const { plain } = require('../../src/normalize');
+const { snippetAround } = require('./events');
 
 const CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie/i;
 
@@ -59,6 +61,14 @@ async function graphPublishPhoto(cfg, { file, caption, scheduleAt }) {
 async function writeCopies(ctx, items) {
   const out = new Map();
   if (!items.length) return out;
+  // kontekst z OFICJALNEJ podstrony wydarzenia (nie z listy kalendarza – tam łatwo pomylić wydarzenia)
+  await Promise.all(items.map(async ({ ev }) => {
+    if (!ev.official_url) return;
+    try {
+      const r = await fetchText(ev.official_url, ctx.cfg);
+      if (r.status < 400) { const s = snippetAround(htmlToText(r.body, r.finalUrl), ev.title); if (s) ctx.snippets.set(ev.id, s); }
+    } catch { /* zostaje kontekst z ekstrakcji */ }
+  }));
   const payload = items.map(({ ev, kind }) => ({
     id: `${ev.id}:${kind}`, kind, title: ev.title, event_type: ev.event_type, category: ev.category, town: ev.town, venue: ev.venue,
     organizer: ev.organizer, context: (ctx.snippets && ctx.snippets.get(ev.id)) || null,
@@ -78,8 +88,12 @@ async function runPublishing(ctx) {
   const queue = await db.publishQueue(100);
   stats.queue_size = queue.length;
   const startOfDay = warsawTime(today, '00:00').toISOString();
-  const already = await db.countPublishedSince(startOfDay);
-  const { picked, deferred } = pickForToday(queue, { maxTotal: Math.max(0, cfg.maxPostsPerDay - already), maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown });
+  const todays = await db.publishedSince(startOfDay); // [{category, town}] postów głównych opublikowanych/zaplanowanych dziś
+  const catCount = {}, townCount = {};
+  for (const t of todays) { catCount[t.category] = (catCount[t.category] || 0) + 1; const k = plain(t.town); townCount[k] = (townCount[k] || 0) + 1; }
+  const room = Math.max(0, Math.min(cfg.maxPostsPerDay - todays.length, cfg.maxPostsPerRun));
+  const { picked, deferred } = pickForToday(queue, { maxTotal: room, maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown, catCount, townCount });
+  stats.published_today_before = todays.length;
   stats.deferred = deferred;
   const items = picked.map(ev => ({ ev, kind: 'main', slot: ev.publish_at_local }));
 
@@ -129,7 +143,9 @@ async function runPublishing(ctx) {
       log.info(`would publish [${kind}] „${ev.title}” → ${path.relative(cfg.ROOT, banner.file)}`);
       continue;
     }
-    // PUBLIKACJA (tylko PUBLISH_ENABLED=true)
+    // PUBLIKACJA (tylko PUBLISH_ENABLED=true). Bezpiecznik antyduplikatowy: świeży odczyt z bazy tuż przed wysłaniem.
+    const existing = (await db.getPublications(ev.id)).find(p => p.kind === kind && ['published', 'queued', 'publishing'].includes(p.status));
+    if (existing) { stats.reminderLog.push({ title: ev.title, result: `pominięto – ${kind} już ma status ${existing.status}` }); continue; }
     await db.upsertPublication({ ...pub, status: 'publishing', attempts: 1 });
     try {
       const r = await graphPublishPhoto(cfg, { file: banner.file, caption: message, scheduleAt: usableSchedule });

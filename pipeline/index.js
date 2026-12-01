@@ -59,13 +59,14 @@ async function main() {
     const discoverToday = cfg.discover && (cfg.discoverForced || cfg.discoveryDays.includes(isoDow));
     const discoverN = discoverToday && !ctx.grok.stopReason ? Math.min(cfg.discoveryMax, cfg.discoverySubregions.length) : 0;
     const extractBudget = Math.max(0, cfg.maxGrokCalls - 1 - discoverN); // 1 wywołanie zostaje na teksty postów
-    const sources = await db.listSources({ limit: cfg.maxSources, ids: cfg.args.ids });
+    const sources = cfg.publishOnly ? [] : await db.listSources({ limit: cfg.maxSources, ids: cfg.args.ids });
     log.info(`Źródła do sprawdzenia: ${sources.length}; budżet Groka: ekstrakcja ${extractBudget}, odkrywanie ${discoverN}, teksty 1`);
 
     ctx.reserve = 1 + discoverN;
-    await collectFromSources(ctx, sources, extractBudget);
+    if (cfg.publishOnly) log.info('Tryb --publish-only: bez zbierania, tylko kolejka publikacji.');
+    else await collectFromSources(ctx, sources, extractBudget);
     ctx.reserve = 1;
-    if (discoverN) {
+    if (discoverN && !cfg.publishOnly) {
       // rotacja subregionów co tydzień: przy DISCOVERY_MAX=1 i 8 subregionach każdy subregion raz na ~8 tygodni (web_search ≈ 0,11 USD/zapytanie)
       const subs = cfg.discoverySubregions, day = Math.floor(Date.now() / (7 * 864e5));
       const start = (day * discoverN) % subs.length;
@@ -74,7 +75,8 @@ async function main() {
       ctx.stats.discovered_today = true;
     }
     ctx.reserve = 0;
-    if (ctx.grok.stopReason && /miesięczny/.test(ctx.grok.stopReason)) log.warn('Budżet miesięczny wyczerpany – pomijam teksty postów (brak wywołań Groka).');
+    if (cfg.maxPostsPerRun === 0) log.info('MAX_POSTS_PER_RUN=0 – przebieg tylko zbiera (publikacja w osobnych uruchomieniach).');
+    else if (ctx.grok.stopReason && /miesięczny/.test(ctx.grok.stopReason)) log.warn('Budżet miesięczny wyczerpany – pomijam teksty postów (brak wywołań Groka).');
     else await runPublishing(ctx);
     if (ctx.stats.errors.length) status = 'partial';
   } catch (e) {

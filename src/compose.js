@@ -29,6 +29,14 @@ function validateCopy(copy, e) {
   if (/\d{1,2}[:.]\d{2}|\bzł\b|pln/i.test(txt)) problems.push('opis zawiera godzinę lub cenę – fakty wstawia kod');
   if (/\b\d{1,2}(\s*[-–]\s*\d{1,2})?\s+(stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)/i.test(txt)) problems.push('opis zawiera datę – fakty wstawia kod');
   if (/!!|szok|musisz|nie uwierzysz|ostatnia szansa|hit roku/i.test(txt)) problems.push('clickbait');
+  // engagement bait (zasady monetyzacji Meta): wezwania do reakcji/udostępnień/oznaczeń/komentarzy
+  if (/\b(udost[eę]pnij|oznacz|polub|zalajkuj|skomentuj|napisz w komentarzu|wpisz (tak|nie)|daj (lajka|serduszko|znać w komentarzu)|kliknij)/i.test(txt)) problems.push('engagement bait');
+  // „X zaprasza” tylko, gdy X jest organizatorem
+  if (/zaprasza/i.test(txt)) {
+    const m = txt.match(/([A-ZŁŚŻŹĆŃÓĘĄ][^\s.,]*(?:\s+[^\s.,]+){0,4})\s+zaprasz/);
+    const who = m ? plain(m[1]).split(' ').filter(w => w.length > 3) : [];
+    if (!e.organizer || !who.some(w => plain(e.organizer).includes(w))) problems.push('„zaprasza” w imieniu kogoś, kto nie jest podany jako organizator');
+  }
   if ((copy.description || '').length > 420) problems.push('opis za długi');
   // anty-halucynacja: przymiotnik „kaszubski” tylko wtedy, gdy wynika z danych wydarzenia lub tekstu źródła
   const facts = [e.title, e.event_type, e.category, e.venue, e.town, e.organizer, e.context].filter(Boolean).join(' ');
