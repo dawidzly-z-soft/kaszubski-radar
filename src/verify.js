@@ -114,6 +114,20 @@ function reminderDecision(event, publications, opts = {}) {
 }
 
 /** Dobór dzienny – różnorodność i brak zalewania strony. */
+/**
+ * Ile postów GŁÓWNYCH wziąć w tym przebiegu, żeby do końca dnia dojść do minimum (domyślnie 3).
+ * Sloty: 08 / 12 / 16 / 19 (Warszawa). Przypomnienia się nie wliczają.
+ * W ostatnim slocie (od 19:00) dobijamy całą brakującą liczbę (nawet ponad maxPerRun).
+ */
+function dailyQuota({ hour, already = 0, minPosts = 3, maxPerRun = 2, lastHour = 19 } = {}) {
+  const slots = [8, 12, 16, 19];
+  const remainingSlots = slots.filter(h => hour <= h).length || 1;
+  const needed = Math.max(0, minPosts - already);
+  const isLast = hour >= lastHour || remainingSlots === 1;
+  const target = !needed ? 0 : (isLast ? needed : Math.min(maxPerRun, Math.max(1, Math.ceil(needed / remainingSlots))));
+  return { remainingSlots, needed, target, isLast };
+}
+
 function pickForToday(verified, opts = {}) {
   const maxTotal = opts.maxTotal ?? 8, maxPerCategory = opts.maxPerCategory ?? 2, maxPerTown = opts.maxPerTown ?? 2;
   const uncapped = new Set(opts.uncappedCategories || []); // np. 'kaszuby' – bez limitu kategorii (profil strony)
@@ -138,4 +152,4 @@ function pickForToday(verified, opts = {}) {
   return { picked: slots, deferred: verified.length - picked.length };
 }
 
-module.exports = { verifyEvent, reminderDecision, pickForToday, evidenceFound, TICKETS_DEFAULT };
+module.exports = { verifyEvent, reminderDecision, pickForToday, dailyQuota, evidenceFound, TICKETS_DEFAULT };

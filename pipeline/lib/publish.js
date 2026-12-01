@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { pickForToday, reminderDecision, evidenceFound } = require('../../src/verify');
+const { pickForToday, reminderDecision, dailyQuota, evidenceFound } = require('../../src/verify');
 const { composePost, validateCopy, hashtags } = require('../../src/compose');
 const { generateBanner } = require('../../banner/generate-banner');
 const { SYS_COPY_BATCH, COPY_SCHEMA } = require('./prompts');
@@ -92,33 +92,62 @@ async function runPublishing(ctx) {
   const todays = await db.publishedSince(startOfDay); // [{category, town}] postów głównych opublikowanych/zaplanowanych dziś
   const catCount = {}, townCount = {};
   for (const t of todays) { catCount[t.category] = (catCount[t.category] || 0) + 1; const k = plain(t.town); townCount[k] = (townCount[k] || 0) + 1; }
-  const room = Math.max(0, Math.min(cfg.maxPostsPerDay - todays.length, cfg.maxPostsPerRun));
-  // Profil strony: kultura kaszubska. Najpierw wydarzenia z oceną 2–3; wydarzenia z oceną 0–1 tylko, gdy w kolejce nie ma
-  // żadnych kaszubskich, i maks. MAX_NON_KASHUBIAN_PER_DAY dziennie (domyślnie 1).
-  // Horyzont: wydarzenia typowo kaszubskie (score ≥ EARLY_REMINDER_MIN_SCORE, domyślnie 3) idą bez limitu wyprzedzenia
-  // (także > miesiąc przed); pozostałe czekają, aż będą najwyżej PUBLISH_HORIZON_DAYS dni (domyślnie 30) przed wydarzeniem.
-  const horizon = shiftDate(today, cfg.publishHorizonDays);
-  let tooEarly = queue.filter(e => (e.kashubian_score || 0) < cfg.earlyReminderMinScore && e.start_date > horizon);
-  if (tooEarly.length) { queue = queue.filter(e => !tooEarly.includes(e)); stats.held_for_horizon = tooEarly.length; }
-  const isKas = e => (e.kashubian_score || 0) >= 2;
-  const kasQueue = queue.filter(isKas), nonQueue = queue.filter(e => !isKas(e));
-  const nonToday = todays.filter(t => (t.kashubian_score || 0) < 2).length;
-  const limits = { maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown, catCount, townCount, uncappedCategories: ['kaszuby'] };
-  const a = pickForToday(kasQueue, { ...limits, maxTotal: room });
-  let picked = a.picked;
-  // „brak kaszubskich” = w tym przebiegu nie udało się wybrać żadnego kaszubskiego (pusta kolejka albo limity miejscowości)
-  const nonRoom = picked.length ? 0 : Math.max(0, Math.min(room, cfg.maxNonKashubianPerDay - nonToday));
-  if (nonRoom > 0) picked = picked.concat(pickForToday(nonQueue, { ...limits, maxTotal: nonRoom }).picked);
-  // Gwarancja minimum 1 posta dziennie: w każdym przebiegu bez kaszubskich działa powyższa reguła (niekaszubskie, maks. 1/dzień);
-  // w ostatnim przebiegu dnia (≥ MIN_POST_HOUR, domyślnie 18 = cron 19:00) dzień bez posta dostaje 1 zweryfikowane wydarzenie z Pomorza.
+  const already = todays.length;
   const hourWarsaw = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', hour12: false }).format(new Date()));
-  const fallback = nonQueue.length ? nonQueue : tooEarly; // w ostateczności także wydarzenie spoza horyzontu 30 dni
-  if (!picked.length && !todays.length && hourWarsaw >= cfg.minPostHour && fallback.length) picked = pickForToday(fallback, { maxTotal: 1 }).picked;
-  if (!picked.length && !todays.length && !queue.length && !tooEarly.length)
-    await recordError(ctx, 'publish', 'UWAGA: brak zweryfikowanych wydarzeń w kolejce – dziś nic nie wyjdzie (nic nie wymyślamy; sprawdź wstrzymane w raporcie).');
+  const quota = dailyQuota({ hour: hourWarsaw, already, minPosts: cfg.minPostsPerDay, maxPerRun: cfg.maxPostsPerRun, lastHour: cfg.minPostHour });
+  // Profil: najpierw kaszubskie (score 3, potem 2) bez limitu wyprzedzenia. Niekaszubskie (0–1): tylko gdy brakuje do
+  // minimum (MIN_POSTS_PER_DAY, domyślnie 3) plus maks. 1 ponad. Horyzont 30 dni i limity 2/miejscowość, 2/kategoria
+  // ustępują, gdy inaczej nie da się dobić do minimum. Przypomnienia nie wliczają się do minimum.
+  const horizon = shiftDate(today, cfg.publishHorizonDays);
+  const isKas = e => (e.kashubian_score || 0) >= 2;
+  const isTop = e => (e.kashubian_score || 0) >= (cfg.earlyReminderMinScore || 3);
+  let tooEarly = queue.filter(e => !isTop(e) && e.start_date > horizon);
+  const inHorizon = queue.filter(e => !tooEarly.includes(e));
+  const kasQueue = inHorizon.filter(isKas);
+  let nonQueue = inHorizon.filter(e => !isKas(e));
+  const kasToday = todays.filter(t => (t.kashubian_score || 0) >= 2).length;
+  const nonToday = todays.filter(t => (t.kashubian_score || 0) < 2).length;
+  const room = Math.max(0, cfg.maxPostsPerDay - already);
+  // kaszubskie: zawsze w ramach limitu dziennego i limitu na przebieg (w ostatnim slocie limit na przebieg = brak do minimum, jeśli większy)
+  const kasCap = Math.min(room, Math.max(cfg.maxPostsPerRun, quota.target));
+  const limits = { maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown, catCount, townCount, uncappedCategories: ['kaszuby'] };
+  let picked = pickForToday(kasQueue, { ...limits, maxTotal: kasCap }).picked;
+  if (picked.length < kasCap && kasQueue.length > picked.length)
+    picked = picked.concat(pickForToday(kasQueue.filter(e => !picked.some(p => p.id === e.id)), { maxTotal: kasCap - picked.length, maxPerCategory: 99, maxPerTown: 99, uncappedCategories: ['kaszuby'] }).picked);
+
+  // niekaszubskie: dobijają do minimum + maks. 1 ponad
+  const stillNeed = Math.max(0, cfg.minPostsPerDay - already - picked.length);
+  const nonAllowedToday = stillNeed + (cfg.maxNonKashubianExtra || 1);
+  const nonRoom = Math.max(0, Math.min(room - picked.length, nonAllowedToday));
+  const limits2 = { ...limits, catCount: { ...catCount }, townCount: { ...townCount } };
+  for (const p of picked) { limits2.catCount[p.category] = (limits2.catCount[p.category] || 0) + 1; const k = plain(p.town); limits2.townCount[k] = (limits2.townCount[k] || 0) + 1; }
+  const want = Math.max(quota.target, stillNeed) - picked.length; // w slocie tyle, by rozłożyć brak; w ostatnim = cały brak
+  const nonWant = Math.max(0, Math.min(nonRoom, Math.max(0, want)));
+  if (nonWant > 0) {
+    let more = pickForToday(nonQueue, { ...limits2, maxTotal: nonWant }).picked;
+    // jeśli za mało (limity miejscowości/kategorii albo horyzont) – poluzuj, żeby dobić minimum
+    if (more.length < nonWant) {
+      const left = nonQueue.filter(e => !more.some(p => p.id === e.id));
+      const fromHorizon = pickForToday(left, { maxTotal: nonWant - more.length, maxPerCategory: 99, maxPerTown: 99 }).picked;
+      more = more.concat(fromHorizon);
+    }
+    if (more.length < nonWant && tooEarly.length) {
+      const pref = [...tooEarly.filter(isKas), ...tooEarly.filter(e => !isKas(e))].filter(e => !more.some(p => p.id === e.id) && !picked.some(p => p.id === e.id));
+      const rest = pickForToday(pref, { maxTotal: nonWant - more.length, maxPerCategory: 99, maxPerTown: 99 }).picked;
+      if (rest.length) { stats.horizon_waived = rest.length; more = more.concat(rest); }
+    }
+    picked = picked.concat(more);
+  }
+  stats.held_for_horizon = tooEarly.length;
+  stats.queue_kashubian = kasQueue.length + tooEarly.filter(isKas).length;
+  stats.queue_non_kashubian = nonQueue.length + tooEarly.filter(e => !isKas(e)).length;
+  stats.published_today_before = already;
+  stats.quota = quota;
+  if (!picked.length && already < cfg.minPostsPerDay && !inHorizon.length && !tooEarly.length)
+    await recordError(ctx, 'publish', `UWAGA: brak zweryfikowanych wydarzeń w kolejce – dziś ${already} z minimum ${cfg.minPostsPerDay} (nic nie wymyślamy; sprawdź wstrzymane w raporcie).`);
+  if (!picked.length)
+    log.info(`Brak postów głównych w tym przebiegu (dziś ${already}/${cfg.minPostsPerDay}, kolejka ${queue.length}, horyzont+${tooEarly.length}, slot ${hourWarsaw}:00 target ${quota.target}).`);
   const deferred = queue.length - picked.length;
-  stats.queue_kashubian = kasQueue.length; stats.queue_non_kashubian = nonQueue.length;
-  stats.published_today_before = todays.length;
   stats.deferred = deferred;
   const items = picked.map(ev => ({ ev, kind: 'main', slot: ev.publish_at_local }));
 

@@ -12,7 +12,7 @@ Potok działa raz dziennie na GitHub Actions (bez n8n i bez serwera VPS):
    - Brak biletów daje tekst „Informacja o biletach u organizatora”.
    - Przypomnienie wychodzi 2 dni przed wydarzeniem, tylko raz, po ponownym sprawdzeniu źródła.
 7. **Zapis**: `events`, `event_sources`, `errors`, `api_usage` (tokeny i koszt każdego wywołania).
-8. **Kolejka**: max 8 postów dziennie, max 2 na kategorię i 2 na miejscowość. Tytuł i opis pisze Grok jednym wywołaniem na cały dzień. Fakty (data, godzina, miejsce, bilety, link) wstawia kod. Walidator odrzuca godziny, ceny, clickbait i dopisany motyw kaszubski. Każdy post ma `#kaszubskiradar`.
+8. **Kolejka**: minimum 3 i maksimum 8 postów głównych dziennie; w miarę możliwości max 2 na kategorię i 2 na miejscowość (limity ustępują, gdy brakuje do minimum). Tytuł i opis pisze Grok jednym wywołaniem na cały dzień. Fakty (data, godzina, miejsce, bilety, link) wstawia kod. Walidator odrzuca godziny, ceny, clickbait i dopisany motyw kaszubski. Każdy post ma `#kaszubskiradar`.
 9. **Baner**: `banner/generate-banner.js` (Sharp, motyw **cream**), PNG 1080×1350 z kontrolą poprawności.
 10. **Publikacja**: Graph API `v27.0 /{PAGE_ID}/photos`, **tylko gdy `PUBLISH_ENABLED=true`**. W przeciwnym razie powstaje szkic w `publications` (`status='draft'`, `last_error='would publish…'`), a post trafia do raportu.
 11. **Raport**: plik `output/raport-RRRR-MM-DD.md` (artefakt Actions i podsumowanie przebiegu) oraz wpis w `runs.report_text`.
@@ -54,7 +54,7 @@ n8n/                          ARCHIWUM etapu 1 – nieużywane (decyzja: GitHub 
 Radar skupia się na kulturze Kaszubów jako mniejszości etnicznej (język kaszubski, folklor, zespoły regionalne, haft, tabaka, ZKP i oddziały, kaszubskie muzea, Instytut Kaszubski, Radio Kaszëbë, Zjazd Kaszubów, msze po kaszubsku, gminy kaszubskie).
 
 * **Ocena `kashubian_score` 0–3** (kolumna w `events`, migracja `sql/004_kashubian.sql`): 3 = typowo kaszubskie, 2 = wyraźny wątek kaszubski, 1 = teren Kaszub bez kaszubskiej treści, 0 = brak związku. Ocenę podaje Grok przy ekstrakcji, a kod (`src/kashubian.js`) sprawdza ją słowami-kluczami: ocena ≥ 2 wymaga kaszubskiego słowa w danych wydarzenia lub fragmencie źródła, inaczej spada do 1. Uzasadnienie trafia do `kashubian_reason`.
-* **Kolejka**: najpierw wydarzenia z oceną 3, potem 2 (kategoria `kaszuby` bez limitu 2/dzień). Wydarzenia z oceną 0–1 wychodzą tylko wtedy, gdy w danym przebiegu nie ma żadnego kaszubskiego do wybrania – i maks. `MAX_NON_KASHUBIAN_PER_DAY` (domyślnie 1) dziennie. **Minimum 1 post dziennie**: jeśli do ostatniego przebiegu (19:00) nic nie wyszło, publikowane jest 1 zweryfikowane wydarzenie z Pomorza; gdy w kolejce nie ma żadnego zweryfikowanego wydarzenia, raport to zgłasza (nic nie jest wymyślane).
+* **Kolejka**: najpierw wydarzenia z oceną 3, potem 2 (kategoria `kaszuby` bez limitu 2/dzień). **Minimum 3 posty GŁÓWNE dziennie** (przypomnienia się nie wliczają). Niekaszubskie (ocena 0–1) wychodzą tylko, gdy brakuje do tego minimum, plus maks. 1 ponad. Rozkład na sloty 08 / 12 / 16 / 19: każdy przebieg bierze część brakującej liczby, ostatni (19:00) dobija resztę. Limity 2/miejscowość i 2/kategoria oraz horyzont 30 dni ustępują, gdy inaczej nie da się dobić do 3. Gdy w kolejce nie ma zweryfikowanych wydarzeń, raport to zgłasza (nic nie jest wymyślane).
 * **Źródła**: kolumna `sources.kashubian`. Źródła kaszubskie (16) dostają do połowy dziennej rotacji (`KASHUBIAN_SOURCE_SHARE=0.5`) i są sprawdzane co ok. dzień (`KASHUBIAN_RECHECK_HOURS=20`); bez zmian na stronie = bez Groka. ZKP (kaszubi.pl) jest czytane z publicznego API JSON, z którego korzysta ich strona.
 * **Wyszukiwanie w sieci** (poniedziałek, 1 zapytanie): kaszubskie tematy po polsku i po kaszubsku, rotacja co tydzień (`DISCOVERY_TOPICS`, tematy rozdzielone `|`).
 * **Teksty**: wyłącznie po polsku – bot nie pisze po kaszubsku (walidator odrzuca kaszubskie słowa spoza tytułu/nazw ze źródła). Każdy post i przypomnienie kończy się stałą linią (przed hashtagami): „Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly”.
@@ -106,7 +106,8 @@ Na tej samej stronie, zakładka **Variables → New repository variable**:
 | `DISCOVERY_DAYS` | `1` | dni odkrywania (1=pon … 7=niedz, np. `1,4`) |
 | `XAI_EXTRACT_MODEL` | jak `XAI_MODEL` | model do ekstrakcji (najtańszy dostępny) |
 | `PAGE_TEXT_LIMIT` | `8000` | max znaków tekstu strony wysyłanych do Groka |
-| `MAX_NON_KASHUBIAN_PER_DAY` | `1` | posty o wydarzeniach niekaszubskich (ocena 0–1) dziennie, tylko gdy brak kaszubskich |
+| `MIN_POSTS_PER_DAY` | `3` | minimum postów głównych dziennie (przypomnienia się nie wliczają) |
+| `MAX_NON_KASHUBIAN_EXTRA` | `1` | maks. 1 post niekaszubski ponad minimum (reszta niekaszubskich tylko, gdy brakuje do 3) |
 | `KASHUBIAN_SOURCE_SHARE` | `0.5` | część dziennej rotacji źródeł dla źródeł kaszubskich |
 | `DISCOVERY_TOPICS` | 4 tematy kaszubskie | tematy cotygodniowego wyszukiwania, rozdzielone `|` |
 | `MAX_POSTS_PER_RUN` | `2` | postów na jedno uruchomienie publikujące (4 uruchomienia × 2 = 8 dziennie) |
@@ -125,7 +126,7 @@ Na tej samej stronie, zakładka **Variables → New repository variable**:
 1. Przejrzyj kilka raportów: czy wydarzenia są prawdziwe, teksty poprawne, a banery dobre.
 2. Upewnij się, że sekrety `META_PAGE_ID` i `META_PAGE_TOKEN` są ustawione.
 3. **Settings → Secrets and variables → Actions → Variables**: ustaw `PUBLISH_ENABLED` = `true`.
-4. Posty rozkładają się w czasie przez **kilka uruchomień dziennie** (bez planowania po stronie Facebooka): 06:00 zbieranie, 08:00 / 12:00 / 16:00 / 19:00 publikacja po max 2 posty, razem max 8. Każde uruchomienie publikujące liczy, ile postów już wyszło dziś (także limity 2 na kategorię i 2 na miejscowość), i tuż przed wysłaniem jeszcze raz sprawdza w bazie, czy wydarzenie nie ma już posta – opublikowane wydarzenie nigdy nie wraca do kolejki (widok `v_publish_queue` + unikalne `(event_id, kind)` w `publications`).
+4. Posty rozkładają się w czasie przez **kilka uruchomień dziennie** (bez planowania po stronie Facebooka): 06:00 zbieranie, 08:00 / 12:00 / 16:00 / 19:00 publikacja. Cel to minimum 3 posty główne dziennie (ostatni slot dobija brak), maksimum 8. Każde uruchomienie liczy, ile postów już wyszło dziś, i tuż przed wysłaniem jeszcze raz sprawdza w bazie, czy wydarzenie nie ma już posta – opublikowane wydarzenie nigdy nie wraca do kolejki (widok `v_publish_queue` + unikalne `(event_id, kind)` w `publications`).
 5. Przypomnienia wychodzą w pierwszym uruchomieniu publikującym danego dnia: 2 dni przed (wszystkie wydarzenia) oraz dodatkowo 7 dni przed dla wydarzeń z oceną 3 – szczegóły w sekcji „Wyprzedzenie i przypomnienia”.
 6. Wyłączenie publikacji = `PUBLISH_ENABLED` z powrotem na `false` (albo usunięcie zmiennej).
 

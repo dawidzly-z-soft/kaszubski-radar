@@ -3,7 +3,7 @@
 const assert = require('assert');
 const { fingerprint, titleSimilarity } = require('./normalize');
 const { findDuplicate } = require('./dedupe');
-const { verifyEvent, reminderDecision, pickForToday } = require('./verify');
+const { verifyEvent, reminderDecision, pickForToday, dailyQuota } = require('./verify');
 const { composePost, validateCopy } = require('./compose');
 const { resolveCategory } = require('./symbols');
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('✔', name); };
@@ -116,5 +116,14 @@ ok('nagłówek wczesnego przypomnienia + stopka cuplink', () => {
   const p = composePost({ ...ev, kashubian_score: 3 }, { title: 'Kolędy w Kartuzach', description: 'Wieczór kolęd w kolegiacie.' }, 'reminder_early');
   assert.ok(p.startsWith('📌 Za tydzień: Kolędy w Kartuzach'));
   assert.ok(p.includes('\nWspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly\n'));
+});
+ok('quota: rozkład 3 postów na 4 sloty, ostatni dobija brak', () => {
+  assert.deepStrictEqual(dailyQuota({ hour: 8, already: 0 }), { remainingSlots: 4, needed: 3, target: 1, isLast: false });
+  assert.deepStrictEqual(dailyQuota({ hour: 12, already: 1 }), { remainingSlots: 3, needed: 2, target: 1, isLast: false });
+  assert.deepStrictEqual(dailyQuota({ hour: 16, already: 1 }), { remainingSlots: 2, needed: 2, target: 1, isLast: false });
+  assert.deepStrictEqual(dailyQuota({ hour: 16, already: 0 }), { remainingSlots: 2, needed: 3, target: 2, isLast: false });
+  assert.deepStrictEqual(dailyQuota({ hour: 19, already: 1 }), { remainingSlots: 1, needed: 2, target: 2, isLast: true });
+  assert.deepStrictEqual(dailyQuota({ hour: 20, already: 2 }), { remainingSlots: 1, needed: 1, target: 1, isLast: true });
+  assert.strictEqual(dailyQuota({ hour: 19, already: 3 }).target, 0);
 });
 console.log(`\n${n} testów OK`);

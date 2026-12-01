@@ -73,7 +73,8 @@ jobs:
       SCHEDULE_POSTS: ${{ vars.SCHEDULE_POSTS || 'false' }}
       BANNER_THEME: cream
       # profil kaszubski (opis w README_PL → „Profil kaszubski”)
-      MAX_NON_KASHUBIAN_PER_DAY: ${{ vars.MAX_NON_KASHUBIAN_PER_DAY || '1' }}
+      MIN_POSTS_PER_DAY: ${{ vars.MIN_POSTS_PER_DAY || '3' }}
+      MAX_NON_KASHUBIAN_EXTRA: ${{ vars.MAX_NON_KASHUBIAN_EXTRA || '1' }}
       KASHUBIAN_SOURCE_SHARE: ${{ vars.KASHUBIAN_SOURCE_SHARE || '0.5' }}
       KASHUBIAN_RECHECK_HOURS: ${{ vars.KASHUBIAN_RECHECK_HOURS || '20' }}
       DISCOVERY_TOPICS: ${{ vars.DISCOVERY_TOPICS }}

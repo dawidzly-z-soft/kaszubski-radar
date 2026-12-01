@@ -78,8 +78,8 @@ const { redact, setSecrets } = require('./lib/log');
     global.fetch = origFetch;
     const kinds = stats2.wouldPublish.map(w => `${w.kind}:${w.title}`);
     assert.ok(kinds.includes('main:Kolędy po kaszubsku'), 'score 3 publikowane 60 dni przed: ' + kinds);
-    assert.ok(!kinds.some(k => k.includes('Jarmark')), 'score 1 czeka na horyzont 30 dni');
-    assert.strictEqual(stats2.held_for_horizon, 1);
+    assert.ok(kinds.some(k => k.includes('Jarmark')), 'horyzont 30 dni pominięty, gdy brakuje do minimum 3: ' + kinds);
+    assert.ok((stats2.horizon_waived || 0) >= 1 && (stats2.held_for_horizon || 0) >= 1);
     const early = stats2.wouldPublish.find(w => w.kind === 'reminder_early');
     assert.ok(early && early.message.startsWith('📌 Za tydzień:') && early.message.includes('cuplink.to/dawidzly'), 'wczesne przypomnienie 7 dni przed');
   }
