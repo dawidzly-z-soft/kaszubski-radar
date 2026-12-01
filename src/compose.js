@@ -27,6 +27,7 @@ function validateCopy(copy, e) {
   if (!copy || !copy.title || !copy.description) problems.push('brak tytułu/opisu');
   const txt = `${copy.title} ${copy.description}`;
   if (/\d{1,2}[:.]\d{2}|\bzł\b|pln/i.test(txt)) problems.push('opis zawiera godzinę lub cenę – fakty wstawia kod');
+  if (/\b\d{1,2}(\s*[-–]\s*\d{1,2})?\s+(stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)/i.test(txt)) problems.push('opis zawiera datę – fakty wstawia kod');
   if (/!!|szok|musisz|nie uwierzysz|ostatnia szansa|hit roku/i.test(txt)) problems.push('clickbait');
   if ((copy.description || '').length > 420) problems.push('opis za długi');
   // anty-halucynacja: przymiotnik „kaszubski” tylko wtedy, gdy wynika z danych wydarzenia lub tekstu źródła
@@ -47,7 +48,9 @@ function composePost(e, copy, kind = 'main') {
   lines.push(`📅 ${datePl(e.start_date)}${e.end_date && e.end_date !== e.start_date ? ' – ' + datePl(e.end_date) : ''}`);
   if (e.start_time) lines.push(`🕒 godz. ${e.start_time}`);                         // brak godziny = brak linii (nie zgadujemy)
   lines.push(`📍 ${[e.venue, e.town].filter(Boolean).join(', ')}`);
-  lines.push(`🎟️ ${e.price_text ? e.price_text + ' – ' : ''}${e.tickets_info || TICKETS_DEFAULT}`);
+  const tickets = e.tickets_info || TICKETS_DEFAULT;
+  const priceShown = e.price_text && !plain(tickets).includes(plain(e.price_text)); // bez powtórzeń typu „wolny – wolny, zapisy”
+  lines.push(`🎟️ ${priceShown ? e.price_text + ' – ' : ''}${tickets}`);
   if (e.organizer) lines.push(`ℹ️ Organizator: ${e.organizer}`);
   lines.push(`🔗 ${e.official_url}`);
   lines.push('');

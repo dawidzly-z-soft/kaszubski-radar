@@ -114,6 +114,25 @@ Ręczne uruchomienie z zaznaczonym „Tryb testowy” nigdy nie publikuje, nawet
   * teksty wszystkich postów dnia powstają w jednym wywołaniu,
   * web_search jest raz w tygodniu.
 
+### Szacunek miesięczny (pomiar z 01.12.2026)
+
+Zmierzone koszty:
+* ekstrakcja: średnio **0,0049 USD** za stronę (2,5–3,4 tys. tokenów wejścia po odchudzeniu, do 850 tokenów wyjścia),
+* teksty postów: **0,003 USD** dziennie (jedno wywołanie),
+* web_search: ok. **0,11 USD** za zapytanie.
+
+Założenia:
+* 30 źródeł dziennie, z czego ok. 22 daje się pobrać,
+* strona bez zmian nie trafia do Groka.
+
+| Scenariusz | Ekstrakcje dziennie | Ekstrakcja / mies. | Teksty | web_search (4–5 × 0,11) | **Razem / mies.** |
+|---|---|---|---|---|---|
+| realny (połowa stron bez zmian) | ~11 | 11 × 0,0049 × 30 = 1,62 USD | 0,09 | 0,48 | **≈ 2,2 USD** |
+| pesymistyczny (każda strona zmieniona codziennie) | ~22 | 22 × 0,0049 × 30 = 3,23 USD | 0,09 | 0,48 | **≈ 3,8 USD** |
+| twardy limit | – | – | – | – | **5 USD** (`MONTHLY_BUDGET_USD`) |
+
+W pierwszym tygodniu żadne źródło nie ma jeszcze zapisanego hasha, więc koszty są bliżej scenariusza pesymistycznego.
+
 ## Godzina uruchomienia
 
 Cron `0 5 * * *` jest w UTC: zimą daje 06:00 w Warszawie, latem 07:00. Latem możesz zmienić wpis na `0 4 * * *` (opis jest w komentarzu w `daily.yml`).
