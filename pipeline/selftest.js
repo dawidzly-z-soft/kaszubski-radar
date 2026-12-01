@@ -61,5 +61,27 @@ const { redact, setSecrets } = require('./lib/log');
   const { slimText } = require('./lib/fetch');
   assert.ok(slimText('Menu\n2021-05-12\n2021-05-13\nKoncert 12 grudnia o 19:00 [https://x.pl/k]\nKoncert 12 grudnia o 19:00 [https://x.pl/k]', 1000).split('\n').length === 2);
   setSecrets(['tajny-klucz-123456']); assert.ok(!redact('x tajny-klucz-123456 y Bearer abc.def').includes('tajny') && !redact('Bearer abc.def').includes('abc'));
+  // horyzont + 2 przypomnienia (score 3): osobna baza w pamięci
+  {
+    const db2 = new MemoryDb(cfg); const t = todayWarsaw();
+    const base = { category: 'kaszuby', town: 'Kartuzy', venue: 'Muzeum Kaszubskie', importance: 2, event_status_src: 'scheduled', official_url: 'https://example.org/e', tickets_info: 'Wstęp wolny', start_time: '18:00' };
+    db2.events.push({ ...base, id: '11111111-0000-0000-0000-000000000001', title: 'Kolędy po kaszubsku', status: 'verified', start_date: shiftDate(t, 60), kashubian_score: 3 });
+    db2.events.push({ ...base, id: '11111111-0000-0000-0000-000000000002', title: 'Jarmark świąteczny', category: 'festyny', town: 'Lębork', venue: 'Rynek', status: 'verified', start_date: shiftDate(t, 60), kashubian_score: 1 });
+    db2.events.push({ ...base, id: '11111111-0000-0000-0000-000000000003', title: 'Warsztaty haftu kaszubskiego', town: 'Wdzydze', status: 'published', start_date: shiftDate(t, 7), kashubian_score: 3 });
+    db2.pubs.push({ event_id: '11111111-0000-0000-0000-000000000003', kind: 'main', status: 'published', published_at: shiftDate(t, -20) + 'T10:00:00Z' });
+    const stats2 = { ...JSON.parse(JSON.stringify({ found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [] })), posts_prepared: 0, posts_published: 0, publish_errors: 0 };
+    const grok2 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spotkanie w muzeum', description: 'Wieczór z tradycją regionu.' })) } }) };
+    const run2 = await db2.startRun({ trigger: 'manual', dry_run: true });
+    // strona źródła (ponowna weryfikacja przed przypomnieniem) – atrapa; Graph API nie może być wywołane
+    global.fetch = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html><body><h1>Warsztaty haftu kaszubskiego</h1></body></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
+    await runPublishing({ cfg, db: db2, run: run2, stats: stats2, grok: grok2, snippets: new Map(), reserve: 0 });
+    global.fetch = origFetch;
+    const kinds = stats2.wouldPublish.map(w => `${w.kind}:${w.title}`);
+    assert.ok(kinds.includes('main:Kolędy po kaszubsku'), 'score 3 publikowane 60 dni przed: ' + kinds);
+    assert.ok(!kinds.some(k => k.includes('Jarmark')), 'score 1 czeka na horyzont 30 dni');
+    assert.strictEqual(stats2.held_for_horizon, 1);
+    const early = stats2.wouldPublish.find(w => w.kind === 'reminder_early');
+    assert.ok(early && early.message.startsWith('📌 Za tydzień:') && early.message.includes('cuplink.to/dawidzly'), 'wczesne przypomnienie 7 dni przed');
+  }
   console.log('pipeline selftest OK – baner:', stats.wouldPublish[0].banner);
 })().catch(e => { console.error(e); process.exit(1); });

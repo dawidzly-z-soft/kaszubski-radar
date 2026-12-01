@@ -77,6 +77,10 @@ jobs:
       KASHUBIAN_SOURCE_SHARE: ${{ vars.KASHUBIAN_SOURCE_SHARE || '0.5' }}
       KASHUBIAN_RECHECK_HOURS: ${{ vars.KASHUBIAN_RECHECK_HOURS || '20' }}
       DISCOVERY_TOPICS: ${{ vars.DISCOVERY_TOPICS }}
+      # wydarzenia z oceną ≥ EARLY_REMINDER_MIN_SCORE: publikacja bez limitu wyprzedzenia + 2 przypomnienia (7 i 2 dni przed)
+      EARLY_REMINDER_MIN_SCORE: ${{ vars.EARLY_REMINDER_MIN_SCORE || '3' }}
+      EARLY_REMINDER_DAYS: ${{ vars.EARLY_REMINDER_DAYS || '7' }}
+      PUBLISH_HORIZON_DAYS: ${{ vars.PUBLISH_HORIZON_DAYS || '30' }}
     steps:
       - uses: actions/checkout@v4
 

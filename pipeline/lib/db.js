@@ -7,7 +7,7 @@
 const fs = require('fs');
 const crypto = require('crypto');
 
-const EVENT_COLS = 'id,fingerprint,title,event_type,category,start_date,start_time,end_date,town,venue,subregion,tickets_info,price_text,organizer,official_url,event_status_src,status,verification,confidence,importance,main_published_at,reminder_due_date,reminder_published_at,kashubian_score';
+const EVENT_COLS = 'id,fingerprint,title,event_type,category,start_date,start_time,end_date,town,venue,subregion,tickets_info,price_text,organizer,official_url,event_status_src,status,verification,confidence,importance,main_published_at,reminder_due_date,reminder_published_at,kashubian_score,early_reminder_published_at';
 
 function todayWarsaw() { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date()); }
 function shiftDate(iso, days) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); }
@@ -123,7 +123,10 @@ class MemoryDb {
     return this.events.filter(e => e.status === 'verified' && e.start_date >= t && !this.pubs.some(p => p.event_id === e.id && p.kind === 'main' && ['published', 'publishing', 'queued'].includes(p.status)))
       .sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));
   }
-  async remindersDue() { return []; }
+  async remindersDue() {
+    const t = todayWarsaw(), t7 = shiftDate(t, 7);
+    return this.events.filter(e => ['published', 'reminded'].includes(e.status) && !e.reminder_published_at && (e.event_status_src || 'scheduled') === 'scheduled' && e.start_date > t && e.start_date <= t7);
+  }
   async getPublications(id) { return this.pubs.filter(p => p.event_id === id); }
   async upsertPublication(row) { const i = this.pubs.findIndex(p => p.event_id === row.event_id && p.kind === row.kind); const r = { id: i >= 0 ? this.pubs[i].id : this.pubs.length + 1, ...row }; if (i >= 0) this.pubs[i] = r; else this.pubs.push(r); return r; }
   async countPublishedSince() { return 0; }

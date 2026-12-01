@@ -34,7 +34,7 @@ function buildReport(ctx) {
   L.push('', cfg.canPublish ? '## Opublikowane posty' : '## Posty, które ZOSTAŁYBY opublikowane (would publish)', '');
   if (!posts.length) L.push('_brak_');
   for (const p of posts) {
-    L.push(`### ${p.kind === 'reminder' ? '⏰ ' : ''}${p.title}`, '', `Slot: ${p.slot}${p.scheduled_for ? ' (zaplanowane: ' + p.scheduled_for + ')' : ''} · symbol: \`${p.symbol}\` · baner: \`${path.relative(cfg.outDir, p.banner)}\`${p.fb_post_id ? ' · post: https://www.facebook.com/' + p.fb_post_id : ''}`, '', '```', p.message, '```', '');
+    L.push(`### ${p.kind === 'reminder' ? '⏰ ' : p.kind === 'reminder_early' ? '📌 ' : ''}${p.title}`, '', `Slot: ${p.slot}${p.scheduled_for ? ' (zaplanowane: ' + p.scheduled_for + ')' : ''} · symbol: \`${p.symbol}\` · baner: \`${path.relative(cfg.outDir, p.banner)}\`${p.fb_post_id ? ' · post: https://www.facebook.com/' + p.fb_post_id : ''}`, '', '```', p.message, '```', '');
   }
   if (stats.compose_rejected.length) { L.push('## Teksty odrzucone przez walidator', ''); for (const c of stats.compose_rejected) L.push(`- ${esc(c.title)}: ${esc(c.problems.join('; '))}`); L.push(''); }
   if (stats.found.length) { L.push('## Nowe wydarzenia', '', '| Status | Data | Godz. | Wydarzenie | Miejscowość | Kategoria | Źródło |', '|---|---|---|---|---|---|---|'); for (const e of stats.found) L.push(`| ${e.status} | ${e.start_date} | ${e.start_time || '–'} | [${esc(e.title)}](${e.url}) | ${esc(e.town)} | ${e.category} | ${e.source} |`); L.push(''); }

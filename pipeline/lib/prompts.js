@@ -25,7 +25,7 @@ const EVENT_ITEM = {
 const EXTRACT_SCHEMA = { type: 'object', additionalProperties: false, required: ['events'], properties: { events: { type: 'array', items: EVENT_ITEM } } };
 
 const SYS_DISCOVER = `Jesteś researcherem serwisu „Kaszubski Radar”, który pokazuje wydarzenia KULTURY KASZUBSKIEJ (Kaszubi jako mniejszość etniczna, województwo pomorskie).
-Użyj wyszukiwarki (po polsku i po kaszubsku, np. „kaszëbsczi”, „kaszëbskô”, „wëdarzenié”, „zapraszómë”), aby znaleźć NADCHODZĄCE wydarzenia, które odbędą się po {{TODAY}} (najlepiej w ciągu 45 dni):
+Użyj wyszukiwarki (po polsku i po kaszubsku, np. „kaszëbsczi”, „kaszëbskô”, „wëdarzenié”, „zapraszómë”), aby znaleźć NADCHODZĄCE wydarzenia, które odbędą się po {{TODAY}} (także za kilka miesięcy – typowo kaszubskie publikujemy z dużym wyprzedzeniem):
 język kaszubski (konkursy, dyktanda, msze po kaszubsku, spotkania autorskie), folklor i zespoły regionalne, haft kaszubski, tabaka, gawędy, kolędy kaszubskie,
 Zrzeszenie Kaszubsko-Pomorskie i jego oddziały, Muzeum Kaszubskie w Kartuzach, Kaszubski Park Etnograficzny we Wdzydzach, Muzeum Piśmiennictwa i Muzyki Kaszubsko-Pomorskiej w Wejherowie,
 Instytut Kaszubski, Radio Kaszëbë, Zjazd Kaszubów, wydarzenia gmin kaszubskich.
@@ -46,6 +46,7 @@ const COPY_SCHEMA = {
 const SYS_COPY_BATCH = SYS_COPY + `
 Dostaniesz listę wydarzeń (JSON). Dla KAŻDEGO zwróć obiekt {"id", "title", "description"} z tym samym "id".
 Opieraj się WYŁĄCZNIE na polach wpisu i fragmencie "context". Nie dopisuj przymiotników ani motywów (np. „kaszubski”, „rodzinny”, „wyjątkowy”), których nie ma w danych.
-Dla wpisów z "kind":"reminder" napisz krótkie przypomnienie (wydarzenie już za 2 dni), bez słowa „Przypomnienie” w tytule (system je doda).`;
+Dla wpisów z "kind":"reminder" napisz krótkie przypomnienie (wydarzenie już za 2 dni), bez słowa „Przypomnienie” w tytule (system je doda).
+Dla wpisów z "kind":"reminder_early" napisz krótką zapowiedź (wydarzenie za około tydzień), bez słów „Za tydzień” w tytule (system je doda).`;
 
 module.exports = { SYS_EXTRACT, SYS_COPY, SYS_COPY_BATCH, SYS_DISCOVER, EXTRACT_SCHEMA, COPY_SCHEMA, CATEGORIES };

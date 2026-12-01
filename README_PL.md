@@ -60,7 +60,16 @@ Radar skupia się na kulturze Kaszubów jako mniejszości etnicznej (język kasz
 * **Teksty**: wyłącznie po polsku – bot nie pisze po kaszubsku (walidator odrzuca kaszubskie słowa spoza tytułu/nazw ze źródła). Każdy post i przypomnienie kończy się stałą linią (przed hashtagami): „Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly”.
 * Zdjęcie profilowe strony: `assets/profilowe-kaszubski-radar.png` (ustawiane ręcznie na Facebooku).
 
-**Kolejność SQL przy nowej bazie:** `001_schema.sql` → `003_grants.sql` → `004_kashubian.sql` → `002_seed_sources.sql` (seed używa kolumny `kashubian`).
+### Wyprzedzenie i przypomnienia
+
+| Ocena | Post główny | Przypomnienia |
+|---|---|---|
+| 3 (typowo kaszubskie) | od razu po weryfikacji, bez limitu wyprzedzenia (także > miesiąc przed) | **2**: wczesne „📌 Za tydzień:” 7 dni przed (okno 7–5 dni) + końcowe „⏰ Przypomnienie:” 2 dni przed (okno 2–1 dzień) |
+| 0–2 | najwcześniej 30 dni przed (`PUBLISH_HORIZON_DAYS`) | 1: końcowe 2 dni przed |
+
+Każde przypomnienie: tylko raz danego rodzaju (`publications` – rodzaje `reminder_early` i `reminder`, unikalne `(event_id, kind)`), min. 3 dni od poprzedniego posta o tym wydarzeniu (inaczej pomijane lub przesunięte w ramach okna), ponowne sprawdzenie strony źródła (data nadal jest, brak odwołania). Okna chronią przed opuszczonym uruchomieniem crona. Próg oceny: `EARLY_REMINDER_MIN_SCORE` (domyślnie 3), termin wczesnego: `EARLY_REMINDER_DAYS` (7). Migracja: `sql/005_reminders.sql` (krok 1 – nowa wartość typu – uruchom osobno).
+
+**Kolejność SQL przy nowej bazie:** `001_schema.sql` → `003_grants.sql` → `004_kashubian.sql` → `005_reminders.sql` → `002_seed_sources.sql` (seed używa kolumny `kashubian`).
 
 ## Baza: uprawnienia service_role
 
@@ -117,7 +126,7 @@ Na tej samej stronie, zakładka **Variables → New repository variable**:
 2. Upewnij się, że sekrety `META_PAGE_ID` i `META_PAGE_TOKEN` są ustawione.
 3. **Settings → Secrets and variables → Actions → Variables**: ustaw `PUBLISH_ENABLED` = `true`.
 4. Posty rozkładają się w czasie przez **kilka uruchomień dziennie** (bez planowania po stronie Facebooka): 06:00 zbieranie, 08:00 / 12:00 / 16:00 / 19:00 publikacja po max 2 posty, razem max 8. Każde uruchomienie publikujące liczy, ile postów już wyszło dziś (także limity 2 na kategorię i 2 na miejscowość), i tuż przed wysłaniem jeszcze raz sprawdza w bazie, czy wydarzenie nie ma już posta – opublikowane wydarzenie nigdy nie wraca do kolejki (widok `v_publish_queue` + unikalne `(event_id, kind)` w `publications`).
-5. Przypomnienie wychodzi 2 dni przed wydarzeniem w pierwszym uruchomieniu publikującym tego dnia (pomijane, jeśli post główny ma < 3 dni).
+5. Przypomnienia wychodzą w pierwszym uruchomieniu publikującym danego dnia: 2 dni przed (wszystkie wydarzenia) oraz dodatkowo 7 dni przed dla wydarzeń z oceną 3 – szczegóły w sekcji „Wyprzedzenie i przypomnienia”.
 6. Wyłączenie publikacji = `PUBLISH_ENABLED` z powrotem na `false` (albo usunięcie zmiennej).
 
 Ręczne uruchomienie z zaznaczonym „Tryb testowy” nigdy nie publikuje, nawet przy `PUBLISH_ENABLED=true`. Pole „mode” w ręcznym uruchomieniu: `full`, `collect` (tylko zbieranie) albo `publish` (tylko kolejka).

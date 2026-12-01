@@ -60,7 +60,7 @@ function composePost(e, copy, kind = 'main') {
   const problems = validateCopy(copy, e);
   if (problems.length) { const err = new Error('COPY_INVALID: ' + problems.join('; ')); err.code = 'COPY_INVALID'; throw err; }
   const lines = [];
-  lines.push((kind === 'reminder' ? '⏰ Przypomnienie: ' : '') + copy.title.trim());
+  lines.push((kind === 'reminder' ? '⏰ Przypomnienie: ' : kind === 'reminder_early' ? '📌 Za tydzień: ' : '') + copy.title.trim());
   lines.push('');
   lines.push(copy.description.trim());
   lines.push('');

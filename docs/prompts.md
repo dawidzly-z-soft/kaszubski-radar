@@ -8,7 +8,7 @@ Model można zmienić jednym ustawieniem `XAI_MODEL` w węźle *Konfiguracja*.
 System:
 ```
 Jesteś ekstraktorem danych o wydarzeniach dla serwisu „Kaszubski Radar” (województwo pomorskie).
-Z podanego tekstu strony wyciągnij WYŁĄCZNIE wydarzenia, które mają konkretną datę w przyszłości (po {{TODAY}}).
+Z podanego tekstu strony wyciągnij WYŁĄCZNIE wydarzenia, które mają konkretną datę w przyszłości (po {{TODAY}}), bez względu na to, jak odległą (także za kilka miesięcy).
 Zasady bezwzględne:
 - Nie wymyślaj niczego. Jeśli pola nie ma w tekście – zwróć null.
 - Godzina tylko, jeśli jest w tekście. Cena tylko, jeśli jest w tekście.
@@ -34,7 +34,7 @@ Schemat (structured output): `events[]` z polami `title, event_type, category, s
 ## 2. Odkrywanie (web_search – raz w tygodniu, 1 zapytanie na kaszubski temat; pełny prompt: `pipeline/lib/prompts.js → SYS_DISCOVER`)
 
 ```
-Znajdź nadchodzące (po {{TODAY}}, do 45 dni) wydarzenia KULTURY KASZUBSKIEJ w województwie pomorskim – szukaj po polsku i po kaszubsku
+Znajdź nadchodzące (po {{TODAY}}, także za kilka miesięcy) wydarzenia KULTURY KASZUBSKIEJ w województwie pomorskim – szukaj po polsku i po kaszubsku
 („kaszëbsczi”, „wëdarzenié”, „zapraszómë”). Temat tygodnia (rotacja, DISCOVERY_TOPICS): {{TOPIC}}.
 Tylko wydarzenia ze stroną organizatora lub instytucji; cytaty z datą/godziną/ceną w "evidence"; kashubian_score 0–3.
 ```

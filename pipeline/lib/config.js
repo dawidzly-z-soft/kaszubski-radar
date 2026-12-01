@@ -84,7 +84,10 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.5),   // część dziennej rotacji zarezerwowana dla źródeł kaszubskich
     kashubianRecheckHours: num(env.KASHUBIAN_RECHECK_HOURS, 20),  // źródło kaszubskie sprawdzane co ~dzień
     maxNonKashubianPerDay: num(env.MAX_NON_KASHUBIAN_PER_DAY, 1),
-    minPostHour: num(env.MIN_POST_HOUR, 18),                      // od tej godziny (Warszawa) dzień bez posta dostaje 1 post z kolejki // posty o wydarzeniach z oceną 0–1: tylko gdy brak kaszubskich, max 1 dziennie
+    minPostHour: num(env.MIN_POST_HOUR, 18),
+    earlyReminderMinScore: num(env.EARLY_REMINDER_MIN_SCORE, 3),   // od tej oceny: publikacja bez limitu wyprzedzenia + 2 przypomnienia
+    earlyReminderDays: num(env.EARLY_REMINDER_DAYS, 7),            // wczesne przypomnienie: tyle dni przed (okno do 5 dni przed)
+    publishHorizonDays: num(env.PUBLISH_HORIZON_DAYS, 30),         // pozostałe wydarzenia: post główny najwcześniej tyle dni przed                      // od tej godziny (Warszawa) dzień bez posta dostaje 1 post z kolejki // posty o wydarzeniach z oceną 0–1: tylko gdy brak kaszubskich, max 1 dziennie
     // ceny (USD) – docs.x.ai, 29.11.2026; aktualizuj, gdy xAI zmieni cennik
     price: { in: num(env.PRICE_IN, 1.25), cached: num(env.PRICE_CACHED, 0.20), out: num(env.PRICE_OUT, 2.50), webSearchCall: num(env.PRICE_WEB_SEARCH_CALL, 0.005) },
 

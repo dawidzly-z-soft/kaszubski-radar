@@ -15,6 +15,7 @@ const { fetchText, htmlToText } = require('./fetch');
 const { todayWarsaw } = require('./db');
 const { recordError } = require('./collect');
 const { log } = require('./log');
+const { shiftDate } = require('./db');
 const { plain } = require('../../src/normalize');
 const { snippetAround } = require('./events');
 
@@ -85,7 +86,7 @@ async function runPublishing(ctx) {
   fs.mkdirSync(bannerDir, { recursive: true });
 
   // 1. kolejka główna z limitem dziennym i różnorodnością
-  const queue = await db.publishQueue(100);
+  let queue = await db.publishQueue(200);
   stats.queue_size = queue.length;
   const startOfDay = warsawTime(today, '00:00').toISOString();
   const todays = await db.publishedSince(startOfDay); // [{category, town}] postów głównych opublikowanych/zaplanowanych dziś
@@ -94,6 +95,11 @@ async function runPublishing(ctx) {
   const room = Math.max(0, Math.min(cfg.maxPostsPerDay - todays.length, cfg.maxPostsPerRun));
   // Profil strony: kultura kaszubska. Najpierw wydarzenia z oceną 2–3; wydarzenia z oceną 0–1 tylko, gdy w kolejce nie ma
   // żadnych kaszubskich, i maks. MAX_NON_KASHUBIAN_PER_DAY dziennie (domyślnie 1).
+  // Horyzont: wydarzenia typowo kaszubskie (score ≥ EARLY_REMINDER_MIN_SCORE, domyślnie 3) idą bez limitu wyprzedzenia
+  // (także > miesiąc przed); pozostałe czekają, aż będą najwyżej PUBLISH_HORIZON_DAYS dni (domyślnie 30) przed wydarzeniem.
+  const horizon = shiftDate(today, cfg.publishHorizonDays);
+  let tooEarly = queue.filter(e => (e.kashubian_score || 0) < cfg.earlyReminderMinScore && e.start_date > horizon);
+  if (tooEarly.length) { queue = queue.filter(e => !tooEarly.includes(e)); stats.held_for_horizon = tooEarly.length; }
   const isKas = e => (e.kashubian_score || 0) >= 2;
   const kasQueue = queue.filter(isKas), nonQueue = queue.filter(e => !isKas(e));
   const nonToday = todays.filter(t => (t.kashubian_score || 0) < 2).length;
@@ -106,8 +112,9 @@ async function runPublishing(ctx) {
   // Gwarancja minimum 1 posta dziennie: w każdym przebiegu bez kaszubskich działa powyższa reguła (niekaszubskie, maks. 1/dzień);
   // w ostatnim przebiegu dnia (≥ MIN_POST_HOUR, domyślnie 18 = cron 19:00) dzień bez posta dostaje 1 zweryfikowane wydarzenie z Pomorza.
   const hourWarsaw = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', hour12: false }).format(new Date()));
-  if (!picked.length && !todays.length && hourWarsaw >= cfg.minPostHour && nonQueue.length) picked = pickForToday(nonQueue, { maxTotal: 1 }).picked;
-  if (!picked.length && !todays.length && !queue.length)
+  const fallback = nonQueue.length ? nonQueue : tooEarly; // w ostateczności także wydarzenie spoza horyzontu 30 dni
+  if (!picked.length && !todays.length && hourWarsaw >= cfg.minPostHour && fallback.length) picked = pickForToday(fallback, { maxTotal: 1 }).picked;
+  if (!picked.length && !todays.length && !queue.length && !tooEarly.length)
     await recordError(ctx, 'publish', 'UWAGA: brak zweryfikowanych wydarzeń w kolejce – dziś nic nie wyjdzie (nic nie wymyślamy; sprawdź wstrzymane w raporcie).');
   const deferred = queue.length - picked.length;
   stats.queue_kashubian = kasQueue.length; stats.queue_non_kashubian = nonQueue.length;
@@ -115,14 +122,14 @@ async function runPublishing(ctx) {
   stats.deferred = deferred;
   const items = picked.map(ev => ({ ev, kind: 'main', slot: ev.publish_at_local }));
 
-  // 2. przypomnienia (2 dni przed, raz, po ponownym sprawdzeniu źródła)
+  // 2. przypomnienia: końcowe 2 dni przed (wszystkie) + wczesne 7 dni przed (typowo kaszubskie); po ponownym sprawdzeniu źródła
   for (const ev of await db.remindersDue()) {
     const pubs = await db.getPublications(ev.id);
-    const d = reminderDecision(ev, pubs, { today });
+    const d = reminderDecision(ev, pubs, { today, earlyMinScore: cfg.earlyReminderMinScore, earlyDays: cfg.earlyReminderDays });
     if (!d.remind) { stats.reminderLog.push({ title: ev.title, result: d.reason }); continue; }
     const chk = await recheckSource(ev, cfg);
     if (!chk.ok) { stats.reminderLog.push({ title: ev.title, result: 'wstrzymane: ' + chk.reason }); await db.updateEvent(ev.id, { verification: { ...(ev.verification || {}), reminder_hold: chk.reason } }); continue; }
-    items.push({ ev, kind: 'reminder', slot: '09:15' });
+    items.push({ ev, kind: d.kind, slot: '09:15' });
   }
   if (!items.length) { log.info('Kolejka publikacji pusta.'); return; }
 
@@ -169,7 +176,9 @@ async function runPublishing(ctx) {
       const r = await graphPublishPhoto(cfg, { file: banner.file, caption: message, scheduleAt: usableSchedule });
       const when = usableSchedule ? usableSchedule.toISOString() : new Date().toISOString();
       await db.upsertPublication({ ...pub, status: usableSchedule ? 'queued' : 'published', fb_post_id: r.postId, fb_permalink: `https://www.facebook.com/${r.postId}`, published_at: usableSchedule ? null : when, last_error: null });
-      await db.updateEvent(ev.id, kind === 'main' ? { status: 'published', main_published_at: when } : { status: 'reminded', reminder_published_at: when });
+      await db.updateEvent(ev.id, kind === 'main' ? { status: 'published', main_published_at: when }
+        : kind === 'reminder_early' ? { early_reminder_published_at: when }          // status zostaje 'published' – czeka na końcowe
+        : { status: 'reminded', reminder_published_at: when });
       stats.posts_published++; stats.published.push({ ...rec, fb_post_id: r.postId });
     } catch (e) {
       stats.publish_errors++;

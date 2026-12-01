@@ -85,4 +85,36 @@ ok('kolejka: najpierw kaszubskie (score), kategoria „kaszuby” bez limitu 2/d
   const { picked } = pickForToday(q.filter(e => e.kashubian_score >= 2), { maxTotal: 3, uncappedCategories: ['kaszuby'] });
   assert.deepStrictEqual(picked.map(e => e.id), ['E2', 'E3', 'E4']);
 });
+ok('2 przypomnienia dla score 3: wczesne 7 dni przed, końcowe 2 dni przed, odstęp ≥ 3 dni, bez duplikatów', () => {
+  const top = { start_date: '2026-12-14', kashubian_score: 3, event_status_src: 'scheduled' };
+  const main = { kind: 'main', status: 'published', published_at: '2026-12-01T15:00:00Z' };
+  const d1 = reminderDecision(top, [main], { today: '2026-12-07' });
+  assert.deepStrictEqual([d1.remind, d1.kind], [true, 'reminder_early']);
+  assert.strictEqual(reminderDecision(top, [main], { today: '2026-12-06' }).remind, false, '8 dni przed – jeszcze nie');
+  assert.strictEqual(reminderDecision(top, [main], { today: '2026-12-09' }).kind, 'reminder_early', 'okno do 5 dni przed (cron opuścił dzień)');
+  assert.strictEqual(reminderDecision(top, [main], { today: '2026-12-10' }).remind, false, '4 dni przed – za blisko końcowego');
+  const early = { kind: 'reminder_early', status: 'published', published_at: '2026-12-07T08:00:00Z' };
+  assert.strictEqual(reminderDecision(top, [main, early], { today: '2026-12-08' }).remind, false, 'wczesne tylko raz');
+  const d2 = reminderDecision(top, [main, early], { today: '2026-12-12' });
+  assert.deepStrictEqual([d2.remind, d2.kind], [true, 'reminder']);
+  const fin = { kind: 'reminder', status: 'published', published_at: '2026-12-12T08:00:00Z' };
+  assert.strictEqual(reminderDecision(top, [main, early, fin], { today: '2026-12-13' }).remind, false, 'końcowe tylko raz');
+  const lateEarly = { kind: 'reminder_early', status: 'published', published_at: '2026-12-10T08:00:00Z' };
+  assert.strictEqual(reminderDecision(top, [main, lateEarly], { today: '2026-12-12' }).remind, false, 'odstęp < 3 dni od wczesnego');
+});
+ok('score < 3: tylko jedno przypomnienie (2 dni przed); świeży post główny blokuje wczesne', () => {
+  const ev2 = { start_date: '2026-12-14', kashubian_score: 2, event_status_src: 'scheduled' };
+  const main = { kind: 'main', status: 'published', published_at: '2026-12-01T15:00:00Z' };
+  assert.strictEqual(reminderDecision(ev2, [main], { today: '2026-12-07' }).remind, false);
+  assert.strictEqual(reminderDecision(ev2, [main], { today: '2026-12-12' }).kind, 'reminder');
+  const top = { ...ev2, kashubian_score: 3 };
+  const fresh = { kind: 'main', status: 'published', published_at: '2026-12-06T10:00:00Z' };
+  assert.strictEqual(reminderDecision(top, [fresh], { today: '2026-12-07' }).remind, false, 'główny 1 dzień temu');
+  assert.strictEqual(reminderDecision(top, [fresh], { today: '2026-12-09' }).kind, 'reminder_early', '3 dni po głównym, nadal w oknie');
+});
+ok('nagłówek wczesnego przypomnienia + stopka cuplink', () => {
+  const p = composePost({ ...ev, kashubian_score: 3 }, { title: 'Kolędy w Kartuzach', description: 'Wieczór kolęd w kolegiacie.' }, 'reminder_early');
+  assert.ok(p.startsWith('📌 Za tydzień: Kolędy w Kartuzach'));
+  assert.ok(p.includes('\nWspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly\n'));
+});
 console.log(`\n${n} testów OK`);

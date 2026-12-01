@@ -76,19 +76,41 @@ function verifyEvent(event, observations = [], sourceTexts = {}, opts = {}) {
 }
 
 /** Logika przypomnień: dokładnie 2 dni przed wydarzeniem, tylko raz, tylko gdy nadal aktualne. */
+/**
+ * Przypomnienia:
+ *   • każde opublikowane wydarzenie: przypomnienie końcowe ('reminder') 2 dni przed (okno: 2–1 dzień przed, gdyby cron opuścił dzień),
+ *   • wydarzenia typowo kaszubskie (kashubian_score ≥ earlyMinScore, domyślnie 3): dodatkowo wczesne ('reminder_early') 7 dni przed
+ *     (okno: 7–5 dni przed).
+ * Zawsze: najwyżej jedno przypomnienie danego rodzaju, odstęp min. 3 dni od poprzedniego posta o tym wydarzeniu
+ * (post główny lub wczesne przypomnienie), status u organizatora = scheduled; przed publikacją kod ponownie sprawdza źródło.
+ * Zwraca { remind, kind, reason }.
+ */
+const daysDiff = (a, b) => Math.round((new Date(a + 'T12:00:00Z') - new Date(b + 'T12:00:00Z')) / 864e5);
 function reminderDecision(event, publications, opts = {}) {
   const today = opts.today || todayWarsaw();
-  const due = new Date(event.start_date + 'T12:00:00Z'); due.setUTCDate(due.getUTCDate() - 2);
-  const dueStr = due.toISOString().slice(0, 10);
+  const earlyMinScore = opts.earlyMinScore ?? 3, earlyDays = opts.earlyDays ?? 7, finalDays = opts.finalDays ?? 2, minGap = opts.minGapDays ?? 3;
+  const sent = k => publications.find(p => p.kind === k && ['published', 'queued', 'publishing'].includes(p.status));
   const main = publications.find(p => p.kind === 'main' && p.status === 'published');
-  const rem = publications.find(p => p.kind === 'reminder' && ['published', 'queued', 'publishing'].includes(p.status));
-  if (!main) return { remind: false, reason: 'brak opublikowanego posta głównego' };
-  if (rem) return { remind: false, reason: 'przypomnienie już wysłane' };
-  if (today !== dueStr) return { remind: false, reason: `termin przypomnienia: ${dueStr}` };
-  const daysSinceMain = (new Date(today) - new Date(String(main.published_at).slice(0, 10))) / 864e5;
-  if (daysSinceMain < 3) return { remind: false, reason: 'post główny zbyt świeży (< 3 dni) – pomijamy przypomnienie' };
-  if (event.event_status_src && event.event_status_src !== 'scheduled') return { remind: false, reason: 'status u organizatora: ' + event.event_status_src };
-  return { remind: true, reason: 'termin przypomnienia (2 dni przed); wymagana ponowna weryfikacja źródła przed publikacją' };
+  if (!main) return { remind: false, kind: null, reason: 'brak opublikowanego posta głównego' };
+  if (event.event_status_src && event.event_status_src !== 'scheduled') return { remind: false, kind: null, reason: 'status u organizatora: ' + event.event_status_src };
+  if (sent('reminder')) return { remind: false, kind: null, reason: 'przypomnienie już wysłane' };
+  const left = daysDiff(event.start_date, today);                     // ile dni do wydarzenia
+  const early = sent('reminder_early');
+  const lastPost = [main, early].filter(Boolean).map(p => String(p.published_at || '').slice(0, 10)).filter(Boolean).sort().pop();
+  const gapOk = !lastPost || daysDiff(today, lastPost) >= minGap;
+  const isTop = (event.kashubian_score || 0) >= earlyMinScore;
+  // przypomnienie końcowe: 2 dni przed (okno 2..1)
+  if (left <= finalDays && left >= 1) {
+    if (!gapOk) return { remind: false, kind: 'reminder', reason: `poprzedni post o tym wydarzeniu zbyt świeży (< ${minGap} dni) – pomijamy przypomnienie` };
+    return { remind: true, kind: 'reminder', reason: `przypomnienie końcowe (${finalDays} dni przed); wymagana ponowna weryfikacja źródła` };
+  }
+  // wczesne przypomnienie: tylko typowo kaszubskie, 7 dni przed (okno 7..finalDays+minGap, żeby zostawić odstęp do końcowego)
+  if (isTop && !early && left <= earlyDays && left >= finalDays + minGap) {
+    if (!gapOk) return { remind: false, kind: 'reminder_early', reason: `post główny zbyt świeży (< ${minGap} dni) – pomijamy wczesne przypomnienie` };
+    return { remind: true, kind: 'reminder_early', reason: `wczesne przypomnienie (${earlyDays} dni przed, wydarzenie typowo kaszubskie); wymagana ponowna weryfikacja źródła` };
+  }
+  const next = isTop && !early && left > earlyDays ? `wczesne za ${left - earlyDays} dni` : `końcowe za ${Math.max(0, left - finalDays)} dni`;
+  return { remind: false, kind: null, reason: `jeszcze nie pora (do wydarzenia ${left} dni; ${next})` };
 }
 
 /** Dobór dzienny – różnorodność i brak zalewania strony. */
