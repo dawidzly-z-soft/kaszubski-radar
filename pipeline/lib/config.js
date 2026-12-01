@@ -40,7 +40,7 @@ const num = (v, d) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? 
 function loadConfig(argv = process.argv.slice(2), env = process.env) {
   const args = parseArgs(argv);
   const local = args.dryRun || args.noDb; // lokalne sekrety tylko w trybach testowych
-  const pick = (envName, file) => env[envName] || (local && file ? localSecret(file) : undefined);
+  const pick = (envName, file) => (env[envName] && env[envName].trim()) || (local && file ? localSecret(file) : undefined);
   const cfg = {
     ROOT,
     args,
