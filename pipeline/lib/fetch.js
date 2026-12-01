@@ -98,8 +98,32 @@ async function tryWordPress(src, cfg) {
 }
 
 /** Pobiera źródło wg fetch_method. Wynik: { ok, status, text, hash, etag, lastModified, url, error } */
+/**
+ * Zrzeszenie Kaszubsko-Pomorskie: kaszubi.pl to aplikacja JS, ale ma publiczne API JSON z listą wydarzeń
+ * (to samo, z którego korzysta strona). Budujemy z niego zwykły tekst (tytuł, miejsce, data, opis, link do podstrony).
+ */
+async function fetchZkpApi(src, cfg) {
+  const api = src.rss_url || 'https://api.kaszubi.osadmin.pl/api/portal/event/list';
+  const r = await fetchText(api, cfg, { Accept: 'application/json' });
+  if (r.status >= 400 || !r.body) return { ok: false, status: r.status, url: api, error: 'HTTP ' + r.status };
+  let items; try { items = JSON.parse(r.body); } catch { return { ok: false, status: r.status, url: api, error: 'API: niepoprawny JSON' }; }
+  if (!Array.isArray(items)) items = Object.values(items).find(Array.isArray) || [];
+  const minDate = new Date(Date.now() - 2 * 864e5);
+  const upcoming = items.filter(it => it && it.isActive !== false && it.title && (!it.date || new Date(it.date) >= minDate));
+  const blocks = upcoming.map(it => {
+    const url = `https://kaszubi.pl/events/view/${it.id}/${it.key || ''}`;
+    const body = htmlToText(String(it.content || ''), url).replace(/\[https?:[^\]]+\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 1500);
+    return [`### ${it.title}`, `Link: ${url}`, it.place ? `Miejsce: ${it.place}` : '', `Źródło: kalendarz wydarzeń Zrzeszenia Kaszubsko-Pomorskiego (kaszubi.pl) – organizatora podawaj tylko, jeśli opis go wymienia`,
+      (it.shortDescription || '').replace(/\s+/g, ' ').trim(), body].filter(Boolean).join('\n');
+  });
+  const text = blocks.join('\n\n').slice(0, cfg.pageTextLimit || 8000);
+  if (!blocks.length) return { ok: true, status: 304, unchanged: true, url: api }; // brak nadchodzących – nic do ekstrakcji
+  return { ok: true, status: 200, text, hash: sha256(text), url: 'https://kaszubi.pl/events/list' };
+}
+
 async function fetchSource(src, cfg) {
   try {
+    if (src.fetch_method === 'zkp_api') return await fetchZkpApi(src, cfg);
     if (src.fetch_method === 'wp_json') {
       const wp = await tryWordPress(src, cfg);
       if (wp) { const text = slimText(wp.text, cfg.pageTextLimit); return { ok: true, status: 200, text, hash: sha256(text), url: wp.endpoint }; }

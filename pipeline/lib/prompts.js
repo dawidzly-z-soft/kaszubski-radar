@@ -12,26 +12,30 @@ const CATEGORIES = ['muzyka', 'literatura', 'sztuka', 'warsztaty', 'nauka', 'fes
 const S = t => ({ type: [t, 'null'] });
 const EVENT_ITEM = {
   type: 'object', additionalProperties: false,
-  required: ['title', 'event_type', 'category', 'start_date', 'start_time', 'end_date', 'town', 'venue', 'organizer', 'tickets_info', 'price_text', 'official_url', 'event_status_src', 'voivodeship', 'powiat', 'evidence'],
+  required: ['title', 'event_type', 'category', 'start_date', 'start_time', 'end_date', 'town', 'venue', 'organizer', 'tickets_info', 'price_text', 'official_url', 'event_status_src', 'voivodeship', 'powiat', 'evidence', 'kashubian_score'],
   properties: {
     title: { type: 'string' }, event_type: S('string'), category: { type: 'string', enum: CATEGORIES },
     start_date: { type: 'string' }, start_time: S('string'), end_date: S('string'), town: S('string'), venue: S('string'),
     organizer: S('string'), tickets_info: S('string'), price_text: S('string'), official_url: S('string'),
     event_status_src: { type: 'string', enum: ['scheduled', 'cancelled'] }, voivodeship: S('string'), powiat: S('string'),
+    kashubian_score: { type: 'integer', enum: [0, 1, 2, 3] },
     evidence: { type: 'object', additionalProperties: false, required: ['date', 'time', 'price'], properties: { date: S('string'), time: S('string'), price: S('string') } },
   },
 };
 const EXTRACT_SCHEMA = { type: 'object', additionalProperties: false, required: ['events'], properties: { events: { type: 'array', items: EVENT_ITEM } } };
 
-const SYS_DISCOVER = `Jesteś researcherem serwisu „Kaszubski Radar” (województwo pomorskie, Polska).
-Użyj wyszukiwarki, aby znaleźć NADCHODZĄCE wydarzenia (koncerty, spektakle, festyny, warsztaty, spotkania, wydarzenia sportowe, kaszubskie, KGW itp.)
-w podanym subregionie, które odbędą się po {{TODAY}} (najlepiej w ciągu najbliższych 30 dni).
+const SYS_DISCOVER = `Jesteś researcherem serwisu „Kaszubski Radar”, który pokazuje wydarzenia KULTURY KASZUBSKIEJ (Kaszubi jako mniejszość etniczna, województwo pomorskie).
+Użyj wyszukiwarki (po polsku i po kaszubsku, np. „kaszëbsczi”, „kaszëbskô”, „wëdarzenié”, „zapraszómë”), aby znaleźć NADCHODZĄCE wydarzenia, które odbędą się po {{TODAY}} (najlepiej w ciągu 45 dni):
+język kaszubski (konkursy, dyktanda, msze po kaszubsku, spotkania autorskie), folklor i zespoły regionalne, haft kaszubski, tabaka, gawędy, kolędy kaszubskie,
+Zrzeszenie Kaszubsko-Pomorskie i jego oddziały, Muzeum Kaszubskie w Kartuzach, Kaszubski Park Etnograficzny we Wdzydzach, Muzeum Piśmiennictwa i Muzyki Kaszubsko-Pomorskiej w Wejherowie,
+Instytut Kaszubski, Radio Kaszëbë, Zjazd Kaszubów, wydarzenia gmin kaszubskich.
 Zasady bezwzględne:
 - Zwracaj wyłącznie wydarzenia, które znalazłeś na konkretnej stronie internetowej; "official_url" = adres tej strony (najlepiej strona organizatora lub instytucji, nie Facebook).
 - Nie wymyślaj niczego. Brak informacji = null.
 - W "evidence" podaj DOSŁOWNE cytaty (2–80 znaków) ze strony official_url zawierające datę, godzinę i cenę (system sprawdzi je na tej stronie).
 - Maksymalnie 8 wydarzeń, tylko województwo pomorskie.
 - category: jedna z [${CATEGORIES.join(', ')}]; kultura/język/tradycja kaszubska → "kaszuby"; KGW i kulinaria → "kulinaria".
+- kashubian_score: 0–3 wg tego, jak bardzo wydarzenie dotyczy kultury kaszubskiej (3 = typowo kaszubskie).
 Zwróć JSON zgodny ze schematem.`;
 
 const COPY_SCHEMA = {

@@ -74,7 +74,17 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     discoverForced: args.discover === true,
     discoveryDays: (env.DISCOVERY_DAYS || '1').split(',').map(Number).filter(n => n >= 1 && n <= 7),
     discoveryMax: num(args.discoverMax ?? env.DISCOVERY_MAX, 1),
-    discoverySubregions: (env.DISCOVERY_SUBREGIONS || 'Trójmiasto,Kaszuby,Kociewie,Żuławy,Powiśle,Bory Tucholskie,Pomorze Środkowe,Północ i Hel').split(',').map(s => s.trim()).filter(Boolean),
+    // tematy cotygodniowego wyszukiwania (rotacja co tydzień; rozdzielone „|”) – kultura kaszubska
+    discoveryTopics: (env.DISCOVERY_TOPICS || [
+      'język kaszubski: konkursy, dyktanda (Kaszëbsczé Diktando), msze po kaszubsku, spotkania autorskie, kaszëbskô lëteratura',
+      'Zrzeszenie Kaszubsko-Pomorskie i oddziały ZKP: spotkania, promocje książek, opłatki, Zjazd Kaszubów, Gryf Pomorski',
+      'kaszubskie muzea i skanseny: Muzeum Kaszubskie Kartuzy, Kaszubski Park Etnograficzny Wdzydze, Muzeum Piśmiennictwa Wejherowo – warsztaty haftu, tabaki, rękodzieła',
+      'folklor kaszubski: zespoły regionalne, kolędy i kolędnicy kaszubscy, gawędy, festiwale folkloru, wëdarzenia w gminach kaszubskich',
+    ].join('|')).split('|').map(s => s.trim()).filter(Boolean),
+    kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.5),   // część dziennej rotacji zarezerwowana dla źródeł kaszubskich
+    kashubianRecheckHours: num(env.KASHUBIAN_RECHECK_HOURS, 20),  // źródło kaszubskie sprawdzane co ~dzień
+    maxNonKashubianPerDay: num(env.MAX_NON_KASHUBIAN_PER_DAY, 1), // posty o wydarzeniach z oceną 0–1: tylko gdy brak kaszubskich, max 1 dziennie
+    kashubianGreeting: env.KASHUBIAN_GREETING === undefined ? 'Zapraszómë!' : env.KASHUBIAN_GREETING,
     // ceny (USD) – docs.x.ai, 29.11.2026; aktualizuj, gdy xAI zmieni cennik
     price: { in: num(env.PRICE_IN, 1.25), cached: num(env.PRICE_CACHED, 0.20), out: num(env.PRICE_OUT, 2.50), webSearchCall: num(env.PRICE_WEB_SEARCH_CALL, 0.005) },
 

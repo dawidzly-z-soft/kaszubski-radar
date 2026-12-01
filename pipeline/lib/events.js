@@ -8,6 +8,7 @@ const { findDuplicate } = require('../../src/dedupe');
 const { verifyEvent, TICKETS_DEFAULT } = require('../../src/verify');
 const { CATEGORIES } = require('./prompts');
 const { todayWarsaw } = require('./db');
+const { kashubianScore } = require('../../src/kashubian');
 
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 const LOCKED = new Set(['published', 'reminded', 'cancelled', 'past']); // tych statusów nie zmieniamy automatycznie
@@ -28,6 +29,8 @@ function normalizeExtracted(e, ctx) {
   if (f.end_date === f.start_date) f.end_date = null;
   f.subregion = ctx.subregion || null;
   f.evidence = f.evidence || {};
+  const ks = kashubianScore({ ...f, context: snippetAround(ctx.sourceText, f.title) }, Number.isInteger(e.kashubian_score) ? e.kashubian_score : null);
+  f.kashubian_score = ks.score; f.kashubian_reason = ks.reason;
   return f;
 }
 
@@ -39,6 +42,7 @@ function eventRow(f, v) {
     town: f.town || '', venue: f.venue || null, subregion: f.subregion,
     tickets_info: v.fields.tickets_info || TICKETS_DEFAULT, price_text: v.fields.price_text || null,
     organizer: f.organizer || null, official_url: f.official_url,
+    kashubian_score: f.kashubian_score || 0, kashubian_reason: f.kashubian_reason || null,
     event_status_src: f.event_status_src === 'cancelled' ? 'cancelled' : 'scheduled',
     status: v.status, confidence: v.confidence,
     verification: { reasons: v.reasons, evidence: f.evidence, checked_at: new Date().toISOString() },
@@ -85,6 +89,7 @@ async function processObservation(raw, ctx) {
     const allObs = [...prevObs.filter(o => o.source_url !== obs.source_url), obs];
     const v = verifyEvent(f, allObs, sourceTexts, { today });
     const patch = { last_seen_at: new Date().toISOString() };
+    if ((f.kashubian_score || 0) > (ex.kashubian_score || 0)) { patch.kashubian_score = f.kashubian_score; patch.kashubian_reason = f.kashubian_reason; }
     if (!LOCKED.has(ex.status) && dup.action === 'merge') {
       // dopisane źródło może potwierdzić (2 źródła) albo wykazać sprzeczność → przeliczamy status
       patch.status = v.status; patch.confidence = v.confidence;

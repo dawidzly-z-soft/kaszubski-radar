@@ -49,6 +49,19 @@ n8n/                          ARCHIWUM etapu 1 – nieużywane (decyzja: GitHub 
    ```
    Katalog `.secrets/` jest w `.gitignore` i nie trafi do repozytorium. Sprawdź to przed pushem: `git ls-files | grep -i secret` nie może nic zwrócić.
 
+## Profil kaszubski (od 01.12.2026)
+
+Radar skupia się na kulturze Kaszubów jako mniejszości etnicznej (język kaszubski, folklor, zespoły regionalne, haft, tabaka, ZKP i oddziały, kaszubskie muzea, Instytut Kaszubski, Radio Kaszëbë, Zjazd Kaszubów, msze po kaszubsku, gminy kaszubskie).
+
+* **Ocena `kashubian_score` 0–3** (kolumna w `events`, migracja `sql/004_kashubian.sql`): 3 = typowo kaszubskie, 2 = wyraźny wątek kaszubski, 1 = teren Kaszub bez kaszubskiej treści, 0 = brak związku. Ocenę podaje Grok przy ekstrakcji, a kod (`src/kashubian.js`) sprawdza ją słowami-kluczami: ocena ≥ 2 wymaga kaszubskiego słowa w danych wydarzenia lub fragmencie źródła, inaczej spada do 1. Uzasadnienie trafia do `kashubian_reason`.
+* **Kolejka**: najpierw wydarzenia z oceną 3, potem 2 (kategoria `kaszuby` bez limitu 2/dzień). Wydarzenia z oceną 0–1 wychodzą tylko wtedy, gdy w danym przebiegu nie ma żadnego kaszubskiego do wybrania – i maks. `MAX_NON_KASHUBIAN_PER_DAY` (domyślnie 1) dziennie. `0` = wcale.
+* **Źródła**: kolumna `sources.kashubian`. Źródła kaszubskie (16) dostają do połowy dziennej rotacji (`KASHUBIAN_SOURCE_SHARE=0.5`) i są sprawdzane co ok. dzień (`KASHUBIAN_RECHECK_HOURS=20`); bez zmian na stronie = bez Groka. ZKP (kaszubi.pl) jest czytane z publicznego API JSON, z którego korzysta ich strona.
+* **Wyszukiwanie w sieci** (poniedziałek, 1 zapytanie): kaszubskie tematy po polsku i po kaszubsku, rotacja co tydzień (`DISCOVERY_TOPICS`, tematy rozdzielone `|`).
+* **Teksty**: przy ocenie 3 kod dopisuje stałe „Zapraszómë!” (forma potwierdzona w tekstach kaszubskojęzycznych; nie z Groka). Każdy post i przypomnienie kończy się stałą linią (przed hashtagami): „Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly”.
+* Zdjęcie profilowe strony: `assets/profilowe-kaszubski-radar.png` (ustawiane ręcznie na Facebooku).
+
+**Kolejność SQL przy nowej bazie:** `001_schema.sql` → `003_grants.sql` → `004_kashubian.sql` → `002_seed_sources.sql` (seed używa kolumny `kashubian`).
+
 ## Baza: uprawnienia service_role
 
 Po wgraniu `001_schema.sql` i `002_seed_sources.sql` trzeba jeszcze uruchomić **`sql/003_grants.sql`** (SQL Editor). Plik nadaje roli `service_role` uprawnienia do schematu `public`: tabele, sekwencje, funkcje i domyślne uprawnienia dla przyszłych obiektów. Bez tego Supabase REST zwraca „permission denied”. Na projekcie `vsiqmzguqyzbedoopbnu` zostało to już wykonane 01.12.2026.
@@ -84,6 +97,9 @@ Na tej samej stronie, zakładka **Variables → New repository variable**:
 | `DISCOVERY_DAYS` | `1` | dni odkrywania (1=pon … 7=niedz, np. `1,4`) |
 | `XAI_EXTRACT_MODEL` | jak `XAI_MODEL` | model do ekstrakcji (najtańszy dostępny) |
 | `PAGE_TEXT_LIMIT` | `8000` | max znaków tekstu strony wysyłanych do Groka |
+| `MAX_NON_KASHUBIAN_PER_DAY` | `1` | posty o wydarzeniach niekaszubskich (ocena 0–1) dziennie, tylko gdy brak kaszubskich |
+| `KASHUBIAN_SOURCE_SHARE` | `0.5` | część dziennej rotacji źródeł dla źródeł kaszubskich |
+| `DISCOVERY_TOPICS` | 4 tematy kaszubskie | tematy cotygodniowego wyszukiwania, rozdzielone `|` |
 | `MAX_POSTS_PER_RUN` | `2` | postów na jedno uruchomienie publikujące (4 uruchomienia × 2 = 8 dziennie) |
 | `SCHEDULE_POSTS` | `false` | eksperymentalne planowanie przez Graph (`scheduled_publish_time`); nieprzetestowane na żywo, domyślnie wyłączone |
 | `XAI_MODEL` | `grok-4.20-0309-non-reasoning` | model |
@@ -136,6 +152,8 @@ Założenia:
 | twardy limit | – | – | – | – | **5 USD** (`MONTHLY_BUDGET_USD`) |
 
 W pierwszym tygodniu żadne źródło nie ma jeszcze zapisanego hasha, więc koszty są bliżej scenariusza pesymistycznego.
+
+Profil kaszubski nie zwiększa liczby źródeł na dzień (nadal 30, z czego do 15 kaszubskich), więc szacunek zostaje: ok. 2,2–3,8 USD/mies. Kaszubskie portale zmieniają się codziennie, co daje ok. +6 ekstrakcji dziennie względem samej rotacji (≈ +0,9 USD/mies. w najgorszym razie), a 4 uruchomienia publikujące to ok. +0,15 USD. Twardy limit 5 USD zostaje.
 
 ## Godzina uruchomienia
 

@@ -94,7 +94,8 @@ function reminderDecision(event, publications, opts = {}) {
 /** Dobór dzienny – różnorodność i brak zalewania strony. */
 function pickForToday(verified, opts = {}) {
   const maxTotal = opts.maxTotal ?? 8, maxPerCategory = opts.maxPerCategory ?? 2, maxPerTown = opts.maxPerTown ?? 2;
-  const sorted = [...verified].sort((a, b) => (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));
+  const uncapped = new Set(opts.uncappedCategories || []); // np. 'kaszuby' – bez limitu kategorii (profil strony)
+  const sorted = [...verified].sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));
   const byCat = new Map(); for (const e of sorted) { if (!byCat.has(e.category)) byCat.set(e.category, []); byCat.get(e.category).push(e); }
   const picked = [], catCount = { ...(opts.catCount || {}) }, townCount = { ...(opts.townCount || {}) }; // opts.*Count = już opublikowane dziś
   // round-robin po kategoriach
@@ -105,7 +106,7 @@ function pickForToday(verified, opts = {}) {
       if (picked.length >= maxTotal) break;
       while (list.length) {
         const e = list.shift(); const t = plain(e.town);
-        if ((catCount[cat] || 0) >= maxPerCategory || (townCount[t] || 0) >= maxPerTown) continue;
+        if ((!uncapped.has(cat) && (catCount[cat] || 0) >= maxPerCategory) || (townCount[t] || 0) >= maxPerTown) continue;
         picked.push(e); catCount[cat] = (catCount[cat] || 0) + 1; townCount[t] = (townCount[t] || 0) + 1; progress = true; break;
       }
     }

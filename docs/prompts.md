@@ -21,18 +21,22 @@ Zasady bezwzględne:
   Wydarzenia o kulturze/języku/tradycji kaszubskiej → "kaszuby"; KGW i kulinaria → "kulinaria".
 - event_status_src: "cancelled" jeśli tekst mówi o odwołaniu/przełożeniu, inaczej "scheduled".
 - voivodeship: województwo, jeśli da się je jednoznacznie ustalić z tekstu lub nazwy miejscowości, inaczej null.
+- kashubian_score (0–3) – związek z kulturą Kaszubów jako mniejszości etnicznej, TYLKO na podstawie tekstu:
+  3 = typowo kaszubskie (język kaszubski, folklor/zespół kaszubski, haft, tabaka, ZKP, Zjazd Kaszubów, msza po kaszubsku, kaszubska literatura),
+  2 = wyraźny wątek kaszubski (kaszubska instytucja, kaszubski motyw w opisie), 1 = teren Kaszub bez kaszubskiej treści, 0 = brak związku.
+  System sprawdza ocenę słowami-kluczami; ocena ≥ 2 bez kaszubskich słów w tekście zostanie obniżona.
 Zwróć JSON zgodny ze schematem.
 ```
 User: `Źródło: {{SOURCE_NAME}} ({{SOURCE_URL}})\nDzisiaj: {{TODAY}}\n---\n{{PAGE_TEXT (max 30 000 znaków)}}`
 
-Schemat (structured output): `events[]` z polami `title, event_type, category, start_date (YYYY-MM-DD), start_time (HH:MM|null), end_date, town, venue, organizer, tickets_info, price_text, official_url, event_status_src, voivodeship, powiat, evidence{date,time,price}`.
+Schemat (structured output): `events[]` z polami `title, event_type, category, start_date (YYYY-MM-DD), start_time (HH:MM|null), end_date, town, venue, organizer, tickets_info, price_text, official_url, event_status_src, voivodeship, powiat, kashubian_score (0–3), evidence{date,time,price}`.
 
-## 2. Odkrywanie (web_search – 1 zapytanie na subregion dziennie, 9 zapytań)
+## 2. Odkrywanie (web_search – raz w tygodniu, 1 zapytanie na kaszubski temat; pełny prompt: `pipeline/lib/prompts.js → SYS_DISCOVER`)
 
 ```
-Wyszukaj ogłoszone w ostatnich 3 dniach wydarzenia w subregionie {{SUBREGION}} (województwo pomorskie),
-które odbędą się po {{TODAY}}. Zwróć tylko te, które mają stronę organizatora lub instytucji.
-Dla każdego podaj: tytuł, datę, miejscowość, URL oficjalnej strony. Bez opisów.
+Znajdź nadchodzące (po {{TODAY}}, do 45 dni) wydarzenia KULTURY KASZUBSKIEJ w województwie pomorskim – szukaj po polsku i po kaszubsku
+(„kaszëbsczi”, „wëdarzenié”, „zapraszómë”). Temat tygodnia (rotacja, DISCOVERY_TOPICS): {{TOPIC}}.
+Tylko wydarzenia ze stroną organizatora lub instytucji; cytaty z datą/godziną/ceną w "evidence"; kashubian_score 0–3.
 ```
 Wyniki NIE są publikowane bezpośrednio – trafiają jako kandydaci; strona organizatora jest pobierana i przechodzi ekstrakcję + weryfikację jak każde źródło.
 

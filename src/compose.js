@@ -45,7 +45,12 @@ function validateCopy(copy, e) {
   return problems;
 }
 
-function composePost(e, copy, kind = 'main') {
+// Stała linia wsparcia (tekst w kodzie, nie z Groka) – zawsze ostatnia linijka przed hashtagami, w postach i przypomnieniach.
+const SUPPORT_LINE = 'Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly';
+// Kaszubskie pozdrowienie – tylko przy wydarzeniach typowo kaszubskich (kashubian_score = 3); forma potwierdzona w tekstach kaszubskojęzycznych.
+const KASHUBIAN_GREETING = 'Zapraszómë!';
+
+function composePost(e, copy, kind = 'main', opts = {}) {
   const problems = validateCopy(copy, e);
   if (problems.length) { const err = new Error('COPY_INVALID: ' + problems.join('; ')); err.code = 'COPY_INVALID'; throw err; }
   const lines = [];
@@ -61,9 +66,13 @@ function composePost(e, copy, kind = 'main') {
   lines.push(`🎟️ ${priceShown ? e.price_text + ' – ' : ''}${tickets}`);
   if (e.organizer) lines.push(`ℹ️ Organizator: ${e.organizer}`);
   lines.push(`🔗 ${e.official_url}`);
+  const greeting = opts.greeting === undefined ? KASHUBIAN_GREETING : opts.greeting;
+  if (greeting && (e.kashubian_score || 0) >= 3) { lines.push(''); lines.push(greeting); }
+  lines.push('');
+  lines.push(SUPPORT_LINE);
   lines.push('');
   lines.push(hashtags(e).join(' '));
   return lines.join('\n');
 }
 
-module.exports = { composePost, hashtags, datePl, validateCopy };
+module.exports = { composePost, hashtags, datePl, validateCopy, SUPPORT_LINE, KASHUBIAN_GREETING };

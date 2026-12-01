@@ -57,9 +57,9 @@ async function main() {
 
     const isoDow = ((new Date(todayWarsaw() + 'T12:00:00Z').getUTCDay() + 6) % 7) + 1;
     const discoverToday = cfg.discover && (cfg.discoverForced || cfg.discoveryDays.includes(isoDow));
-    const discoverN = discoverToday && !ctx.grok.stopReason ? Math.min(cfg.discoveryMax, cfg.discoverySubregions.length) : 0;
+    const discoverN = discoverToday && !ctx.grok.stopReason ? Math.min(cfg.discoveryMax, cfg.discoveryTopics.length) : 0;
     const extractBudget = Math.max(0, cfg.maxGrokCalls - 1 - discoverN); // 1 wywołanie zostaje na teksty postów
-    const sources = cfg.publishOnly ? [] : await db.listSources({ limit: cfg.maxSources, ids: cfg.args.ids });
+    const sources = cfg.publishOnly ? [] : await db.listSources({ limit: cfg.maxSources, ids: cfg.args.ids, kashubianShare: cfg.kashubianSourceShare, kashubianRecheckHours: cfg.kashubianRecheckHours });
     log.info(`Źródła do sprawdzenia: ${sources.length}; budżet Groka: ekstrakcja ${extractBudget}, odkrywanie ${discoverN}, teksty 1`);
 
     ctx.reserve = 1 + discoverN;
@@ -67,8 +67,8 @@ async function main() {
     else await collectFromSources(ctx, sources, extractBudget);
     ctx.reserve = 1;
     if (discoverN && !cfg.publishOnly) {
-      // rotacja subregionów co tydzień: przy DISCOVERY_MAX=1 i 8 subregionach każdy subregion raz na ~8 tygodni (web_search ≈ 0,11 USD/zapytanie)
-      const subs = cfg.discoverySubregions, day = Math.floor(Date.now() / (7 * 864e5));
+      // rotacja kaszubskich tematów co tydzień: przy DISCOVERY_MAX=1 i 4 tematach każdy temat raz na 4 tygodnie (web_search ≈ 0,11 USD/zapytanie)
+      const subs = cfg.discoveryTopics, day = Math.floor(Date.now() / (7 * 864e5));
       const start = (day * discoverN) % subs.length;
       const todays = Array.from({ length: discoverN }, (_, i) => subs[(start + i) % subs.length]);
       await discover(ctx, cfg.args.discoverMax !== undefined || process.env.DISCOVERY_ROTATE === 'false' ? subs.slice(0, discoverN) : todays);

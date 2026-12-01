@@ -55,4 +55,32 @@ ok('opis z godziną od modelu → odrzucony', () => assert.throws(() => composeP
 ok('engagement bait → odrzucony', () => assert(validateCopy({ title: 'Koncert', description: 'Udostępnij znajomym, którzy lubią jazz.' }, { title: 'Koncert' }).some(p => /bait/.test(p))));
 ok('„X zaprasza” bez organizatora → odrzucony', () => assert(validateCopy({ title: 'Gala', description: 'Nadbałtyckie Centrum Kultury zaprasza na galę.' }, { title: 'Gala', organizer: null }).length > 0));
 ok('„X zaprasza” gdy X organizatorem → OK', () => assert(validateCopy({ title: 'Gala', description: 'Nadbałtyckie Centrum Kultury zaprasza na galę.' }, { title: 'Gala', organizer: 'Nadbałtyckie Centrum Kultury' }).length === 0));
+ok('linia wsparcia: dokładnie raz, ostatnia przed hashtagami (post i przypomnienie); nie z Groka', () => {
+  const { SUPPORT_LINE } = require('./compose');
+  assert.strictEqual(SUPPORT_LINE, 'Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly');
+  for (const kind of ['main', 'reminder']) {
+    const L = composePost({ ...ev, kashubian_score: 0 }, { title: 'Koncert kolęd', description: 'Wieczór kolęd w kolegiacie.' }, kind).split('\n');
+    assert.strictEqual(L.filter(l => l === SUPPORT_LINE).length, 1);
+    assert.ok(L[L.length - 1].startsWith('#kaszubskiradar') && L[L.length - 3] === SUPPORT_LINE);
+  }
+  assert.deepStrictEqual(validateCopy({ title: 'Koncert', description: 'Wieczór kolęd.' }, { title: 'Koncert' }), [], 'walidator nie dotyczy stałej linii');
+});
+ok('„Zapraszómë!” tylko przy wydarzeniu typowo kaszubskim (score 3)', () => {
+  const c = { title: 'Kolędy po kaszubsku', description: 'Kolędy w języku kaszubskim.' };
+  assert.ok(composePost({ ...ev, kashubian_score: 3 }, c).includes('\nZapraszómë!\n'));
+  assert.ok(!composePost({ ...ev, kashubian_score: 2 }, c).includes('Zapraszómë'));
+});
+ok('ocena kaszubskości: dowód w tekście wymagany dla ≥2', () => {
+  const { kashubianScore } = require('./kashubian');
+  assert.strictEqual(kashubianScore({ title: 'XXV Kaszëbsczé Diktando', town: 'Brusy' }).score, 3);
+  assert.strictEqual(kashubianScore({ title: 'Warsztaty', venue: 'Muzeum Kaszubskie', town: 'Kartuzy' }).score, 2);
+  assert.strictEqual(kashubianScore({ title: 'Koncert noworoczny', venue: 'Filharmonia Kaszubska', town: 'Wejherowo' }, 3).score, 1);
+  assert.strictEqual(kashubianScore({ title: 'Gala', town: 'Gdańsk' }, 3).score, 1);
+});
+ok('kolejka: najpierw kaszubskie (score), kategoria „kaszuby” bez limitu 2/dzień', () => {
+  const mk = (i, sc, cat, town) => ({ id: 'E' + i, title: 'W' + i, start_date: '2026-12-1' + i, importance: 2, category: cat, town, kashubian_score: sc });
+  const q = [mk(1, 0, 'muzyka', 'Gdańsk'), mk(2, 3, 'kaszuby', 'Kartuzy'), mk(3, 3, 'kaszuby', 'Wejherowo'), mk(4, 2, 'kaszuby', 'Puck'), mk(5, 1, 'sport', 'Kartuzy')];
+  const { picked } = pickForToday(q.filter(e => e.kashubian_score >= 2), { maxTotal: 3, uncappedCategories: ['kaszuby'] });
+  assert.deepStrictEqual(picked.map(e => e.id), ['E2', 'E3', 'E4']);
+});
 console.log(`\n${n} testów OK`);

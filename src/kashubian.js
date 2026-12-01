@@ -1,0 +1,66 @@
+'use strict';
+/**
+ * Ocena „kaszubskości” wydarzenia (0–3). Kaszubski Radar skupia się na kulturze Kaszubów jako mniejszości etnicznej.
+ *   3 – typowo kaszubskie: język kaszubski, folklor/zespół kaszubski, haft, tabaka, ZKP, Zjazd Kaszubów, msza po kaszubsku…
+ *   2 – wyraźny wątek kaszubski (np. wydarzenie w kaszubskiej instytucji, kaszubski motyw w tytule/opisie)
+ *   1 – teren Kaszub, ale bez kaszubskiej treści
+ *   0 – brak związku
+ * Zasada anty-halucynacyjna: ocena ≥ 2 wymaga dowodu w tekście (słowo-klucz w danych wydarzenia lub fragmencie źródła).
+ * Ocena modelu może podnieść wynik tylko w granicach dowodu.
+ */
+const { plain } = require('./normalize');
+
+// kultura/język/organizacje kaszubskie (dopasowanie po plain(): bez polskich znaków, małe litery)
+const CULTURE = [
+  /kaszeb/, /jezyk\w* kaszub|kaszubsk\w* jezyk/, /po kaszubsku/, /\bzk-?p\b/, /zrzeszeni\w* kaszubsko/, /tabak/, /zjazd\w* kaszubow/,
+  /diktand/, /kaszubszczyzn/, /\bstolem/, /\bremus/, /gryf\w* pomorsk/, /mniejszosc\w* kaszub/,
+  /kaszubsk\w* (zespol|piesn|haft|tradycj|obrzed|literatur|poezj|koled|muzyk|tan|stroj|gawed|kultur|ksiazk|pisarz|tozsamosc|instrument|kapel)/,
+  /(haft|kultur|tradycj|literatur|muzyk|piesn|koled|stroj|tozsamosc|poezj|ksiazk)\w* (\w+ )?kaszub/,
+];
+const REGION = [/kaszub/];
+// nazwy, w których „kaszubski” nie oznacza kultury kaszubskiej
+const NOISE = /filharmoni\w* kaszubsk\w*|kaszubsk\w* park\w* krajobrazow\w*|szwajcari\w* kaszubsk\w*|kaszubsk\w* marszrut\w*/g;
+// instytucje typowo kaszubskie (dają co najmniej 2, gdy są miejscem lub organizatorem)
+const INSTITUTIONS = [
+  /muzeum kaszubskie/, /kaszubski park etnograficzny/, /muzeum[- ]wdzydze|wdzydz/, /muzeum pismiennictwa i muzyki kaszubsko/,
+  /instytut kaszubski/, /radio kaszebe/, /kaszubski uniwersytet ludowy/, /muzeum zachodniokaszubskie/, /zrzeszenie kaszubsko/,
+  /rada jezyka kaszubskiego/, /muzeum ziemi puckiej/,
+];
+// motywy ludowe – samodzielnie dają 2 tylko razem z kaszubskim kontekstem miejsca
+const FOLK = [/zespol\w* (regionaln|folklorystyczn|ludow|piesni i tanca)/, /folklor/, /haft/, /obrzed/, /gawed/, /ludow/, /kolednik/, /tradycj\w* (regionaln|ludow)/];
+// miejscowości/gminy kaszubskie (rdzeń Kaszub; lista niewyczerpująca)
+const TOWNS = ['kartuzy', 'koscierzyna', 'wejherowo', 'puck', 'bytow', 'brusy', 'sierakowice', 'zukowo', 'somonino', 'stezyca', 'chmielno',
+  'szymbark', 'wdzydze', 'lipusz', 'parchowo', 'suleczyno', 'linia', 'luzino', 'szemud', 'przodkowo', 'wladyslawowo', 'jastarnia', 'hel',
+  'reda', 'rumia', 'krokowa', 'gniewino', 'leczyce', 'czarna dabrowka', 'studzienice', 'dziemiany', 'karsin', 'stara kiszewa', 'nowa karczma',
+  'liniewo', 'lebork', 'cewice', 'nowa wies leborska', 'kosakowo', 'chwaszczyno', 'banino', 'chojnice', 'czersk', 'koczala', 'lipnica',
+  'tuchomie', 'borzytuchom', 'kolczyglowy', 'miastko', 'kalisz', 'golubie', 'wiele', 'kamienica krolewska', 'mirachowo', 'goscicino'];
+
+const has = (res, s) => res.some(r => r.test(s));
+
+/** @returns {{score:number, reason:string}} */
+function kashubianScore(e, modelScore = null) {
+  const core = plain([e.title, e.event_type, e.organizer].filter(Boolean).join(' | ')).replace(NOISE, ' ');
+  const place = plain([e.venue, e.town].filter(Boolean).join(' | ')).replace(NOISE, ' ');
+  const ctx = plain(e.context || '').replace(NOISE, ' ');
+  const town = plain(e.town || '');
+  const inTown = TOWNS.some(t => town === t || town.startsWith(t + ' ') || place.includes(t));
+  const inst = has(INSTITUTIONS, core + ' | ' + place);
+  let kw = 0; const why = [];
+  if (has(CULTURE, core)) { kw = 3; why.push('kultura/język kaszubski w tytule lub organizatorze'); }
+  else if (inst && has(CULTURE, ctx)) { kw = 3; why.push('kaszubska instytucja + kaszubska treść'); }
+  else if (inst) { kw = 2; why.push('kaszubska instytucja'); }
+  else if (has(CULTURE, ctx) || has(CULTURE, place)) { kw = 2; why.push('kaszubska treść w opisie źródła'); }
+  else if (has(REGION, core)) { kw = 2; why.push('„kaszubski” w tytule'); }
+  else if (inTown && has(FOLK, core + ' ' + ctx)) { kw = 2; why.push('folklor na Kaszubach'); }
+  else if (inTown || has(REGION, ctx + ' ' + place)) { kw = 1; why.push('teren Kaszub'); }
+  let score = kw;
+  const m = Number.isInteger(modelScore) ? Math.max(0, Math.min(3, modelScore)) : null;
+  if (m !== null) {
+    if (kw >= 2) score = Math.max(kw, m);                 // dowód jest – model może doprecyzować w górę
+    else score = Math.max(kw, Math.min(m, 1));            // brak dowodu w tekście → maks. 1
+    if (m !== score) why.push(`model: ${m}`);
+  }
+  return { score, reason: why.join('; ') || 'brak związku z Kaszubami' };
+}
+
+module.exports = { kashubianScore, TOWNS };

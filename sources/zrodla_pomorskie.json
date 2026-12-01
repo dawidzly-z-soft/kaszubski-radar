@@ -15,7 +15,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-002",
@@ -33,7 +34,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-003",
@@ -51,7 +53,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-004",
@@ -69,7 +72,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-005",
@@ -87,7 +91,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-006",
@@ -105,7 +110,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-007",
@@ -123,7 +129,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-008",
@@ -141,7 +148,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-009",
@@ -152,14 +160,15 @@
   "url": "https://kaszubi.pl/events/list",
   "final_url": "https://kaszubi.pl/events/list",
   "http_status": 200,
-  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 29.11.2026)",
-  "rss": "",
+  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 01.12.2026)",
+  "rss": "https://api.kaszubi.osadmin.pl/api/portal/event/list",
   "ical": "nie",
   "wordpress": "nie",
-  "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
+  "metoda_pobierania": "API JSON (api.kaszubi.osadmin.pl/api/portal/event/list)",
   "priorytet": 1,
-  "aktywne": "nie",
-  "uwagi": "wyłączone 01.12.2026: strona SPA (Angular) – bez JS brak treści; wydarzenia ZKP wyłapie cotygodniowe wyszukiwanie"
+  "aktywne": "tak",
+  "uwagi": "01.12.2026: strona to aplikacja JS; wydarzenia z publicznego API JSON, z którego korzysta kaszubi.pl (link do posta: kaszubi.pl/events/view/ID/klucz)",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-010",
@@ -177,7 +186,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-011",
@@ -195,7 +205,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-012",
@@ -213,7 +224,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-013",
@@ -231,7 +243,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-014",
@@ -249,7 +262,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-015",
@@ -267,7 +281,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-016",
@@ -285,7 +300,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-017",
@@ -303,7 +319,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-018",
@@ -321,7 +338,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-019",
@@ -339,7 +357,8 @@
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne"
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-020",
@@ -357,7 +376,8 @@
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne"
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-021",
@@ -375,7 +395,8 @@
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne"
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-022",
@@ -393,7 +414,8 @@
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne"
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-023",
@@ -411,7 +433,8 @@
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne"
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-024",
@@ -429,7 +452,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-025",
@@ -447,7 +471,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-026",
@@ -465,7 +490,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-027",
@@ -483,7 +509,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-028",
@@ -501,7 +528,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-029",
@@ -519,7 +547,8 @@
   "metoda_pobierania": "HTML",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": "01.12.2026: dawny /pl/kalendarz renderowany JS; strona główna ma zapowiedzi z datami"
+  "uwagi": "01.12.2026: dawny /pl/kalendarz renderowany JS; strona główna ma zapowiedzi z datami",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-030",
@@ -537,7 +566,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-031",
@@ -555,7 +585,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-032",
@@ -573,7 +604,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-033",
@@ -591,7 +623,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-034",
@@ -609,7 +642,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-035",
@@ -627,7 +661,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-036",
@@ -645,7 +680,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-037",
@@ -663,7 +699,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-038",
@@ -681,7 +718,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-039",
@@ -699,7 +737,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-040",
@@ -717,7 +756,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-041",
@@ -735,7 +775,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-042",
@@ -753,7 +794,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-043",
@@ -771,7 +813,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-044",
@@ -789,7 +832,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-045",
@@ -807,7 +851,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-046",
@@ -825,7 +870,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-047",
@@ -843,7 +889,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-048",
@@ -861,7 +908,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-049",
@@ -879,7 +927,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-050",
@@ -897,7 +946,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-051",
@@ -915,7 +965,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-052",
@@ -933,7 +984,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-053",
@@ -951,7 +1003,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-054",
@@ -969,7 +1022,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-055",
@@ -987,7 +1041,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-056",
@@ -1005,7 +1060,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-057",
@@ -1023,7 +1079,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-058",
@@ -1041,7 +1098,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-059",
@@ -1059,7 +1117,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-060",
@@ -1077,7 +1136,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-061",
@@ -1095,7 +1155,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-062",
@@ -1113,7 +1174,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-063",
@@ -1131,7 +1193,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-064",
@@ -1149,7 +1212,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-065",
@@ -1167,7 +1231,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-066",
@@ -1185,7 +1250,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-067",
@@ -1203,7 +1269,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-068",
@@ -1221,7 +1288,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-069",
@@ -1229,17 +1297,18 @@
   "subregion": "Kaszuby",
   "typ": "muzeum",
   "kategorie": "kaszuby,wystawy,warsztaty",
-  "url": "https://www.muzeum-kaszubskie.pl",
-  "final_url": "",
-  "http_status": "",
-  "zweryfikowane": "TAK – potwierdzone w wyszukiwarce (box: błąd TLS proxy)",
+  "url": "https://www.muzeum-kaszubskie.pl/artykuly/aktualnosci",
+  "final_url": "https://www.muzeum-kaszubskie.pl/artykuly/aktualnosci",
+  "http_status": 200,
+  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 01.12.2026)",
   "rss": "",
   "ical": "nie",
   "wordpress": "nie",
-  "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
+  "metoda_pobierania": "HTML",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "01.12.2026: aktualności z zapowiedziami zamiast strony głównej",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-070",
@@ -1247,17 +1316,18 @@
   "subregion": "Kaszuby",
   "typ": "muzeum",
   "kategorie": "kaszuby,festyny,warsztaty",
-  "url": "https://muzeum-wdzydze.gda.pl",
-  "final_url": "https://muzeum-wdzydze.gda.pl/",
+  "url": "https://muzeum-wdzydze.gda.pl/imprezy.html",
+  "final_url": "https://muzeum-wdzydze.gda.pl/imprezy.html",
   "http_status": 200,
-  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 29.11.2026)",
+  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 01.12.2026)",
   "rss": "",
   "ical": "nie",
   "wordpress": "nie",
-  "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
+  "metoda_pobierania": "HTML",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "01.12.2026: kalendarz wydarzeń muzeum zamiast strony głównej",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-071",
@@ -1275,7 +1345,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-072",
@@ -1293,7 +1364,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-073",
@@ -1311,7 +1383,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-074",
@@ -1329,7 +1402,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-075",
@@ -1347,7 +1421,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-076",
@@ -1365,7 +1440,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-077",
@@ -1383,7 +1459,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-078",
@@ -1401,7 +1478,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-079",
@@ -1419,7 +1497,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-080",
@@ -1437,7 +1516,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-081",
@@ -1455,7 +1535,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-082",
@@ -1473,7 +1554,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-083",
@@ -1491,7 +1573,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-084",
@@ -1509,7 +1592,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-085",
@@ -1527,7 +1611,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-086",
@@ -1545,7 +1630,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-087",
@@ -1563,7 +1649,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-088",
@@ -1581,7 +1668,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-089",
@@ -1599,7 +1687,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-090",
@@ -1617,7 +1706,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-091",
@@ -1635,7 +1725,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-092",
@@ -1653,7 +1744,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-093",
@@ -1671,7 +1763,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-094",
@@ -1689,7 +1782,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-095",
@@ -1707,7 +1801,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-096",
@@ -1725,7 +1820,8 @@
   "metoda_pobierania": "HTML",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": "01.12.2026: repertuar zamiast strony głównej"
+  "uwagi": "01.12.2026: repertuar zamiast strony głównej",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-097",
@@ -1743,7 +1839,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-098",
@@ -1761,7 +1858,8 @@
   "metoda_pobierania": "Grok web_search (scraping blokowany)",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora; Cloudflare – używać przez Grok web_search"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora; Cloudflare – używać przez Grok web_search",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-099",
@@ -1779,7 +1877,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-100",
@@ -1797,7 +1896,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-101",
@@ -1815,7 +1915,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-102",
@@ -1833,7 +1934,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-103",
@@ -1851,7 +1953,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-104",
@@ -1869,7 +1972,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-105",
@@ -1887,7 +1991,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-106",
@@ -1905,7 +2010,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-107",
@@ -1923,7 +2029,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-108",
@@ -1941,7 +2048,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-109",
@@ -1959,7 +2067,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-110",
@@ -1977,7 +2086,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-111",
@@ -1995,7 +2105,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-112",
@@ -2013,7 +2124,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-113",
@@ -2031,7 +2143,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-114",
@@ -2049,7 +2162,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-115",
@@ -2067,7 +2181,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-116",
@@ -2085,7 +2200,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-117",
@@ -2103,7 +2219,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-118",
@@ -2121,7 +2238,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-119",
@@ -2139,7 +2257,8 @@
   "metoda_pobierania": "Grok web_search (scraping blokowany)",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-120",
@@ -2157,7 +2276,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-121",
@@ -2175,7 +2295,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-122",
@@ -2193,7 +2314,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-123",
@@ -2211,7 +2333,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-124",
@@ -2229,7 +2352,8 @@
   "metoda_pobierania": "iCal/HTML",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-125",
@@ -2247,7 +2371,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-126",
@@ -2265,7 +2390,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-127",
@@ -2283,7 +2409,8 @@
   "metoda_pobierania": "HTML",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": "01.12.2026: lista wydarzeń zamiast strony głównej (feed to ogólne wpisy); www.sck… bywa niedostępne (ECONNRESET), używać bez www"
+  "uwagi": "01.12.2026: lista wydarzeń zamiast strony głównej (feed to ogólne wpisy); www.sck… bywa niedostępne (ECONNRESET), używać bez www",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-128",
@@ -2301,7 +2428,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-129",
@@ -2319,7 +2447,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-130",
@@ -2337,7 +2466,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-131",
@@ -2355,7 +2485,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-132",
@@ -2373,7 +2504,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-133",
@@ -2391,7 +2523,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-134",
@@ -2409,7 +2542,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-135",
@@ -2427,7 +2561,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-136",
@@ -2445,7 +2580,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-137",
@@ -2463,7 +2599,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-138",
@@ -2481,7 +2618,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-139",
@@ -2499,7 +2637,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-140",
@@ -2517,7 +2656,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-141",
@@ -2535,7 +2675,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-142",
@@ -2553,7 +2694,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-143",
@@ -2571,7 +2713,8 @@
   "metoda_pobierania": "Grok web_search (scraping blokowany)",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora; Cloudflare – używać przez Grok web_search"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora; Cloudflare – używać przez Grok web_search",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-144",
@@ -2589,7 +2732,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-145",
@@ -2607,7 +2751,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-146",
@@ -2625,7 +2770,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-147",
@@ -2643,7 +2789,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-148",
@@ -2661,7 +2808,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-149",
@@ -2679,7 +2827,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-150",
@@ -2697,7 +2846,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-151",
@@ -2715,7 +2865,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-152",
@@ -2733,7 +2884,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-153",
@@ -2751,7 +2903,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-154",
@@ -2769,7 +2922,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-155",
@@ -2787,7 +2941,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-156",
@@ -2805,7 +2960,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-157",
@@ -2823,7 +2979,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-158",
@@ -2841,7 +2998,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-159",
@@ -2859,7 +3017,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-160",
@@ -2877,7 +3036,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-161",
@@ -2895,7 +3055,8 @@
   "metoda_pobierania": "Grok web_search (scraping blokowany)",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora; Cloudflare – używać przez Grok web_search"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora; Cloudflare – używać przez Grok web_search",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-162",
@@ -2913,7 +3074,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-163",
@@ -2931,7 +3093,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-164",
@@ -2949,7 +3112,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-165",
@@ -2967,7 +3131,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-166",
@@ -2985,7 +3150,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-167",
@@ -3003,7 +3169,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-168",
@@ -3021,7 +3188,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-169",
@@ -3039,7 +3207,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-170",
@@ -3057,7 +3226,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-171",
@@ -3075,7 +3245,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-172",
@@ -3093,7 +3264,8 @@
   "metoda_pobierania": "Grok web_search (scraping blokowany)",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora; Cloudflare – używać przez Grok web_search"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora; Cloudflare – używać przez Grok web_search",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-173",
@@ -3111,7 +3283,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-174",
@@ -3129,7 +3302,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-175",
@@ -3147,7 +3321,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-176",
@@ -3165,7 +3340,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-177",
@@ -3183,7 +3359,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-178",
@@ -3201,7 +3378,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-179",
@@ -3219,7 +3397,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-180",
@@ -3237,7 +3416,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-181",
@@ -3255,7 +3435,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-182",
@@ -3273,7 +3454,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-183",
@@ -3291,7 +3473,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-184",
@@ -3309,7 +3492,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-185",
@@ -3327,7 +3511,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-186",
@@ -3345,7 +3530,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-187",
@@ -3363,7 +3549,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-188",
@@ -3381,7 +3568,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-189",
@@ -3399,7 +3587,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-190",
@@ -3417,7 +3606,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-191",
@@ -3435,7 +3625,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-192",
@@ -3453,7 +3644,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-193",
@@ -3471,7 +3663,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-194",
@@ -3489,7 +3682,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-195",
@@ -3507,7 +3701,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-196",
@@ -3525,7 +3720,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-197",
@@ -3543,7 +3739,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora"
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-198",
@@ -3561,7 +3758,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-199",
@@ -3579,7 +3777,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-200",
@@ -3597,7 +3796,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-201",
@@ -3615,7 +3815,8 @@
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-202",
@@ -3633,7 +3834,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "tak"
  },
  {
   "id": "SRC-203",
@@ -3651,7 +3853,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-204",
@@ -3669,7 +3872,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-205",
@@ -3687,7 +3891,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-206",
@@ -3705,7 +3910,8 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-207",
@@ -3723,7 +3929,8 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": ""
+  "uwagi": "",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-208",
@@ -3741,7 +3948,8 @@
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne"
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-209",
@@ -3759,7 +3967,8 @@
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne"
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "kaszubskie": "nie"
  },
  {
   "id": "SRC-210",
@@ -3777,6 +3986,26 @@
   "metoda_pobierania": "Brak oficjalnego API do cudzych wydarzeń (Page Public Content Access wymaga App Review). Tylko ręcznie / Grok web_search wyników publicznych. Bez scrapingu.",
   "priorytet": 3,
   "aktywne": "nie",
-  "uwagi": "Zgodnie z zasadą „nie korzystaj z nieautoryzowanych automatyzacji” – nie scrapujemy Facebooka."
+  "uwagi": "Zgodnie z zasadą „nie korzystaj z nieautoryzowanych automatyzacji” – nie scrapujemy Facebooka.",
+  "kaszubskie": "nie"
+ },
+ {
+  "id": "SRC-211",
+  "nazwa": "Gazeta Kaszubska",
+  "subregion": "Kaszuby",
+  "typ": "portal",
+  "kategorie": "kaszuby,ogólne,kultura",
+  "url": "https://www.gazetakaszubska.org/",
+  "final_url": "https://www.gazetakaszubska.org/",
+  "http_status": 200,
+  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 01.12.2026)",
+  "rss": "",
+  "ical": "nie",
+  "wordpress": "tak",
+  "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts)",
+  "priorytet": 1,
+  "aktywne": "tak",
+  "uwagi": "dodane 01.12.2026: regionalny portal kaszubski (także teksty po kaszubsku, np. Kaszëbsczé Diktando)",
+  "kaszubskie": "tak"
  }
 ]

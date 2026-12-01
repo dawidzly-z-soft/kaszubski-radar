@@ -7,7 +7,7 @@
 const fs = require('fs');
 const crypto = require('crypto');
 
-const EVENT_COLS = 'id,fingerprint,title,event_type,category,start_date,start_time,end_date,town,venue,subregion,tickets_info,price_text,organizer,official_url,event_status_src,status,verification,confidence,importance,main_published_at,reminder_due_date,reminder_published_at';
+const EVENT_COLS = 'id,fingerprint,title,event_type,category,start_date,start_time,end_date,town,venue,subregion,tickets_info,price_text,organizer,official_url,event_status_src,status,verification,confidence,importance,main_published_at,reminder_due_date,reminder_published_at,kashubian_score';
 
 function todayWarsaw() { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date()); }
 function shiftDate(iso, days) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); }
@@ -25,13 +25,19 @@ class SupabaseDb {
   async finishRun(id, patch) { await this.q(this.sb.from('runs').update(patch).eq('id', id), 'runs.update'); }
   async markPast() { return await this.q(this.sb.rpc('kr_mark_past'), 'kr_mark_past'); }
 
-  async listSources({ limit, ids }) {
-    let q = this.sb.from('sources').select('id,name,subregion,source_type,url,rss_url,fetch_method,is_official,trust_level,priority,etag,last_modified,content_hash,consecutive_failures')
-      .eq('active', true).neq('fetch_method', 'grok_search').lt('consecutive_failures', 5)
+  async listSources({ limit, ids, kashubianShare = 0.5, kashubianRecheckHours = 20 }) {
+    const cols = 'id,name,subregion,source_type,url,rss_url,fetch_method,is_official,trust_level,priority,etag,last_modified,content_hash,consecutive_failures,kashubian,last_fetched_at';
+    const base = () => this.sb.from('sources').select(cols).eq('active', true).neq('fetch_method', 'grok_search').lt('consecutive_failures', 5)
       .order('last_fetched_at', { ascending: true, nullsFirst: true }).order('priority', { ascending: true }); // rotacja: najdawniej sprawdzane najpierw
-    if (ids && ids.length) q = q.in('id', ids);
-    if (limit) q = q.limit(limit);
-    return await this.q(q, 'sources.select');
+    if (ids && ids.length) return await this.q(base().in('id', ids), 'sources.select');
+    // 1) źródła kaszubskie – sprawdzane co ~dzień (do kashubianShare dziennego limitu), 2) reszta – zwykła rotacja
+    const cutoff = new Date(Date.now() - kashubianRecheckHours * 3600e3).toISOString();
+    const kLimit = Math.ceil((limit || 30) * kashubianShare);
+    const kas = await this.q(base().eq('kashubian', true).or(`last_fetched_at.is.null,last_fetched_at.lt.${cutoff}`).limit(kLimit), 'sources.kashubian');
+    const rest = limit ? Math.max(0, limit - kas.length) : null;
+    let q = base().eq('kashubian', false); if (rest !== null) q = q.limit(rest);
+    const other = rest === 0 ? [] : await this.q(q, 'sources.select');
+    return [...kas, ...other];
   }
   async listAllSourcesLite() { return await this.q(this.sb.from('sources').select('id,url,is_official,subregion').eq('active', true), 'sources.lite'); }
   async updateSource(id, patch) { await this.q(this.sb.from('sources').update(patch).eq('id', id), 'sources.update'); }
@@ -51,13 +57,13 @@ class SupabaseDb {
   async upsertEventSource(row) { await this.q(this.sb.from('event_sources').upsert(row, { onConflict: 'event_id,source_url' }), 'event_sources.upsert'); }
   async listEventSources(eventId) { return await this.q(this.sb.from('event_sources').select('source_id,source_url,extracted,is_official').eq('event_id', eventId), 'event_sources.select'); }
 
-  async publishQueue(limit = 50) { return await this.q(this.sb.from('v_publish_queue').select(EVENT_COLS).limit(limit), 'v_publish_queue'); }
+  async publishQueue(limit = 50) { return await this.q(this.sb.from('v_publish_queue').select(EVENT_COLS).order('kashubian_score', { ascending: false }).order('importance').order('start_date').limit(limit), 'v_publish_queue'); }
   async remindersDue() { return await this.q(this.sb.from('v_reminders_due').select(EVENT_COLS), 'v_reminders_due'); }
   async getPublications(eventId) { return await this.q(this.sb.from('publications').select('id,event_id,kind,status,published_at,fb_post_id').eq('event_id', eventId), 'publications.select'); }
   async upsertPublication(row) { return await this.q(this.sb.from('publications').upsert(row, { onConflict: 'event_id,kind' }).select('id,event_id,kind,status').single(), 'publications.upsert'); }
   async publishedSince(iso) {
-    const rows = await this.q(this.sb.from('publications').select('kind,status,events(category,town)').eq('kind', 'main').in('status', ['published', 'queued', 'publishing']).or(`published_at.gte.${iso},scheduled_for.gte.${iso}`), 'publications.today');
-    return rows.map(r => ({ category: r.events && r.events.category, town: (r.events && r.events.town) || '' }));
+    const rows = await this.q(this.sb.from('publications').select('kind,status,events(category,town,kashubian_score)').eq('kind', 'main').in('status', ['published', 'queued', 'publishing']).or(`published_at.gte.${iso},scheduled_for.gte.${iso}`), 'publications.today');
+    return rows.map(r => ({ category: r.events && r.events.category, town: (r.events && r.events.town) || '', kashubian_score: (r.events && r.events.kashubian_score) || 0 }));
   }
   async countPublishedSince(iso) {
     const { count, error } = await this.sb.from('publications').select('id', { count: 'exact', head: true }).in('status', ['published', 'queued']).gte('created_at', iso);
@@ -80,13 +86,13 @@ class SupabaseDb {
 /** Źródła z katalogu JSON → kształt tabeli sources (ta sama logika co sql/002_seed_sources.py). */
 function catalogToSources(file) {
   const rows = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const method = m => m.startsWith('RSS') ? 'rss' : m.startsWith('iCal') ? 'ical' : m.startsWith('WordPress') ? 'wp_json' : (m.startsWith('Grok') || m.startsWith('Brak')) ? 'grok_search' : 'html';
+  const method = m => m.startsWith('API JSON') ? 'zkp_api' : m.startsWith('RSS') ? 'rss' : m.startsWith('iCal') ? 'ical' : m.startsWith('WordPress') ? 'wp_json' : (m.startsWith('Grok') || m.startsWith('Brak')) ? 'grok_search' : 'html';
   return rows.map(r => {
     const official = !['portal', 'bilety', 'kalendarz', 'media społecznościowe', 'media'].includes(r.typ);
     return {
       id: r.id, name: r.nazwa, subregion: r.subregion, source_type: r.typ, url: r.url, rss_url: r.rss ? r.rss.split(';')[0] : null,
       fetch_method: method(r.metoda_pobierania || ''), is_official: official, trust_level: official ? 1 : (['kalendarz', 'bilety'].includes(r.typ) ? 2 : 3),
-      priority: r.priorytet, active: r.aktywne === 'tak', consecutive_failures: 0,
+      priority: r.priorytet, active: r.aktywne === 'tak', consecutive_failures: 0, kashubian: !!r.kaszubskie,
     };
   });
 }
@@ -99,7 +105,7 @@ class MemoryDb {
   async listSources({ limit, ids }) {
     let s = this.sources.filter(x => x.active && x.fetch_method !== 'grok_search');
     if (ids && ids.length) s = ids.map(id => s.find(x => x.id === id)).filter(Boolean);
-    else s = s.sort((a, b) => a.priority - b.priority);
+    else s = s.sort((a, b) => (b.kashubian - a.kashubian) || (a.priority - b.priority));
     return limit ? s.slice(0, limit) : s;
   }
   async listAllSourcesLite() { return this.sources.filter(s => s.active); }
@@ -115,13 +121,13 @@ class MemoryDb {
   async publishQueue() {
     const t = todayWarsaw();
     return this.events.filter(e => e.status === 'verified' && e.start_date >= t && !this.pubs.some(p => p.event_id === e.id && p.kind === 'main' && ['published', 'publishing', 'queued'].includes(p.status)))
-      .sort((a, b) => (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));
+      .sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));
   }
   async remindersDue() { return []; }
   async getPublications(id) { return this.pubs.filter(p => p.event_id === id); }
   async upsertPublication(row) { const i = this.pubs.findIndex(p => p.event_id === row.event_id && p.kind === row.kind); const r = { id: i >= 0 ? this.pubs[i].id : this.pubs.length + 1, ...row }; if (i >= 0) this.pubs[i] = r; else this.pubs.push(r); return r; }
   async countPublishedSince() { return 0; }
-  async publishedSince() { return this.pubs.filter(p => p.kind === 'main' && ['published', 'queued', 'publishing'].includes(p.status)).map(p => { const e = this.events.find(x => x.id === p.event_id) || {}; return { category: e.category, town: e.town || '' }; }); }
+  async publishedSince() { return this.pubs.filter(p => p.kind === 'main' && ['published', 'queued', 'publishing'].includes(p.status)).map(p => { const e = this.events.find(x => x.id === p.event_id) || {}; return { category: e.category, town: e.town || '', kashubian_score: e.kashubian_score || 0 }; }); }
   async insertError(row) { this.errors.push(row); }
   async insertUsage(row) { this.usage.push(row); }
   async monthSpent() { return 0; }

@@ -82,7 +82,7 @@ async function discover(ctx, subregions) {
       const r = await ctx.grok.call({
         purpose: 'search', webSearch: true, reserveUsd: 0.01, schema: EXTRACT_SCHEMA, schemaName: 'events',
         system: SYS_DISCOVER.replace(/\{\{TODAY\}\}/g, today),
-        user: `Subregion: ${sub} (województwo pomorskie)\nDzisiaj: ${today}\nZnajdź nadchodzące wydarzenia i zwróć JSON.`,
+        user: `Temat: ${sub}\nWojewództwo pomorskie, Kaszuby.\nDzisiaj: ${today}\nZnajdź nadchodzące wydarzenia kultury kaszubskiej i zwróć JSON.`,
       });
       events = (r.data && r.data.events) || []; citations = r.citations;
     } catch (err) { stats.discoveryLog.push({ subregion: sub, result: 'błąd: ' + err.message }); await recordError(ctx, 'discover', `${sub}: ${err.message}`); continue; }
@@ -106,7 +106,7 @@ async function discover(ctx, subregions) {
       const src = { id: known ? known.id : null, is_official: isOfficial, name: 'web_search' };
       try {
         // strona niepobrana → pusty tekst → verify nie znajdzie cytatu z datą → status needs_review (nic nie publikujemy na wiarę)
-        await processObservation(e, { ...ctx, source: src, sourceUrl: finalUrl || e.official_url, sourceText: text || ' ', subregion: known ? known.subregion : sub });
+        await processObservation(e, { ...ctx, source: src, sourceUrl: finalUrl || e.official_url, sourceText: text || ' ', subregion: known ? known.subregion : 'Kaszuby' });
       } catch (err) { await recordError(ctx, 'verify', `web_search „${e.title}”: ${err.message}`); }
     }
   }

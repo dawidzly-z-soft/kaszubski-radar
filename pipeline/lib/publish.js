@@ -92,7 +92,19 @@ async function runPublishing(ctx) {
   const catCount = {}, townCount = {};
   for (const t of todays) { catCount[t.category] = (catCount[t.category] || 0) + 1; const k = plain(t.town); townCount[k] = (townCount[k] || 0) + 1; }
   const room = Math.max(0, Math.min(cfg.maxPostsPerDay - todays.length, cfg.maxPostsPerRun));
-  const { picked, deferred } = pickForToday(queue, { maxTotal: room, maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown, catCount, townCount });
+  // Profil strony: kultura kaszubska. Najpierw wydarzenia z oceną 2–3; wydarzenia z oceną 0–1 tylko, gdy w kolejce nie ma
+  // żadnych kaszubskich, i maks. MAX_NON_KASHUBIAN_PER_DAY dziennie (domyślnie 1).
+  const isKas = e => (e.kashubian_score || 0) >= 2;
+  const kasQueue = queue.filter(isKas), nonQueue = queue.filter(e => !isKas(e));
+  const nonToday = todays.filter(t => (t.kashubian_score || 0) < 2).length;
+  const limits = { maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown, catCount, townCount, uncappedCategories: ['kaszuby'] };
+  const a = pickForToday(kasQueue, { ...limits, maxTotal: room });
+  let picked = a.picked;
+  // „brak kaszubskich” = w tym przebiegu nie udało się wybrać żadnego kaszubskiego (pusta kolejka albo limity miejscowości)
+  const nonRoom = picked.length ? 0 : Math.max(0, Math.min(room, cfg.maxNonKashubianPerDay - nonToday));
+  if (nonRoom > 0) picked = picked.concat(pickForToday(nonQueue, { ...limits, maxTotal: nonRoom }).picked);
+  const deferred = queue.length - picked.length;
+  stats.queue_kashubian = kasQueue.length; stats.queue_non_kashubian = nonQueue.length;
   stats.published_today_before = todays.length;
   stats.deferred = deferred;
   const items = picked.map(ev => ({ ev, kind: 'main', slot: ev.publish_at_local }));
@@ -118,7 +130,7 @@ async function runPublishing(ctx) {
     const copy = copies.get(`${ev.id}:${kind}`);
     const problems = copy ? validateCopy(copy, { ...ev, context: ctx.snippets && ctx.snippets.get(ev.id) }) : ['Grok nie zwrócił tekstu'];
     if (problems.length) { stats.compose_rejected.push({ title: ev.title, problems }); await recordError(ctx, 'compose', `„${ev.title}”: ${problems.join('; ')}`, { event_id: ev.id }); continue; }
-    const message = composePost({ ...ev, start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null }, copy, kind);
+    const message = composePost({ ...ev, start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null }, copy, kind, { greeting: cfg.kashubianGreeting });
     let banner;
     try {
       const file = path.join(bannerDir, `${today}-${ev.id.slice(0, 8)}-${kind}.png`);
