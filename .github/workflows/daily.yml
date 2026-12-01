@@ -1,0 +1,92 @@
+name: Kaszubski Radar – dzienny przebieg
+
+on:
+  schedule:
+    # GitHub Actions liczy cron w UTC.
+    # '0 5 * * *' = 06:00 w Warszawie ZIMĄ (CET, UTC+1).
+    # LATEM (CEST, UTC+2, od ostatniej niedzieli marca do ostatniej niedzieli października) ten sam wpis
+    # uruchomi się o 07:00 czasu warszawskiego. Jeśli latem ma być 06:00, zmień na '0 4 * * *'
+    # (albo zostaw oba wpisy i pozwól skryptowi działać dwa razy – antyduplikacja i limit dzienny to obsłużą).
+    # Uwaga: GitHub może opóźnić start zadań cron o kilka–kilkanaście minut przy dużym obciążeniu.
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Tryb testowy (nic nie publikuje, nawet gdy PUBLISH_ENABLED=true)'
+        type: boolean
+        default: true
+      max_sources:
+        description: 'Ile źródeł sprawdzić (puste = domyślnie 60)'
+        required: false
+        default: ''
+      max_grok_calls:
+        description: 'Limit wywołań Grok w tym przebiegu (puste = domyślnie 80)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaszubski-radar-daily
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TZ: Europe/Warsaw
+      # --- sekrety (Settings > Secrets and variables > Actions > Secrets) ---
+      META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+      META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+      XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      # --- zmienne (Settings > Secrets and variables > Actions > Variables) ---
+      # Publikacja na Facebooku TYLKO gdy zmienna repozytorium PUBLISH_ENABLED = true. Domyślnie: false.
+      PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED || 'false' }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+      XAI_MODEL: ${{ vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
+      MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '60' }}
+      MAX_GROK_CALLS: ${{ inputs.max_grok_calls || vars.MAX_GROK_CALLS || '80' }}
+      MAX_POSTS_PER_DAY: ${{ vars.MAX_POSTS_PER_DAY || '8' }}
+      DISCOVERY_MAX: ${{ vars.DISCOVERY_MAX || '3' }}
+      SCHEDULE_POSTS: ${{ vars.SCHEDULE_POSTS || 'true' }}
+      BANNER_THEME: cream
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Czcionki do banera (DejaVu Sans)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core >/dev/null
+
+      - name: Instalacja zależności
+        run: npm ci --no-audit --no-fund
+
+      - name: Testy offline
+        run: npm test
+
+      - name: Sprawdzenie sekretów
+        run: |
+          missing=""
+          for v in XAI_API_KEY SUPABASE_URL SUPABASE_SERVICE_KEY; do [ -z "${!v}" ] && missing="$missing $v"; done
+          if [ "$PUBLISH_ENABLED" = "true" ]; then for v in META_PAGE_TOKEN META_PAGE_ID; do [ -z "${!v}" ] && missing="$missing $v"; done; fi
+          if [ -n "$missing" ]; then echo "::error::Brak sekretów:$missing"; exit 1; fi
+          echo "PUBLISH_ENABLED=$PUBLISH_ENABLED DRY_RUN=$DRY_RUN"
+
+      - name: Dzienny przebieg
+        run: node pipeline/index.js
+
+      - name: Raport i banery (artefakt)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaszubski-radar-${{ github.run_id }}
+          path: output/
+          retention-days: 30
+          if-no-files-found: warn

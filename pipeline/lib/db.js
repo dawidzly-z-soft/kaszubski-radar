@@ -1,0 +1,116 @@
+'use strict';
+/**
+ * Warstwa danych. SupabaseDb = Supabase REST (PostgREST) przez @supabase/supabase-js z kluczem service_role.
+ * MemoryDb = tryb --no-db (lokalny test): źródła z sources/zrodla_pomorskie.json, reszta w pamięci.
+ * Obie klasy mają ten sam interfejs. Nazwy kolumn = sql/001_schema.sql.
+ */
+const fs = require('fs');
+const crypto = require('crypto');
+
+const EVENT_COLS = 'id,fingerprint,title,event_type,category,start_date,start_time,end_date,town,venue,subregion,tickets_info,price_text,organizer,official_url,event_status_src,status,verification,confidence,importance,main_published_at,reminder_due_date,reminder_published_at';
+
+function todayWarsaw() { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date()); }
+function shiftDate(iso, days) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); }
+
+class SupabaseDb {
+  constructor(cfg) {
+    const { createClient } = require('@supabase/supabase-js');
+    if (!cfg.supabaseUrl || !cfg.supabaseKey) throw new Error('Brak SUPABASE_URL lub SUPABASE_SERVICE_KEY');
+    this.sb = createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    this.kind = 'supabase';
+  }
+  async q(p, what) { const { data, error } = await p; if (error) throw new Error(`Supabase (${what}): ${error.message}${error.details ? ' – ' + error.details : ''}`); return data; }
+
+  async startRun(row) { return (await this.q(this.sb.from('runs').insert(row).select('id,started_at').single(), 'runs.insert')); }
+  async finishRun(id, patch) { await this.q(this.sb.from('runs').update(patch).eq('id', id), 'runs.update'); }
+  async markPast() { return await this.q(this.sb.rpc('kr_mark_past'), 'kr_mark_past'); }
+
+  async listSources({ limit, ids }) {
+    let q = this.sb.from('sources').select('id,name,subregion,source_type,url,rss_url,fetch_method,is_official,trust_level,priority,etag,last_modified,content_hash,consecutive_failures')
+      .eq('active', true).neq('fetch_method', 'grok_search').lt('consecutive_failures', 5)
+      .order('priority', { ascending: true }).order('last_fetched_at', { ascending: true, nullsFirst: true });
+    if (ids && ids.length) q = q.in('id', ids);
+    if (limit) q = q.limit(limit);
+    return await this.q(q, 'sources.select');
+  }
+  async listAllSourcesLite() { return await this.q(this.sb.from('sources').select('id,url,is_official,subregion').eq('active', true), 'sources.lite'); }
+  async updateSource(id, patch) { await this.q(this.sb.from('sources').update(patch).eq('id', id), 'sources.update'); }
+
+  async findCandidates(startDate) {
+    return await this.q(this.sb.from('events').select(EVENT_COLS).gte('start_date', shiftDate(startDate, -1)).lte('start_date', shiftDate(startDate, 1)), 'events.window');
+  }
+  async insertEvent(row) {
+    const { data, error } = await this.sb.from('events').insert(row).select(EVENT_COLS).single();
+    if (error && error.code === '23505') { // unikalny odcisk – równoległy duplikat
+      return await this.q(this.sb.from('events').select(EVENT_COLS).eq('fingerprint', row.fingerprint).single(), 'events.byFingerprint');
+    }
+    if (error) throw new Error('Supabase (events.insert): ' + error.message);
+    return data;
+  }
+  async updateEvent(id, patch) { await this.q(this.sb.from('events').update(patch).eq('id', id), 'events.update'); }
+  async upsertEventSource(row) { await this.q(this.sb.from('event_sources').upsert(row, { onConflict: 'event_id,source_url' }), 'event_sources.upsert'); }
+  async listEventSources(eventId) { return await this.q(this.sb.from('event_sources').select('source_id,source_url,extracted,is_official').eq('event_id', eventId), 'event_sources.select'); }
+
+  async publishQueue(limit = 50) { return await this.q(this.sb.from('v_publish_queue').select(EVENT_COLS).limit(limit), 'v_publish_queue'); }
+  async remindersDue() { return await this.q(this.sb.from('v_reminders_due').select(EVENT_COLS), 'v_reminders_due'); }
+  async getPublications(eventId) { return await this.q(this.sb.from('publications').select('id,event_id,kind,status,published_at,fb_post_id').eq('event_id', eventId), 'publications.select'); }
+  async upsertPublication(row) { return await this.q(this.sb.from('publications').upsert(row, { onConflict: 'event_id,kind' }).select('id,event_id,kind,status').single(), 'publications.upsert'); }
+  async countPublishedSince(iso) {
+    const { count, error } = await this.sb.from('publications').select('id', { count: 'exact', head: true }).in('status', ['published', 'queued']).gte('created_at', iso);
+    if (error) throw new Error('Supabase (publications.count): ' + error.message); return count || 0;
+  }
+  async insertError(row) { await this.q(this.sb.from('errors').insert(row), 'errors.insert'); }
+  async insertUsage(row) { await this.q(this.sb.from('api_usage').insert(row), 'api_usage.insert'); }
+}
+
+/** Źródła z katalogu JSON → kształt tabeli sources (ta sama logika co sql/002_seed_sources.py). */
+function catalogToSources(file) {
+  const rows = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const method = m => m.startsWith('RSS') ? 'rss' : m.startsWith('iCal') ? 'ical' : m.startsWith('WordPress') ? 'wp_json' : (m.startsWith('Grok') || m.startsWith('Brak')) ? 'grok_search' : 'html';
+  return rows.map(r => {
+    const official = !['portal', 'bilety', 'kalendarz', 'media społecznościowe', 'media'].includes(r.typ);
+    return {
+      id: r.id, name: r.nazwa, subregion: r.subregion, source_type: r.typ, url: r.url, rss_url: r.rss ? r.rss.split(';')[0] : null,
+      fetch_method: method(r.metoda_pobierania || ''), is_official: official, trust_level: official ? 1 : (['kalendarz', 'bilety'].includes(r.typ) ? 2 : 3),
+      priority: r.priorytet, active: r.aktywne === 'tak', consecutive_failures: 0,
+    };
+  });
+}
+
+class MemoryDb {
+  constructor(cfg) { this.kind = 'memory'; this.sources = catalogToSources(cfg.sourcesFile); this.events = []; this.es = []; this.pubs = []; this.errors = []; this.usage = []; this.runs = []; }
+  async startRun(row) { const r = { id: crypto.randomUUID(), started_at: new Date().toISOString(), ...row }; this.runs.push(r); return r; }
+  async finishRun(id, patch) { Object.assign(this.runs.find(r => r.id === id) || {}, patch); }
+  async markPast() { return 0; }
+  async listSources({ limit, ids }) {
+    let s = this.sources.filter(x => x.active && x.fetch_method !== 'grok_search');
+    if (ids && ids.length) s = ids.map(id => s.find(x => x.id === id)).filter(Boolean);
+    else s = s.sort((a, b) => a.priority - b.priority);
+    return limit ? s.slice(0, limit) : s;
+  }
+  async listAllSourcesLite() { return this.sources.filter(s => s.active); }
+  async updateSource(id, patch) { Object.assign(this.sources.find(s => s.id === id) || {}, patch); }
+  async findCandidates(d) { const a = shiftDate(d, -1), b = shiftDate(d, 1); return this.events.filter(e => e.start_date >= a && e.start_date <= b); }
+  async insertEvent(row) {
+    const ex = this.events.find(e => e.fingerprint === row.fingerprint); if (ex) return ex;
+    const e = { id: crypto.randomUUID(), status: 'candidate', importance: 2, ...row, reminder_due_date: shiftDate(row.start_date, -2) }; this.events.push(e); return e;
+  }
+  async updateEvent(id, patch) { Object.assign(this.events.find(e => e.id === id) || {}, patch); }
+  async upsertEventSource(row) { const i = this.es.findIndex(x => x.event_id === row.event_id && x.source_url === row.source_url); if (i >= 0) this.es[i] = row; else this.es.push(row); }
+  async listEventSources(id) { return this.es.filter(x => x.event_id === id); }
+  async publishQueue() {
+    const t = todayWarsaw();
+    return this.events.filter(e => e.status === 'verified' && e.start_date >= t && !this.pubs.some(p => p.event_id === e.id && p.kind === 'main' && ['published', 'publishing', 'queued'].includes(p.status)))
+      .sort((a, b) => (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));
+  }
+  async remindersDue() { return []; }
+  async getPublications(id) { return this.pubs.filter(p => p.event_id === id); }
+  async upsertPublication(row) { const i = this.pubs.findIndex(p => p.event_id === row.event_id && p.kind === row.kind); const r = { id: i >= 0 ? this.pubs[i].id : this.pubs.length + 1, ...row }; if (i >= 0) this.pubs[i] = r; else this.pubs.push(r); return r; }
+  async countPublishedSince() { return 0; }
+  async insertError(row) { this.errors.push(row); }
+  async insertUsage(row) { this.usage.push(row); }
+}
+
+function openDb(cfg) { return cfg.noDb ? new MemoryDb(cfg) : new SupabaseDb(cfg); }
+
+module.exports = { openDb, SupabaseDb, MemoryDb, catalogToSources, todayWarsaw, shiftDate };

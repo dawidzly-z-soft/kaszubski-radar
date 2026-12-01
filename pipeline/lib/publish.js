@@ -1,0 +1,148 @@
+'use strict';
+/**
+ * Kolejka publikacji: dobór dzienny (różnorodność), przypomnienia 2 dni przed, tekst posta (Grok: tytuł + opis,
+ * fakty wstawia kod), baner (banner/generate-banner.js, motyw cream) i publikacja przez Graph API /{PAGE_ID}/photos.
+ * PUBLIKACJA TYLKO GDY cfg.canPublish (PUBLISH_ENABLED=true i nie --dry-run). W przeciwnym razie: „would publish”.
+ */
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { pickForToday, reminderDecision, evidenceFound } = require('../../src/verify');
+const { composePost, validateCopy, hashtags } = require('../../src/compose');
+const { generateBanner } = require('../../banner/generate-banner');
+const { SYS_COPY_BATCH, COPY_SCHEMA } = require('./prompts');
+const { fetchText, htmlToText } = require('./fetch');
+const { todayWarsaw } = require('./db');
+const { recordError } = require('./collect');
+const { log } = require('./log');
+
+const CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie/i;
+
+/** "HH:MM" czasu warszawskiego w dniu `date` → Date (UTC). */
+function warsawTime(date, hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  const guess = new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), h, m));
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(guess).split(':').map(Number);
+  const offsetMin = (parts[0] * 60 + parts[1]) - (h * 60 + m);
+  return new Date(guess.getTime() - offsetMin * 60000);
+}
+
+/** Ponowne sprawdzenie źródła przed przypomnieniem: strona dostępna, data nadal w tekście, brak informacji o odwołaniu. */
+async function recheckSource(ev, cfg) {
+  try {
+    const r = await fetchText(ev.official_url, cfg);
+    if (r.status >= 400) return { ok: false, reason: 'strona źródła: HTTP ' + r.status };
+    const text = htmlToText(r.body, r.finalUrl);
+    const dateQuote = ev.verification && ev.verification.evidence && ev.verification.evidence.date;
+    if (dateQuote && !evidenceFound(dateQuote, text)) return { ok: false, reason: 'data nie występuje już na stronie źródła' };
+    const i = text.toLowerCase().indexOf(String(ev.title).toLowerCase().slice(0, 25));
+    if (i >= 0 && CANCEL_RE.test(text.slice(Math.max(0, i - 300), i + 600))) return { ok: false, reason: 'na stronie pojawiła się informacja o odwołaniu/przełożeniu' };
+    return { ok: true };
+  } catch (e) { return { ok: false, reason: 'nie udało się pobrać źródła: ' + e.message }; }
+}
+
+/** Publikacja zdjęcia z opisem na Stronie. Token w treści POST (nie w URL), więc nie trafia do logów. */
+async function graphPublishPhoto(cfg, { file, caption, scheduleAt }) {
+  const fd = new FormData();
+  fd.append('source', new Blob([fs.readFileSync(file)], { type: 'image/png' }), path.basename(file));
+  fd.append('caption', caption);
+  if (scheduleAt) { fd.append('published', 'false'); fd.append('scheduled_publish_time', String(Math.floor(scheduleAt.getTime() / 1000))); }
+  else fd.append('published', 'true');
+  fd.append('access_token', cfg.metaPageToken);
+  const res = await fetch(`https://graph.facebook.com/${cfg.graphVersion}/${cfg.metaPageId}/photos`, { method: 'POST', body: fd, signal: AbortSignal.timeout(120000) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || j.error) throw new Error(`Graph API ${res.status}: ${(j.error && (j.error.message + ' [code ' + j.error.code + ']')) || 'brak odpowiedzi'}`);
+  return { photoId: j.id, postId: j.post_id || j.id };
+}
+
+/** Jedno wywołanie Groka na wszystkie posty dnia (oszczędność). Zwraca Map(id → {title, description}). */
+async function writeCopies(ctx, items) {
+  const out = new Map();
+  if (!items.length) return out;
+  const payload = items.map(({ ev, kind }) => ({
+    id: `${ev.id}:${kind}`, kind, title: ev.title, event_type: ev.event_type, category: ev.category, town: ev.town, venue: ev.venue,
+    organizer: ev.organizer, context: (ctx.snippets && ctx.snippets.get(ev.id)) || null,
+  }));
+  const r = await ctx.grok.call({ purpose: 'compose', schema: COPY_SCHEMA, schemaName: 'posts', system: SYS_COPY_BATCH, user: JSON.stringify(payload, null, 1) });
+  for (const p of (r.data && r.data.posts) || []) out.set(p.id, { title: p.title, description: p.description });
+  return out;
+}
+
+async function runPublishing(ctx) {
+  const { db, cfg, stats, run } = ctx;
+  const today = todayWarsaw();
+  const bannerDir = path.join(cfg.outDir, 'banners');
+  fs.mkdirSync(bannerDir, { recursive: true });
+
+  // 1. kolejka główna z limitem dziennym i różnorodnością
+  const queue = await db.publishQueue(100);
+  stats.queue_size = queue.length;
+  const startOfDay = warsawTime(today, '00:00').toISOString();
+  const already = await db.countPublishedSince(startOfDay);
+  const { picked, deferred } = pickForToday(queue, { maxTotal: Math.max(0, cfg.maxPostsPerDay - already), maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown });
+  stats.deferred = deferred;
+  const items = picked.map(ev => ({ ev, kind: 'main', slot: ev.publish_at_local }));
+
+  // 2. przypomnienia (2 dni przed, raz, po ponownym sprawdzeniu źródła)
+  for (const ev of await db.remindersDue()) {
+    const pubs = await db.getPublications(ev.id);
+    const d = reminderDecision(ev, pubs, { today });
+    if (!d.remind) { stats.reminderLog.push({ title: ev.title, result: d.reason }); continue; }
+    const chk = await recheckSource(ev, cfg);
+    if (!chk.ok) { stats.reminderLog.push({ title: ev.title, result: 'wstrzymane: ' + chk.reason }); await db.updateEvent(ev.id, { verification: { ...(ev.verification || {}), reminder_hold: chk.reason } }); continue; }
+    items.push({ ev, kind: 'reminder', slot: '09:15' });
+  }
+  if (!items.length) { log.info('Kolejka publikacji pusta.'); return; }
+
+  // 3. teksty (1 wywołanie Groka)
+  let copies = new Map();
+  try { copies = await writeCopies(ctx, items); }
+  catch (e) { await recordError(ctx, 'compose', 'Grok (tekst postów): ' + e.message); return; }
+
+  // 4. dla każdego: walidacja tekstu → treść posta → baner → publikacja / „would publish”
+  for (const { ev, kind, slot } of items) {
+    const copy = copies.get(`${ev.id}:${kind}`);
+    const problems = copy ? validateCopy(copy, { ...ev, context: ctx.snippets && ctx.snippets.get(ev.id) }) : ['Grok nie zwrócił tekstu'];
+    if (problems.length) { stats.compose_rejected.push({ title: ev.title, problems }); await recordError(ctx, 'compose', `„${ev.title}”: ${problems.join('; ')}`, { event_id: ev.id }); continue; }
+    const message = composePost({ ...ev, start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null }, copy, kind);
+    let banner;
+    try {
+      const file = path.join(bannerDir, `${today}-${ev.id.slice(0, 8)}-${kind}.png`);
+      banner = await generateBanner(ev, file, { theme: cfg.bannerTheme });
+      if (banner.placeholder) throw new Error('użyto symbolu PLACEHOLDER – blokada publikacji');
+    } catch (e) { await recordError(ctx, 'banner', `„${ev.title}”: ${e.message}`, { event_id: ev.id }); continue; }
+    const sha = crypto.createHash('sha256').update(fs.readFileSync(banner.file)).digest('hex');
+    const scheduleAt = cfg.schedulePosts ? warsawTime(today, slot) : null;
+    const usableSchedule = scheduleAt && scheduleAt.getTime() > Date.now() + 15 * 60000 ? scheduleAt : null; // Graph wymaga ≥10 min w przód
+    const pub = {
+      event_id: ev.id, kind, message, hashtags: hashtags(ev).map(h => h.replace(/^#/, '')), symbol_file: banner.symbol.file,
+      banner_path: path.relative(cfg.ROOT, banner.file), banner_sha256: sha, fb_page_id: cfg.metaPageId || null,
+      scheduled_for: usableSchedule ? usableSchedule.toISOString() : null, run_id: run.id,
+    };
+    const rec = { title: ev.title, kind, slot, message, banner: banner.file, symbol: banner.symbol.file, scheduled_for: pub.scheduled_for };
+    stats.posts_prepared++;
+
+    if (!cfg.canPublish) {
+      // TRYB TESTOWY – nic nie wysyłamy do Facebooka
+      await db.upsertPublication({ ...pub, status: 'draft', last_error: 'would publish (PUBLISH_ENABLED=false / dry-run)' }).catch(e => recordError(ctx, 'publish', 'zapis szkicu: ' + e.message, { event_id: ev.id }));
+      stats.wouldPublish.push(rec);
+      log.info(`would publish [${kind}] „${ev.title}” → ${path.relative(cfg.ROOT, banner.file)}`);
+      continue;
+    }
+    // PUBLIKACJA (tylko PUBLISH_ENABLED=true)
+    await db.upsertPublication({ ...pub, status: 'publishing', attempts: 1 });
+    try {
+      const r = await graphPublishPhoto(cfg, { file: banner.file, caption: message, scheduleAt: usableSchedule });
+      const when = usableSchedule ? usableSchedule.toISOString() : new Date().toISOString();
+      await db.upsertPublication({ ...pub, status: usableSchedule ? 'queued' : 'published', fb_post_id: r.postId, fb_permalink: `https://www.facebook.com/${r.postId}`, published_at: usableSchedule ? null : when, last_error: null });
+      await db.updateEvent(ev.id, kind === 'main' ? { status: 'published', main_published_at: when } : { status: 'reminded', reminder_published_at: when });
+      stats.posts_published++; stats.published.push({ ...rec, fb_post_id: r.postId });
+    } catch (e) {
+      stats.publish_errors++;
+      await db.upsertPublication({ ...pub, status: 'failed', last_error: e.message.slice(0, 1000) }).catch(() => {});
+      await recordError(ctx, 'publish', `„${ev.title}”: ${e.message}`, { event_id: ev.id });
+    }
+  }
+}
+
+module.exports = { runPublishing, graphPublishPhoto, warsawTime, recheckSource };

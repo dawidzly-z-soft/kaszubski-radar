@@ -1,0 +1,58 @@
+'use strict';
+/**
+ * Składanie treści posta. Fakty (data, godzina, miejsce, bilety, link) wstawia KOD z bazy – nie model.
+ * Grok pisze tylko tytuł i 1–3 zdania opisu własnymi słowami (prompt w docs/prompts.md), które są walidowane.
+ */
+const { plain } = require('./normalize');
+const { TICKETS_DEFAULT } = require('./verify');
+
+const DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+const MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+const CAT_TAG = { muzyka: 'koncert', literatura: 'literatura', sztuka: 'kultura', warsztaty: 'warsztaty', nauka: 'wykład', festyny: 'festyn', sport: 'sport', rodzina: 'dladzieci', kaszuby: 'kaszuby', kulinaria: 'kgw', inne: 'pomorskie' };
+
+function datePl(iso) { const d = new Date(iso + 'T12:00:00Z'); return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
+function tag(s) { return '#' + plain(s).replace(/\s+/g, ''); }
+
+function hashtags(e) {
+  const t = ['#kaszubskiradar', '#' + CAT_TAG[e.category || 'inne']];
+  if (e.town) t.push(tag(e.town));
+  if (e.subregion && !/województwo/i.test(e.subregion)) t.push(tag(e.subregion.split('/')[0]));
+  t.push('#pomorskie');
+  return [...new Set(t)].slice(0, 6);
+}
+
+/** Walidacja tekstu od Groka: bez cyfr godzin/cen, bez clickbaitu, długość. */
+function validateCopy(copy, e) {
+  const problems = [];
+  if (!copy || !copy.title || !copy.description) problems.push('brak tytułu/opisu');
+  const txt = `${copy.title} ${copy.description}`;
+  if (/\d{1,2}[:.]\d{2}|\bzł\b|pln/i.test(txt)) problems.push('opis zawiera godzinę lub cenę – fakty wstawia kod');
+  if (/!!|szok|musisz|nie uwierzysz|ostatnia szansa|hit roku/i.test(txt)) problems.push('clickbait');
+  if ((copy.description || '').length > 420) problems.push('opis za długi');
+  // anty-halucynacja: przymiotnik „kaszubski” tylko wtedy, gdy wynika z danych wydarzenia lub tekstu źródła
+  const facts = [e.title, e.event_type, e.category, e.venue, e.town, e.organizer, e.context].filter(Boolean).join(' ');
+  if (/kaszub|kaszëb/i.test(txt) && !/kaszub|kaszëb/i.test(facts)) problems.push('tekst dodaje motyw kaszubski, którego nie ma w danych');
+  if ((copy.title || '').length > 90) problems.push('tytuł za długi');
+  return problems;
+}
+
+function composePost(e, copy, kind = 'main') {
+  const problems = validateCopy(copy, e);
+  if (problems.length) { const err = new Error('COPY_INVALID: ' + problems.join('; ')); err.code = 'COPY_INVALID'; throw err; }
+  const lines = [];
+  lines.push((kind === 'reminder' ? '⏰ Przypomnienie: ' : '') + copy.title.trim());
+  lines.push('');
+  lines.push(copy.description.trim());
+  lines.push('');
+  lines.push(`📅 ${datePl(e.start_date)}${e.end_date && e.end_date !== e.start_date ? ' – ' + datePl(e.end_date) : ''}`);
+  if (e.start_time) lines.push(`🕒 godz. ${e.start_time}`);                         // brak godziny = brak linii (nie zgadujemy)
+  lines.push(`📍 ${[e.venue, e.town].filter(Boolean).join(', ')}`);
+  lines.push(`🎟️ ${e.price_text ? e.price_text + ' – ' : ''}${e.tickets_info || TICKETS_DEFAULT}`);
+  if (e.organizer) lines.push(`ℹ️ Organizator: ${e.organizer}`);
+  lines.push(`🔗 ${e.official_url}`);
+  lines.push('');
+  lines.push(hashtags(e).join(' '));
+  return lines.join('\n');
+}
+
+module.exports = { composePost, hashtags, datePl, validateCopy };

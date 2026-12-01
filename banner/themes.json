@@ -1,0 +1,16 @@
+{
+  "_opis": "Motyw banera – DECYZJA ADMINISTRATORA (29.11.2026): cream/granat/pomarańcz, jedyny obowiązujący. Zmiana kolorystyki tylko za zgodą administratora. 'BG': 'auto' = kolor tła próbkowany z papieru symboli. 'toneMatch': koryguje odcień papieru każdego symbolu do koloru tła banera; 'grain': delikatna faktura papieru na całym banerze; 'feather': szerokość miękkiego wygaszenia krawędzi karty z symbolem (px).",
+  "default": "cream",
+  "cream": {
+    "BG": "auto",
+    "BG_FALLBACK": "#F3EBDD",
+    "NAVY": "#1B2A4A",
+    "ACCENT": "#D9772B",
+    "SOFT": "#E2D3BC",
+    "TINT": "auto",
+    "symbolMode": "card",
+    "grain": true,
+    "toneMatch": true,
+    "feather": 64
+  }
+}

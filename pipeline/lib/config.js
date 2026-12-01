@@ -1,0 +1,91 @@
+'use strict';
+/**
+ * Konfiguracja przebiegu. Źródło: zmienne środowiskowe (GitHub Actions: secrets + vars) i flagi CLI.
+ * Sekrety NIGDY nie są logowane – patrz lib/log.js (redakcja).
+ */
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+
+/** Lokalnie (tylko --dry-run) sekrety można czytać z .secrets/ – plik nigdy nie trafia do gita. */
+function localSecret(name) {
+  const p = path.join(ROOT, '.secrets', name);
+  try { return fs.readFileSync(p, 'utf8').trim(); } catch { return undefined; }
+}
+
+function parseArgs(argv) {
+  const a = { dryRun: false, noDb: false, limit: undefined, maxGrok: undefined, discover: undefined, sourcesFile: undefined, out: undefined, ids: undefined };
+  for (let i = 0; i < argv.length; i++) {
+    const k = argv[i]; const v = () => argv[++i];
+    if (k === '--dry-run') a.dryRun = true;
+    else if (k === '--no-db') a.noDb = true;
+    else if (k === '--limit') a.limit = Number(v());
+    else if (k === '--max-grok') a.maxGrok = Number(v());
+    else if (k === '--discover') a.discover = true;
+    else if (k === '--no-discover') a.discover = false;
+    else if (k === '--discover-max') a.discoverMax = Number(v());
+    else if (k === '--sources-file') a.sourcesFile = v();
+    else if (k === '--ids') a.ids = v().split(',').map(s => s.trim()).filter(Boolean);
+    else if (k === '--out') a.out = v();
+    else if (k === '--help' || k === '-h') a.help = true;
+    else throw new Error('Nieznana opcja: ' + k);
+  }
+  return a;
+}
+
+const bool = (v, d = false) => v === undefined || v === '' ? d : /^(1|true|yes|tak|on)$/i.test(String(v));
+const num = (v, d) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? d : Number(v));
+
+function loadConfig(argv = process.argv.slice(2), env = process.env) {
+  const args = parseArgs(argv);
+  const local = args.dryRun || args.noDb; // lokalne sekrety tylko w trybach testowych
+  const pick = (envName, file) => env[envName] || (local && file ? localSecret(file) : undefined);
+  const cfg = {
+    ROOT,
+    args,
+    dryRun: args.dryRun || bool(env.DRY_RUN, false),
+    noDb: args.noDb,
+    trigger: env.GITHUB_EVENT_NAME === 'schedule' ? 'cron' : 'manual',
+
+    // --- publikacja: DOMYŚLNIE WYŁĄCZONA ---
+    publishEnabled: bool(env.PUBLISH_ENABLED, false),
+    schedulePosts: bool(env.SCHEDULE_POSTS, true),   // rozkład postów 08:00–20:00 przez scheduled_publish_time
+    graphVersion: env.GRAPH_VERSION || 'v27.0',
+    metaPageId: pick('META_PAGE_ID'),
+    metaPageToken: pick('META_PAGE_TOKEN', 'meta_page_token'),
+
+    // --- xAI ---
+    xaiKey: pick('XAI_API_KEY', 'xai_api_key'),
+    xaiBase: env.XAI_BASE_URL || 'https://api.x.ai/v1',
+    xaiModel: env.XAI_MODEL || 'grok-4.20-0309-non-reasoning',
+    maxGrokCalls: num(args.maxGrok ?? env.MAX_GROK_CALLS, 80),   // twardy limit wywołań na przebieg (kontrola kosztów)
+    discover: args.discover ?? bool(env.DISCOVERY_ENABLED, true), // web_search: 1 zapytanie na subregion
+    discoveryMax: num(args.discoverMax ?? env.DISCOVERY_MAX, 3),
+    discoverySubregions: (env.DISCOVERY_SUBREGIONS || 'Trójmiasto,Kaszuby,Kociewie,Żuławy,Powiśle,Bory Tucholskie,Pomorze Środkowe,Północ i Hel').split(',').map(s => s.trim()).filter(Boolean),
+    // ceny (USD) – docs.x.ai, 29.11.2026; aktualizuj, gdy xAI zmieni cennik
+    price: { in: num(env.PRICE_IN, 1.25), cached: num(env.PRICE_CACHED, 0.20), out: num(env.PRICE_OUT, 2.50), webSearchCall: num(env.PRICE_WEB_SEARCH_CALL, 0.005) },
+
+    // --- Supabase (REST / PostgREST, klucz service_role) ---
+    supabaseUrl: env.SUPABASE_URL || (local ? 'https://vsiqmzguqyzbedoopbnu.supabase.co' : undefined),
+    supabaseKey: env.SUPABASE_SERVICE_KEY,
+
+    // --- limity ---
+    maxSources: num(args.limit ?? env.MAX_SOURCES, 60),
+    maxPostsPerDay: num(env.MAX_POSTS_PER_DAY, 8),
+    maxPerCategory: num(env.MAX_PER_CATEGORY, 2),
+    maxPerTown: num(env.MAX_PER_TOWN, 2),
+    pageTextLimit: num(env.PAGE_TEXT_LIMIT, 30000),
+    fetchTimeoutMs: num(env.FETCH_TIMEOUT_MS, 20000),
+    userAgent: env.USER_AGENT || 'KaszubskiRadarBot/0.2 (+https://www.facebook.com/profile.php?id=61597095029750)',
+    bannerTheme: env.BANNER_THEME || 'cream',
+    outDir: path.resolve(args.out || env.OUTPUT_DIR || path.join(ROOT, 'output')),
+    sourcesFile: args.sourcesFile ? path.resolve(args.sourcesFile) : path.join(ROOT, 'sources', 'zrodla_pomorskie.json'),
+  };
+  // Publikacja wymaga jednocześnie: flagi, braku dry-run, bazy i obu danych Meta.
+  cfg.canPublish = cfg.publishEnabled && !cfg.dryRun && !cfg.noDb && !!cfg.metaPageId && !!cfg.metaPageToken;
+  cfg.secrets = [cfg.xaiKey, cfg.metaPageToken, cfg.supabaseKey].filter(Boolean);
+  return cfg;
+}
+
+module.exports = { loadConfig, ROOT };

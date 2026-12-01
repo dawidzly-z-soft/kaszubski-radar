@@ -1,0 +1,21 @@
+{
+  "name": "kaszubski-radar",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Kaszubski Radar – etap 2: dzienny potok GitHub Actions (Supabase REST + Grok + banery Sharp). Publikacja za flagą PUBLISH_ENABLED.",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node pipeline/index.js",
+    "dry-run": "node pipeline/index.js --dry-run --no-db --limit 5 --max-grok 5 --discover-max 1",
+    "test": "node src/selftest.js && node pipeline/selftest.js",
+    "banner:all": "node banner/render-all.js cream",
+    "placeholders": "node banner/make-placeholders.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "sharp": "^0.34.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

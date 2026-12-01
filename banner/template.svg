@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <!-- KASZUBSKI RADAR – szablon banera 1080×1350. Paleta (decyzja administratora): tło kremowe {{BG}}, granat {{NAVY}}, pomarańcz {{ACCENT}}, beż {{SOFT}}.
+       Symbol (4:3, z własnym papierowym tłem) wstawiany jest przez generate-banner.js jako karta 880×660 o środku (540,610) z miękko wygaszonymi krawędziami (blok CARD).
+       Blok DISC (koło) zostaje tylko dla symboli z przezroczystym tłem (symbolMode 'contain'). -->
+  <defs>
+    <!-- motyw kaszubski: stylizowany tulipan / pąk (używany w narożnikach) -->
+    <g id="tulip">
+      <path d="M0 0 C -26 -22 -30 -58 -14 -82 L 0 -62 L 14 -82 C 30 -58 26 -22 0 0 Z" fill="{{NAVY}}"/>
+      <path d="M0 6 C -30 2 -58 -10 -72 -32 C -44 -34 -18 -20 0 6 Z" fill="{{ACCENT}}"/>
+      <path d="M0 6 C 30 2 58 -10 72 -32 C 44 -34 18 -20 0 6 Z" fill="{{ACCENT}}"/>
+      <path d="M0 6 L 0 40" stroke="{{NAVY}}" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <!-- listek -->
+    <path id="leaf" d="M0 0 C 14 -10 30 -10 44 0 C 30 10 14 10 0 0 Z" fill="{{ACCENT}}"/>
+    <!-- narożnik: tulipan + pędy z listkami -->
+    <g id="corner">
+      <path d="M0 0 Q 70 10 120 60" stroke="{{NAVY}}" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M0 0 Q 10 70 60 120" stroke="{{NAVY}}" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <use xlink:href="#leaf" transform="translate(52 12) rotate(20)"/>
+      <use xlink:href="#leaf" transform="translate(12 52) rotate(70)"/>
+      <use xlink:href="#leaf" transform="translate(88 34) rotate(40) scale(0.8)"/>
+      <use xlink:href="#leaf" transform="translate(34 88) rotate(50) scale(0.8)"/>
+      <use xlink:href="#tulip" transform="translate(128 128) rotate(135) scale(0.9)"/>
+      <circle cx="0" cy="0" r="9" fill="{{NAVY}}"/>
+    </g>
+  </defs>
+
+  <rect width="1080" height="1350" fill="{{BG}}"/>
+
+  <!-- ramka: granat zewnętrzna + błękit wewnętrzna -->
+  <rect x="36" y="36" width="1008" height="1278" rx="28" fill="none" stroke="{{NAVY}}" stroke-width="6"/>
+  <rect x="56" y="56" width="968" height="1238" rx="18" fill="none" stroke="{{ACCENT}}" stroke-width="2"/>
+
+  <!-- narożniki z ornamentem -->
+  <use xlink:href="#corner" transform="translate(84 84)"/>
+  <use xlink:href="#corner" transform="translate(996 84) scale(-1 1)"/>
+  <use xlink:href="#corner" transform="translate(84 1266) scale(1 -1)"/>
+  <use xlink:href="#corner" transform="translate(996 1266) scale(-1 -1)"/>
+
+  <!-- górny pasek z trzema punktami (motyw „haftowany”) -->
+  <g transform="translate(540 120)">
+    <path d="M-170 0 H -40 M 40 0 H 170" stroke="{{ACCENT}}" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="-22" cy="0" r="6" fill="{{ACCENT}}"/><circle cx="0" cy="0" r="9" fill="{{NAVY}}"/><circle cx="22" cy="0" r="6" fill="{{ACCENT}}"/>
+  </g>
+
+  <!--DISC_START-->
+  <!-- tło pod symbol: delikatne koło + pierścień przerywany (motyw radaru) -->
+  <circle cx="540" cy="610" r="360" fill="{{TINT}}"/>
+  <circle cx="540" cy="610" r="360" fill="none" stroke="{{SOFT}}" stroke-width="3"/>
+  <circle cx="540" cy="610" r="395" fill="none" stroke="{{ACCENT}}" stroke-width="2" stroke-dasharray="2 14" stroke-linecap="round"/>
+
+  <!--DISC_END-->
+  <!--CARD_START-->
+  <!-- ramka pod symbol w trybie „card” (symbole z własnym tłem 4:3): cienka granatowa linia + akcenty w narożnikach -->
+  <rect x="88" y="268" width="904" height="684" rx="26" fill="none" stroke="{{NAVY}}" stroke-width="2.5"/>
+  <rect x="100" y="280" width="880" height="660" rx="18" fill="none" stroke="{{SOFT}}" stroke-width="2"/>
+  <g fill="{{ACCENT}}">
+    <circle cx="540" cy="268" r="7"/><circle cx="540" cy="952" r="7"/>
+    <circle cx="88" cy="610" r="6"/><circle cx="992" cy="610" r="6"/>
+  </g>
+  <!--CARD_END-->
+  <!-- dolna dekoracja: rząd stylizowanych pąków -->
+  <g transform="translate(540 1085)">
+    <path d="M-230 0 H 230" stroke="{{SOFT}}" stroke-width="3"/>
+    <use xlink:href="#tulip" transform="translate(0 -6) scale(0.55)"/>
+    <use xlink:href="#leaf" transform="translate(-120 0) rotate(180) scale(0.9)"/>
+    <use xlink:href="#leaf" transform="translate(120 0) scale(0.9)"/>
+    <circle cx="-185" cy="0" r="6" fill="{{ACCENT}}"/><circle cx="185" cy="0" r="6" fill="{{ACCENT}}"/>
+    <circle cx="-230" cy="0" r="4" fill="{{NAVY}}"/><circle cx="230" cy="0" r="4" fill="{{NAVY}}"/>
+  </g>
+
+  <!--WORDMARK_START-->
+  <g transform="translate(540 1190)">
+    <g transform="translate(-262 0)">
+      <circle cx="0" cy="0" r="7" fill="{{NAVY}}"/>
+      <path d="M 14 -14 A 20 20 0 0 1 14 14" stroke="{{ACCENT}}" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M 24 -24 A 34 34 0 0 1 24 24" stroke="{{NAVY}}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </g>
+    <text x="22" y="12" text-anchor="middle" font-family="DejaVu Sans, Montserrat, Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="7" fill="{{NAVY}}">KASZUBSKI RADAR</text>
+  </g>
+  <!--WORDMARK_END-->
+</svg>

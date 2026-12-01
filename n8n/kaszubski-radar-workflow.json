@@ -1,0 +1,1003 @@
+{
+  "name": "Kaszubski Radar – dzienny przebieg (ETAP 1, bez publikacji)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * *"
+            }
+          ]
+        }
+      },
+      "id": "832d702a-e260-5669-9369-6f2eed6456df",
+      "name": "Codziennie 06:00 (Europe/Warsaw)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "805d916d-1d16-55c1-a65c-ca62b711065d",
+      "name": "Uruchom ręcznie (test)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\"DRY_RUN\": true, \"XAI_MODEL\": \"grok-4.20-0309-non-reasoning\", \"FB_PAGE_ID\": \"UZUPEŁNIJ_PAGE_ID_Z_/me/accounts\", \"GRAPH_VERSION\": \"v27.0\", \"MAX_POSTS_PER_DAY\": 8, \"MAX_PER_CATEGORY\": 2, \"BANNER_THEME\": \"cream\", \"BANNER_DIR\": \"/data/kaszubski-radar/banner/output\", \"APP_DIR\": \"/data/kaszubski-radar\", \"PRICE_IN\": 1.25, \"PRICE_CACHED\": 0.2, \"PRICE_OUT\": 2.5, \"PRICE_WEB_SEARCH_CALL\": 0.005}",
+        "options": {}
+      },
+      "id": "7b8e3572-edad-5a89-aa7c-b602b265f9a5",
+      "name": "Konfiguracja",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select kr_mark_past() as past_marked;\ninsert into runs (trigger, dry_run) values ('cron', {{ $json.DRY_RUN }}) returning id as run_id, started_at;",
+        "options": {}
+      },
+      "id": "9341b2e4-8a51-5c0a-ba25-4905a3949da7",
+      "name": "Start przebiegu + oznacz przeszłe",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        400
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "SUPABASE_POSTGRES_CREDENTIAL_ID",
+          "name": "Supabase Postgres (UZUPEŁNIJ)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select id, name, url, rss_url, fetch_method, is_official, content_hash, etag, last_modified\nfrom sources where active and fetch_method <> 'grok_search' and consecutive_failures < 5\norder by priority, last_fetched_at nulls first;",
+        "options": {}
+      },
+      "id": "205c284b-5776-5111-9c0c-baddd9bed025",
+      "name": "Pobierz aktywne źródła",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        400
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "SUPABASE_POSTGRES_CREDENTIAL_ID",
+          "name": "Supabase Postgres (UZUPEŁNIJ)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batchSize": 5,
+        "options": {}
+      },
+      "id": "f32495e8-098d-54fe-90c7-88cc76b310bf",
+      "name": "Pętla po źródłach (po 5)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        880,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.rss_url || $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text",
+              "neverError": true
+            }
+          },
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 5
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "KaszubskiRadarBot/0.1 (+kontakt: UZUPEŁNIJ e-mail)"
+            },
+            {
+              "name": "If-None-Match",
+              "value": "={{ $json.etag || '' }}"
+            }
+          ]
+        }
+      },
+      "id": "042eeb77-16ca-5454-8364-8d3fbcd9811c",
+      "name": "Pobierz stronę / RSS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst out = [];\nfor (const [i, item] of $input.all().entries()) {\n  const src = $('Pętla po źródłach (po 5)').all()[i]?.json || {};\n  const r = item.json; const status = r.statusCode || 0;\n  if (status === 304) { out.push({ json: { ...src, skip: true, reason: 'bez zmian (304)', status } }); continue; }\n  if (status < 200 || status >= 400 || !r.body) { out.push({ json: { ...src, skip: true, error: true, reason: 'HTTP ' + status, status } }); continue; }\n  let t = String(r.body).replace(/<script[\\s\\S]*?<\\/script>|<style[\\s\\S]*?<\\/style>|<nav[\\s\\S]*?<\\/nav>|<footer[\\s\\S]*?<\\/footer>/gi, ' ')\n    .replace(/<br\\s*\\/?>|<\\/p>|<\\/li>|<\\/h\\d>|<\\/item>/gi, '\\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \\t]+/g, ' ').replace(/\\n\\s*\\n+/g, '\\n').trim();\n  t = t.slice(0, 30000);\n  const hash = require('crypto').createHash('sha256').update(t).digest('hex');\n  out.push({ json: { ...src, status, text: t, new_hash: hash, etag_new: r.headers?.etag || null, skip: hash === src.content_hash, reason: hash === src.content_hash ? 'treść bez zmian' : 'zmiana' } });\n}\nreturn out;\n"
+      },
+      "id": "884982bf-921b-5b43-bcd8-39175753794f",
+      "name": "Tekst + hash (pomiń niezmienione)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.skip }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "da850a10-1094-5c47-a900-319a8eea7cd6",
+      "name": "Czy treść się zmieniła?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.x.ai/v1/responses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('Konfiguracja').first().json.XAI_MODEL, store: false, temperature: 0, input: [ { role: 'system', content: \"Jesteś ekstraktorem danych o wydarzeniach dla serwisu „Kaszubski Radar” (województwo pomorskie).\\nZ podanego tekstu strony wyciągnij WYŁĄCZNIE wydarzenia, które mają konkretną datę w przyszłości (po {{TODAY}}).\\nZasady bezwzględne:\\n- Nie wymyślaj niczego. Jeśli pola nie ma w tekście – zwróć null.\\n- Godzina tylko, jeśli jest w tekście. Cena tylko, jeśli jest w tekście.\\n- Dla daty, godziny i ceny podaj w \\\"evidence\\\" DOSŁOWNY cytat z tekstu (2–80 znaków).\\n- category: jedna z [muzyka, literatura, sztuka, warsztaty, nauka, festyny, sport, rodzina, kaszuby, kulinaria, inne].\\n  Wydarzenia o kulturze/języku/tradycji kaszubskiej → \\\"kaszuby\\\"; KGW i kulinaria → \\\"kulinaria\\\".\\n- event_status_src: \\\"cancelled\\\" jeśli tekst mówi o odwołaniu/przełożeniu, inaczej \\\"scheduled\\\".\\n- voivodeship: województwo, jeśli da się je jednoznacznie ustalić z tekstu lub nazwy miejscowości, inaczej null.\\nZwróć JSON zgodny ze schematem.\\n\".replace('{{TODAY}}', $now.setZone('Europe/Warsaw').toISODate()) }, { role: 'user', content: 'Źródło: ' + $json.name + ' (' + $json.url + ')\\nDzisiaj: ' + $now.setZone('Europe/Warsaw').toISODate() + '\\n---\\n' + $json.text } ], text: { format: { type: 'json_schema', name: 'events', strict: true, schema: {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"events\"], \"properties\": {\"events\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"title\", \"event_type\", \"category\", \"start_date\", \"start_time\", \"end_date\", \"town\", \"venue\", \"organizer\", \"tickets_info\", \"price_text\", \"official_url\", \"event_status_src\", \"voivodeship\", \"powiat\", \"evidence\"], \"properties\": {\"title\": {\"type\": \"string\"}, \"event_type\": {\"type\": [\"string\", \"null\"]}, \"category\": {\"type\": \"string\", \"enum\": [\"muzyka\", \"literatura\", \"sztuka\", \"warsztaty\", \"nauka\", \"festyny\", \"sport\", \"rodzina\", \"kaszuby\", \"kulinaria\", \"inne\"]}, \"start_date\": {\"type\": \"string\"}, \"start_time\": {\"type\": [\"string\", \"null\"]}, \"end_date\": {\"type\": [\"string\", \"null\"]}, \"town\": {\"type\": [\"string\", \"null\"]}, \"venue\": {\"type\": [\"string\", \"null\"]}, \"organizer\": {\"type\": [\"string\", \"null\"]}, \"tickets_info\": {\"type\": [\"string\", \"null\"]}, \"price_text\": {\"type\": [\"string\", \"null\"]}, \"official_url\": {\"type\": [\"string\", \"null\"]}, \"event_status_src\": {\"type\": \"string\", \"enum\": [\"scheduled\", \"cancelled\"]}, \"voivodeship\": {\"type\": [\"string\", \"null\"]}, \"powiat\": {\"type\": [\"string\", \"null\"]}, \"evidence\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"date\", \"time\", \"price\"], \"properties\": {\"date\": {\"type\": [\"string\", \"null\"]}, \"time\": {\"type\": [\"string\", \"null\"]}, \"price\": {\"type\": [\"string\", \"null\"]}}}}}}}} } } }) }}",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 2,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "4f970f81-74d5-5dca-bd57-b24ee662c729",
+      "name": "Grok: ekstrakcja wydarzeń",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "XAI_HEADER_CREDENTIAL_ID",
+          "name": "xAI API – Authorization: Bearer (UZUPEŁNIJ)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst PL = { 'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z' };\n\nfunction plain(s) {\n  return String(s || '').toLowerCase()\n    .replace(/[ąćęłńóśźż]/g, c => PL[c])\n    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')   // pozostałe diakrytyki (ë, ò, ù w kaszubskim)\n    .replace(/[„”\"'’`«»]/g, ' ')\n    .replace(/[^a-z0-9 ]+/g, ' ')\n    .replace(/\\s+/g, ' ').trim();\n}\n\n// słowa, które nie odróżniają wydarzeń (szum w tytułach)\nconst TITLE_STOP = new Set(('zaproszenie zapraszamy zaprasza serdecznie na do w we i oraz z ze o od dla the a ' +\n  'koncert spektakl wystawa wydarzenie impreza edycja edycji jubileuszowa jubileuszowy ' +\n  'ogolnopolski ogolnopolska miedzynarodowy miedzynarodowa festiwal turniej bieg').split(' '));\nconst ROMAN = /^(?=[mdclxvi]+$)m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/;\n\nfunction titleKey(title) {\n  return plain(title).split(' ')\n    .filter(w => w && !TITLE_STOP.has(w) && !ROMAN.test(w) && !/^(19|20)\\d\\d$/.test(w) && !/^\\d{1,2}$/.test(w))\n    .join(' ');\n}\n\nconst VENUE_STOP = new Set('ul ulica al aleja pl plac sala scena duza mala im imienia budynek nr'.split(' '));\nfunction venueKey(venue) { return plain(venue).split(' ').filter(w => w && !VENUE_STOP.has(w)).slice(0, 4).join(' '); }\nfunction townKey(town) { return plain(town).replace(/^(gm|gmina|miasto|m)\\s+/, ''); }\n\n/** Odcisk wydarzenia: nazwa + data + miejscowość + miejsce (znormalizowane). */\nfunction fingerprint(e) {\n  const raw = [titleKey(e.title), e.start_date, townKey(e.town), venueKey(e.venue)].join('|');\n  return { key: raw, hash: crypto.createHash('sha256').update(raw).digest('hex') };\n}\n\n// --- podobieństwo tekstu ---\nfunction bigrams(s) { const t = ' ' + s + ' '; const out = new Map(); for (let i = 0; i < t.length - 1; i++) { const b = t.slice(i, i + 2); out.set(b, (out.get(b) || 0) + 1); } return out; }\nfunction dice(a, b) {\n  if (!a || !b) return 0; if (a === b) return 1;\n  const A = bigrams(a), B = bigrams(b); let inter = 0, na = 0, nb = 0;\n  for (const v of A.values()) na += v; for (const v of B.values()) nb += v;\n  for (const [k, v] of A) if (B.has(k)) inter += Math.min(v, B.get(k));\n  return (2 * inter) / (na + nb);\n}\nfunction jaccard(a, b) { const A = new Set(a.split(' ').filter(Boolean)), B = new Set(b.split(' ').filter(Boolean)); if (!A.size || !B.size) return 0; let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i); }\nfunction titleSimilarity(t1, t2) { const a = titleKey(t1), b = titleKey(t2); return Math.max(dice(a, b), jaccard(a, b)); }\n\n/**\n * Antyduplikacja. Wejście: nowe wydarzenie + lista istniejących (z bazy, okno ±1 dzień, ta sama/podobna miejscowość\n * – w produkcji pobierane funkcją SQL kr_find_similar lub zapytaniem po start_date).\n * Wynik: { action: 'new' | 'duplicate' | 'merge' | 'review', matchId, score, reason }\n */\n\nfunction daysBetween(a, b) { return Math.round(Math.abs(new Date(a + 'T12:00:00Z') - new Date(b + 'T12:00:00Z')) / 864e5); }\n\nfunction compare(e, x) {\n  const fp1 = fingerprint(e).hash, fp2 = x.fingerprint || fingerprint(x).hash;\n  if (fp1 === fp2) return { score: 1, reason: 'identyczny odcisk (nazwa+data+miejscowość+miejsce)' };\n  const sameTown = townKey(e.town) === townKey(x.town) || dice(townKey(e.town), townKey(x.town)) > 0.8;\n  const dd = daysBetween(e.start_date, x.start_date);\n  const ts = titleSimilarity(e.title, x.title);\n  const vs = e.venue && x.venue ? dice(venueKey(e.venue), venueKey(x.venue)) : 0.5;\n  if (!sameTown || dd > 1) return { score: 0, reason: 'inna miejscowość lub data' };\n  // ważony wynik: tytuł najważniejszy, data i miejsce pomocniczo\n  const score = 0.65 * ts + 0.2 * vs + 0.15 * (dd === 0 ? 1 : 0.3);\n  return { score: Number(score.toFixed(3)), reason: `tytuł ${ts.toFixed(2)}, miejsce ${vs.toFixed(2)}, różnica dni ${dd}` };\n}\n\nfunction findDuplicate(e, existing, opts = {}) {\n  const DUP = opts.dup ?? 0.78, REVIEW = opts.review ?? 0.6;\n  let best = null;\n  for (const x of existing) { const c = compare(e, x); if (!best || c.score > best.score) best = { ...c, matchId: x.id, match: x }; }\n  if (!best || best.score < REVIEW) return { action: 'new', score: best ? best.score : 0 };\n  if (best.score >= DUP) {\n    // to samo wydarzenie z innego źródła → dopisz źródło (event_sources), nie twórz nowego, nie publikuj ponownie\n    return { action: best.match.status === 'published' || best.match.status === 'reminded' ? 'duplicate' : 'merge', matchId: best.matchId, score: best.score, reason: best.reason };\n  }\n  return { action: 'review', matchId: best.matchId, score: best.score, reason: 'podobne, ale niepewne: ' + best.reason };\n}\n\n/**\n * Weryfikacja wydarzenia przed publikacją (zasady z sekcji 5 i 15 instrukcji).\n * Wejście: event (pola po ekstrakcji Groka), observations[] (to samo wydarzenie w różnych źródłach),\n *          sourceTexts{url: tekst strony} – do sprawdzenia, czy liczby/daty faktycznie występują w źródle.\n * Wynik: { status: 'verified'|'needs_review'|'rejected', reasons[], fields, confidence }\n */\n\nconst TICKETS_DEFAULT = 'Informacja o biletach u organizatora';\nconst CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie|cancelled|postponed/i;\nconst POMORSKIE_POWIATY = ['bytowski','chojnicki','człuchowski','gdański','kartuski','kościerski','kwidzyński','lęborski','malborski','nowodworski','pucki','słupski','starogardzki','sztumski','tczewski','wejherowski','gdańsk','gdynia','sopot','słupsk'];\n\nfunction todayWarsaw() { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date()); }\nconst isDate = s => /^\\d{4}-\\d{2}-\\d{2}$/.test(s || '');\nconst isTime = s => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(s || '');\n\n/** Czy wartość (np. \"19:00\", \"45 zł\", \"12 grudnia\") rzeczywiście występuje w tekście źródła? */\nfunction evidenceFound(snippet, text) {\n  if (!snippet) return false;\n  const a = plain(snippet), b = plain(text);\n  return a.length >= 2 && b.includes(a);\n}\n\nfunction verifyEvent(event, observations = [], sourceTexts = {}, opts = {}) {\n  const reasons = []; let status = 'verified';\n  const hold = r => { reasons.push('WSTRZYMANE: ' + r); if (status === 'verified') status = 'needs_review'; };\n  const reject = r => { reasons.push('ODRZUCONE: ' + r); status = 'rejected'; };\n  const today = opts.today || todayWarsaw();\n  const f = { ...event };\n\n  // 1. pola obowiązkowe\n  if (!f.title || f.title.trim().length < 4) reject('brak nazwy wydarzenia');\n  if (!isDate(f.start_date)) reject('brak lub niepoprawna data');\n  if (!f.town) hold('brak miejscowości');\n  if (!f.venue) hold('brak dokładnego miejsca');\n  if (!f.official_url && !(observations[0] && observations[0].source_url)) reject('brak adresu strony źródłowej');\n  if (!f.organizer) reasons.push('INFO: brak organizatora w źródle – pole puste (nie zgadujemy)');\n\n  // 2. data/czas – nie wymyślamy\n  if (isDate(f.start_date) && f.start_date < today) reject(`wydarzenie już się odbyło (${f.start_date})`);\n  if (f.start_time && !isTime(f.start_time)) { reasons.push('INFO: niepoprawny format godziny – usunięto'); f.start_time = null; }\n\n  // 3. status u organizatora\n  const allText = Object.values(sourceTexts).join('\\n');\n  if (f.event_status_src === 'cancelled' || (f.status_evidence && CANCEL_RE.test(f.status_evidence))) reject('wydarzenie odwołane / przełożone');\n\n  // 4. dowody w tekście źródła (anty-halucynacja): data, godzina, cena muszą mieć cytat obecny w źródle\n  const ev = f.evidence || {};\n  if (Object.keys(sourceTexts).length) {\n    if (!evidenceFound(ev.date, allText)) hold('data nie została potwierdzona cytatem ze źródła');\n    if (f.start_time && !evidenceFound(ev.time, allText)) { reasons.push('INFO: godzina bez dowodu w źródle – usunięta'); f.start_time = null; }\n    if (f.price_text && !evidenceFound(ev.price || f.price_text, allText)) { reasons.push('INFO: cena bez dowodu w źródle – usunięta'); f.price_text = null; }\n  }\n\n  // 5. bilety\n  if (!f.tickets_info || !String(f.tickets_info).trim()) f.tickets_info = TICKETS_DEFAULT;\n\n  // 6. obszar – województwo pomorskie\n  if (f.voivodeship && !/pomorsk/i.test(f.voivodeship) || /zachodniopomorsk|kujawsko/i.test(f.voivodeship || '')) reject('wydarzenie poza województwem pomorskim');\n  else if (!f.voivodeship && f.powiat && !POMORSKIE_POWIATY.some(p => plain(f.powiat).includes(plain(p)))) hold('nie potwierdzono, że miejscowość leży w woj. pomorskim');\n\n  // 7. zgodność źródeł\n  const obs = observations.filter(o => o && o.extracted);\n  const official = obs.filter(o => o.is_official);\n  for (const key of ['start_date', 'start_time', 'town']) {\n    const vals = [...new Set(obs.map(o => o.extracted[key]).filter(Boolean).map(v => key === 'town' ? plain(v) : v))];\n    if (vals.length > 1) hold(`sprzeczne źródła w polu ${key}: ${vals.join(' / ')}`);\n  }\n  if (!official.length && obs.length < 2) hold('brak źródła oficjalnego i brak drugiego, niezależnego potwierdzenia');\n\n  // 8. pewność\n  let confidence = 0.5 + (official.length ? 0.3 : 0) + Math.min(obs.length - 1, 2) * 0.05 + (f.start_time ? 0.05 : 0) + (f.venue ? 0.05 : 0);\n  if (status !== 'verified') confidence = Math.min(confidence, 0.5);\n  return { status, reasons, fields: f, confidence: Number(Math.min(confidence, 1).toFixed(2)) };\n}\n\n/** Logika przypomnień: dokładnie 2 dni przed wydarzeniem, tylko raz, tylko gdy nadal aktualne. */\nfunction reminderDecision(event, publications, opts = {}) {\n  const today = opts.today || todayWarsaw();\n  const due = new Date(event.start_date + 'T12:00:00Z'); due.setUTCDate(due.getUTCDate() - 2);\n  const dueStr = due.toISOString().slice(0, 10);\n  const main = publications.find(p => p.kind === 'main' && p.status === 'published');\n  const rem = publications.find(p => p.kind === 'reminder' && ['published', 'queued', 'publishing'].includes(p.status));\n  if (!main) return { remind: false, reason: 'brak opublikowanego posta głównego' };\n  if (rem) return { remind: false, reason: 'przypomnienie już wysłane' };\n  if (today !== dueStr) return { remind: false, reason: `termin przypomnienia: ${dueStr}` };\n  const daysSinceMain = (new Date(today) - new Date(String(main.published_at).slice(0, 10))) / 864e5;\n  if (daysSinceMain < 3) return { remind: false, reason: 'post główny zbyt świeży (< 3 dni) – pomijamy przypomnienie' };\n  if (event.event_status_src && event.event_status_src !== 'scheduled') return { remind: false, reason: 'status u organizatora: ' + event.event_status_src };\n  return { remind: true, reason: 'termin przypomnienia (2 dni przed); wymagana ponowna weryfikacja źródła przed publikacją' };\n}\n\n/** Dobór dzienny – różnorodność i brak zalewania strony. */\nfunction pickForToday(verified, opts = {}) {\n  const maxTotal = opts.maxTotal ?? 8, maxPerCategory = opts.maxPerCategory ?? 2, maxPerTown = opts.maxPerTown ?? 2;\n  const sorted = [...verified].sort((a, b) => (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));\n  const byCat = new Map(); for (const e of sorted) { if (!byCat.has(e.category)) byCat.set(e.category, []); byCat.get(e.category).push(e); }\n  const picked = [], catCount = {}, townCount = {};\n  // round-robin po kategoriach\n  let progress = true;\n  while (picked.length < maxTotal && progress) {\n    progress = false;\n    for (const [cat, list] of byCat) {\n      if (picked.length >= maxTotal) break;\n      while (list.length) {\n        const e = list.shift(); const t = plain(e.town);\n        if ((catCount[cat] || 0) >= maxPerCategory || (townCount[t] || 0) >= maxPerTown) continue;\n        picked.push(e); catCount[cat] = (catCount[cat] || 0) + 1; townCount[t] = (townCount[t] || 0) + 1; progress = true; break;\n      }\n    }\n  }\n  // rozłożenie publikacji w ciągu dnia: 08:00–20:00 co ~90 min (scheduled_publish_time w Graph API)\n  const slots = picked.map((e, i) => ({ ...e, publish_at_local: `${String(8 + Math.floor(i * 1.5)).padStart(2, '0')}:${i % 2 ? '30' : '00'}` }));\n  return { picked: slots, deferred: verified.length - picked.length };\n}\n\n/**\n * Składanie treści posta. Fakty (data, godzina, miejsce, bilety, link) wstawia KOD z bazy – nie model.\n * Grok pisze tylko tytuł i 1–3 zdania opisu własnymi słowami (prompt w docs/prompts.md), które są walidowane.\n */\n\nconst DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];\nconst MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];\nconst CAT_TAG = { muzyka: 'koncert', literatura: 'literatura', sztuka: 'kultura', warsztaty: 'warsztaty', nauka: 'wykład', festyny: 'festyn', sport: 'sport', rodzina: 'dladzieci', kaszuby: 'kaszuby', kulinaria: 'kgw', inne: 'pomorskie' };\n\nfunction datePl(iso) { const d = new Date(iso + 'T12:00:00Z'); return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }\nfunction tag(s) { return '#' + plain(s).replace(/\\s+/g, ''); }\n\nfunction hashtags(e) {\n  const t = ['#kaszubskiradar', '#' + CAT_TAG[e.category || 'inne']];\n  if (e.town) t.push(tag(e.town));\n  if (e.subregion && !/województwo/i.test(e.subregion)) t.push(tag(e.subregion.split('/')[0]));\n  t.push('#pomorskie');\n  return [...new Set(t)].slice(0, 6);\n}\n\n/** Walidacja tekstu od Groka: bez cyfr godzin/cen, bez clickbaitu, długość. */\nfunction validateCopy(copy, e) {\n  const problems = [];\n  if (!copy || !copy.title || !copy.description) problems.push('brak tytułu/opisu');\n  const txt = `${copy.title} ${copy.description}`;\n  if (/\\d{1,2}[:.]\\d{2}|\\bzł\\b|pln/i.test(txt)) problems.push('opis zawiera godzinę lub cenę – fakty wstawia kod');\n  if (/!!|szok|musisz|nie uwierzysz|ostatnia szansa|hit roku/i.test(txt)) problems.push('clickbait');\n  if ((copy.description || '').length > 420) problems.push('opis za długi');\n  if ((copy.title || '').length > 90) problems.push('tytuł za długi');\n  return problems;\n}\n\nfunction composePost(e, copy, kind = 'main') {\n  const problems = validateCopy(copy, e);\n  if (problems.length) { const err = new Error('COPY_INVALID: ' + problems.join('; ')); err.code = 'COPY_INVALID'; throw err; }\n  const lines = [];\n  lines.push((kind === 'reminder' ? '⏰ Przypomnienie: ' : '') + copy.title.trim());\n  lines.push('');\n  lines.push(copy.description.trim());\n  lines.push('');\n  lines.push(`📅 ${datePl(e.start_date)}${e.end_date && e.end_date !== e.start_date ? ' – ' + datePl(e.end_date) : ''}`);\n  if (e.start_time) lines.push(`🕒 godz. ${e.start_time}`);                         // brak godziny = brak linii (nie zgadujemy)\n  lines.push(`📍 ${[e.venue, e.town].filter(Boolean).join(', ')}`);\n  lines.push(`🎟️ ${e.price_text ? e.price_text + ' – ' : ''}${e.tickets_info || TICKETS_DEFAULT}`);\n  if (e.organizer) lines.push(`ℹ️ Organizator: ${e.organizer}`);\n  lines.push(`🔗 ${e.official_url}`);\n  lines.push('');\n  lines.push(hashtags(e).join(' '));\n  return lines.join('\\n');\n}\n\n\nconst cfg = $('Konfiguracja').first().json; const run = $('Start przebiegu + oznacz przeszłe').first().json;\nconst srcs = $('Czy treść się zmieniła?').all(); const out = [];\nfor (const [i, item] of $input.all().entries()) {\n  const src = srcs[i]?.json || {}; const r = item.json;\n  const u = r.usage || {}; const inTok = u.input_tokens || 0, cached = u.input_tokens_details?.cached_tokens || 0, outTok = u.output_tokens || 0;\n  const cost = ((inTok - cached) * cfg.PRICE_IN + cached * cfg.PRICE_CACHED + outTok * cfg.PRICE_OUT) / 1e6;\n  let events = [];\n  try { const txt = (r.output || []).flatMap(o => o.content || []).find(c => c.type === 'output_text')?.text || r.output_text; events = JSON.parse(txt).events || []; }\n  catch (e) { out.push({ json: { kind: 'error', stage: 'extract', source_id: src.id, message: 'Nie udało się sparsować odpowiedzi Groka: ' + (r.error?.message || e.message), run_id: run.run_id } }); continue; }\n  out.push({ json: { kind: 'usage', run_id: run.run_id, model: cfg.XAI_MODEL, purpose: 'extract', input_tokens: inTok, cached_tokens: cached, output_tokens: outTok, cost_usd: cost, source_id: src.id, new_hash: src.new_hash, etag_new: src.etag_new } });\n  for (const e of events) {\n    e.official_url = e.official_url || src.url;\n    const fp = fingerprint(e);\n    out.push({ json: { kind: 'event', run_id: run.run_id, source_id: src.id, source_url: e.official_url, is_official: !!src.is_official, fingerprint: fp.hash, event: e, page_text: src.text } });\n  }\n}\nreturn out;\n"
+      },
+      "id": "64de5b13-0f8c-517c-a9ad-73e105b77447",
+      "name": "Parsuj + odcisk + kategoria + koszt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into api_usage (run_id, provider, model, purpose, input_tokens, cached_tokens, output_tokens, cost_usd)\nselect '{{ $json.run_id }}', 'xai', '{{ $json.model }}', 'extract', {{ $json.input_tokens || 0 }}, {{ $json.cached_tokens || 0 }}, {{ $json.output_tokens || 0 }}, {{ $json.cost_usd || 0 }}\nwhere '{{ $json.kind }}' = 'usage';\nupdate sources set last_fetched_at = now(), last_status = 200, consecutive_failures = 0, content_hash = coalesce(nullif('{{ $json.new_hash }}',''), content_hash) where id = '{{ $json.source_id }}' and '{{ $json.kind }}' = 'usage';",
+        "options": {}
+      },
+      "id": "4528517b-3633-58f6-8d4b-cf7f58727740",
+      "name": "Zapisz zużycie API + stan źródła",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2200,
+        60
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "SUPABASE_POSTGRES_CREDENTIAL_ID",
+          "name": "Supabase Postgres (UZUPEŁNIJ)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.kind }}",
+              "rightValue": "event",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8f585f56-f159-563c-a252-cdaed737015b",
+      "name": "Tylko wydarzenia",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select coalesce(json_agg(t), '[]'::json) as similar from (\n  select e.id, e.title, e.start_date::text, e.town, e.venue, e.status, e.fingerprint from events e\n  where e.fingerprint = '{{ $json.fingerprint }}'\n     or (e.start_date between ('{{ $json.event.start_date }}'::date - 1) and ('{{ $json.event.start_date }}'::date + 1)\n         and extensions.similarity(e.town_norm, kr_normalize($${{ $json.event.town || '' }}$$)) > 0.6)\n  limit 30) t;",
+        "options": {}
+      },
+      "id": "5700d4a7-be88-5c40-8240-2d5a9d3d6dc6",
+      "name": "Podobne wydarzenia w bazie (±1 dzień)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2420,
+        220
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "SUPABASE_POSTGRES_CREDENTIAL_ID",
+          "name": "Supabase Postgres (UZUPEŁNIJ)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst PL = { 'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z' };\n\nfunction plain(s) {\n  return String(s || '').toLowerCase()\n    .replace(/[ąćęłńóśźż]/g, c => PL[c])\n    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')   // pozostałe diakrytyki (ë, ò, ù w kaszubskim)\n    .replace(/[„”\"'’`«»]/g, ' ')\n    .replace(/[^a-z0-9 ]+/g, ' ')\n    .replace(/\\s+/g, ' ').trim();\n}\n\n// słowa, które nie odróżniają wydarzeń (szum w tytułach)\nconst TITLE_STOP = new Set(('zaproszenie zapraszamy zaprasza serdecznie na do w we i oraz z ze o od dla the a ' +\n  'koncert spektakl wystawa wydarzenie impreza edycja edycji jubileuszowa jubileuszowy ' +\n  'ogolnopolski ogolnopolska miedzynarodowy miedzynarodowa festiwal turniej bieg').split(' '));\nconst ROMAN = /^(?=[mdclxvi]+$)m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/;\n\nfunction titleKey(title) {\n  return plain(title).split(' ')\n    .filter(w => w && !TITLE_STOP.has(w) && !ROMAN.test(w) && !/^(19|20)\\d\\d$/.test(w) && !/^\\d{1,2}$/.test(w))\n    .join(' ');\n}\n\nconst VENUE_STOP = new Set('ul ulica al aleja pl plac sala scena duza mala im imienia budynek nr'.split(' '));\nfunction venueKey(venue) { return plain(venue).split(' ').filter(w => w && !VENUE_STOP.has(w)).slice(0, 4).join(' '); }\nfunction townKey(town) { return plain(town).replace(/^(gm|gmina|miasto|m)\\s+/, ''); }\n\n/** Odcisk wydarzenia: nazwa + data + miejscowość + miejsce (znormalizowane). */\nfunction fingerprint(e) {\n  const raw = [titleKey(e.title), e.start_date, townKey(e.town), venueKey(e.venue)].join('|');\n  return { key: raw, hash: crypto.createHash('sha256').update(raw).digest('hex') };\n}\n\n// --- podobieństwo tekstu ---\nfunction bigrams(s) { const t = ' ' + s + ' '; const out = new Map(); for (let i = 0; i < t.length - 1; i++) { const b = t.slice(i, i + 2); out.set(b, (out.get(b) || 0) + 1); } return out; }\nfunction dice(a, b) {\n  if (!a || !b) return 0; if (a === b) return 1;\n  const A = bigrams(a), B = bigrams(b); let inter = 0, na = 0, nb = 0;\n  for (const v of A.values()) na += v; for (const v of B.values()) nb += v;\n  for (const [k, v] of A) if (B.has(k)) inter += Math.min(v, B.get(k));\n  return (2 * inter) / (na + nb);\n}\nfunction jaccard(a, b) { const A = new Set(a.split(' ').filter(Boolean)), B = new Set(b.split(' ').filter(Boolean)); if (!A.size || !B.size) return 0; let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i); }\nfunction titleSimilarity(t1, t2) { const a = titleKey(t1), b = titleKey(t2); return Math.max(dice(a, b), jaccard(a, b)); }\n\n/**\n * Antyduplikacja. Wejście: nowe wydarzenie + lista istniejących (z bazy, okno ±1 dzień, ta sama/podobna miejscowość\n * – w produkcji pobierane funkcją SQL kr_find_similar lub zapytaniem po start_date).\n * Wynik: { action: 'new' | 'duplicate' | 'merge' | 'review', matchId, score, reason }\n */\n\nfunction daysBetween(a, b) { return Math.round(Math.abs(new Date(a + 'T12:00:00Z') - new Date(b + 'T12:00:00Z')) / 864e5); }\n\nfunction compare(e, x) {\n  const fp1 = fingerprint(e).hash, fp2 = x.fingerprint || fingerprint(x).hash;\n  if (fp1 === fp2) return { score: 1, reason: 'identyczny odcisk (nazwa+data+miejscowość+miejsce)' };\n  const sameTown = townKey(e.town) === townKey(x.town) || dice(townKey(e.town), townKey(x.town)) > 0.8;\n  const dd = daysBetween(e.start_date, x.start_date);\n  const ts = titleSimilarity(e.title, x.title);\n  const vs = e.venue && x.venue ? dice(venueKey(e.venue), venueKey(x.venue)) : 0.5;\n  if (!sameTown || dd > 1) return { score: 0, reason: 'inna miejscowość lub data' };\n  // ważony wynik: tytuł najważniejszy, data i miejsce pomocniczo\n  const score = 0.65 * ts + 0.2 * vs + 0.15 * (dd === 0 ? 1 : 0.3);\n  return { score: Number(score.toFixed(3)), reason: `tytuł ${ts.toFixed(2)}, miejsce ${vs.toFixed(2)}, różnica dni ${dd}` };\n}\n\nfunction findDuplicate(e, existing, opts = {}) {\n  const DUP = opts.dup ?? 0.78, REVIEW = opts.review ?? 0.6;\n  let best = null;\n  for (const x of existing) { const c = compare(e, x); if (!best || c.score > best.score) best = { ...c, matchId: x.id, match: x }; }\n  if (!best || best.score < REVIEW) return { action: 'new', score: best ? best.score : 0 };\n  if (best.score >= DUP) {\n    // to samo wydarzenie z innego źródła → dopisz źródło (event_sources), nie twórz nowego, nie publikuj ponownie\n    return { action: best.match.status === 'published' || best.match.status === 'reminded' ? 'duplicate' : 'merge', matchId: best.matchId, score: best.score, reason: best.reason };\n  }\n  return { action: 'review', matchId: best.matchId, score: best.score, reason: 'podobne, ale niepewne: ' + best.reason };\n}\n\n/**\n * Weryfikacja wydarzenia przed publikacją (zasady z sekcji 5 i 15 instrukcji).\n * Wejście: event (pola po ekstrakcji Groka), observations[] (to samo wydarzenie w różnych źródłach),\n *          sourceTexts{url: tekst strony} – do sprawdzenia, czy liczby/daty faktycznie występują w źródle.\n * Wynik: { status: 'verified'|'needs_review'|'rejected', reasons[], fields, confidence }\n */\n\nconst TICKETS_DEFAULT = 'Informacja o biletach u organizatora';\nconst CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie|cancelled|postponed/i;\nconst POMORSKIE_POWIATY = ['bytowski','chojnicki','człuchowski','gdański','kartuski','kościerski','kwidzyński','lęborski','malborski','nowodworski','pucki','słupski','starogardzki','sztumski','tczewski','wejherowski','gdańsk','gdynia','sopot','słupsk'];\n\nfunction todayWarsaw() { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date()); }\nconst isDate = s => /^\\d{4}-\\d{2}-\\d{2}$/.test(s || '');\nconst isTime = s => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(s || '');\n\n/** Czy wartość (np. \"19:00\", \"45 zł\", \"12 grudnia\") rzeczywiście występuje w tekście źródła? */\nfunction evidenceFound(snippet, text) {\n  if (!snippet) return false;\n  const a = plain(snippet), b = plain(text);\n  return a.length >= 2 && b.includes(a);\n}\n\nfunction verifyEvent(event, observations = [], sourceTexts = {}, opts = {}) {\n  const reasons = []; let status = 'verified';\n  const hold = r => { reasons.push('WSTRZYMANE: ' + r); if (status === 'verified') status = 'needs_review'; };\n  const reject = r => { reasons.push('ODRZUCONE: ' + r); status = 'rejected'; };\n  const today = opts.today || todayWarsaw();\n  const f = { ...event };\n\n  // 1. pola obowiązkowe\n  if (!f.title || f.title.trim().length < 4) reject('brak nazwy wydarzenia');\n  if (!isDate(f.start_date)) reject('brak lub niepoprawna data');\n  if (!f.town) hold('brak miejscowości');\n  if (!f.venue) hold('brak dokładnego miejsca');\n  if (!f.official_url && !(observations[0] && observations[0].source_url)) reject('brak adresu strony źródłowej');\n  if (!f.organizer) reasons.push('INFO: brak organizatora w źródle – pole puste (nie zgadujemy)');\n\n  // 2. data/czas – nie wymyślamy\n  if (isDate(f.start_date) && f.start_date < today) reject(`wydarzenie już się odbyło (${f.start_date})`);\n  if (f.start_time && !isTime(f.start_time)) { reasons.push('INFO: niepoprawny format godziny – usunięto'); f.start_time = null; }\n\n  // 3. status u organizatora\n  const allText = Object.values(sourceTexts).join('\\n');\n  if (f.event_status_src === 'cancelled' || (f.status_evidence && CANCEL_RE.test(f.status_evidence))) reject('wydarzenie odwołane / przełożone');\n\n  // 4. dowody w tekście źródła (anty-halucynacja): data, godzina, cena muszą mieć cytat obecny w źródle\n  const ev = f.evidence || {};\n  if (Object.keys(sourceTexts).length) {\n    if (!evidenceFound(ev.date, allText)) hold('data nie została potwierdzona cytatem ze źródła');\n    if (f.start_time && !evidenceFound(ev.time, allText)) { reasons.push('INFO: godzina bez dowodu w źródle – usunięta'); f.start_time = null; }\n    if (f.price_text && !evidenceFound(ev.price || f.price_text, allText)) { reasons.push('INFO: cena bez dowodu w źródle – usunięta'); f.price_text = null; }\n  }\n\n  // 5. bilety\n  if (!f.tickets_info || !String(f.tickets_info).trim()) f.tickets_info = TICKETS_DEFAULT;\n\n  // 6. obszar – województwo pomorskie\n  if (f.voivodeship && !/pomorsk/i.test(f.voivodeship) || /zachodniopomorsk|kujawsko/i.test(f.voivodeship || '')) reject('wydarzenie poza województwem pomorskim');\n  else if (!f.voivodeship && f.powiat && !POMORSKIE_POWIATY.some(p => plain(f.powiat).includes(plain(p)))) hold('nie potwierdzono, że miejscowość leży w woj. pomorskim');\n\n  // 7. zgodność źródeł\n  const obs = observations.filter(o => o && o.extracted);\n  const official = obs.filter(o => o.is_official);\n  for (const key of ['start_date', 'start_time', 'town']) {\n    const vals = [...new Set(obs.map(o => o.extracted[key]).filter(Boolean).map(v => key === 'town' ? plain(v) : v))];\n    if (vals.length > 1) hold(`sprzeczne źródła w polu ${key}: ${vals.join(' / ')}`);\n  }\n  if (!official.length && obs.length < 2) hold('brak źródła oficjalnego i brak drugiego, niezależnego potwierdzenia');\n\n  // 8. pewność\n  let confidence = 0.5 + (official.length ? 0.3 : 0) + Math.min(obs.length - 1, 2) * 0.05 + (f.start_time ? 0.05 : 0) + (f.venue ? 0.05 : 0);\n  if (status !== 'verified') confidence = Math.min(confidence, 0.5);\n  return { status, reasons, fields: f, confidence: Number(Math.min(confidence, 1).toFixed(2)) };\n}\n\n/** Logika przypomnień: dokładnie 2 dni przed wydarzeniem, tylko raz, tylko gdy nadal aktualne. */\nfunction reminderDecision(event, publications, opts = {}) {\n  const today = opts.today || todayWarsaw();\n  const due = new Date(event.start_date + 'T12:00:00Z'); due.setUTCDate(due.getUTCDate() - 2);\n  const dueStr = due.toISOString().slice(0, 10);\n  const main = publications.find(p => p.kind === 'main' && p.status === 'published');\n  const rem = publications.find(p => p.kind === 'reminder' && ['published', 'queued', 'publishing'].includes(p.status));\n  if (!main) return { remind: false, reason: 'brak opublikowanego posta głównego' };\n  if (rem) return { remind: false, reason: 'przypomnienie już wysłane' };\n  if (today !== dueStr) return { remind: false, reason: `termin przypomnienia: ${dueStr}` };\n  const daysSinceMain = (new Date(today) - new Date(String(main.published_at).slice(0, 10))) / 864e5;\n  if (daysSinceMain < 3) return { remind: false, reason: 'post główny zbyt świeży (< 3 dni) – pomijamy przypomnienie' };\n  if (event.event_status_src && event.event_status_src !== 'scheduled') return { remind: false, reason: 'status u organizatora: ' + event.event_status_src };\n  return { remind: true, reason: 'termin przypomnienia (2 dni przed); wymagana ponowna weryfikacja źródła przed publikacją' };\n}\n\n/** Dobór dzienny – różnorodność i brak zalewania strony. */\nfunction pickForToday(verified, opts = {}) {\n  const maxTotal = opts.maxTotal ?? 8, maxPerCategory = opts.maxPerCategory ?? 2, maxPerTown = opts.maxPerTown ?? 2;\n  const sorted = [...verified].sort((a, b) => (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));\n  const byCat = new Map(); for (const e of sorted) { if (!byCat.has(e.category)) byCat.set(e.category, []); byCat.get(e.category).push(e); }\n  const picked = [], catCount = {}, townCount = {};\n  // round-robin po kategoriach\n  let progress = true;\n  while (picked.length < maxTotal && progress) {\n    progress = false;\n    for (const [cat, list] of byCat) {\n      if (picked.length >= maxTotal) break;\n      while (list.length) {\n        const e = list.shift(); const t = plain(e.town);\n        if ((catCount[cat] || 0) >= maxPerCategory || (townCount[t] || 0) >= maxPerTown) continue;\n        picked.push(e); catCount[cat] = (catCount[cat] || 0) + 1; townCount[t] = (townCount[t] || 0) + 1; progress = true; break;\n      }\n    }\n  }\n  // rozłożenie publikacji w ciągu dnia: 08:00–20:00 co ~90 min (scheduled_publish_time w Graph API)\n  const slots = picked.map((e, i) => ({ ...e, publish_at_local: `${String(8 + Math.floor(i * 1.5)).padStart(2, '0')}:${i % 2 ? '30' : '00'}` }));\n  return { picked: slots, deferred: verified.length - picked.length };\n}\n\n/**\n * Składanie treści posta. Fakty (data, godzina, miejsce, bilety, link) wstawia KOD z bazy – nie model.\n * Grok pisze tylko tytuł i 1–3 zdania opisu własnymi słowami (prompt w docs/prompts.md), które są walidowane.\n */\n\nconst DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];\nconst MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];\nconst CAT_TAG = { muzyka: 'koncert', literatura: 'literatura', sztuka: 'kultura', warsztaty: 'warsztaty', nauka: 'wykład', festyny: 'festyn', sport: 'sport', rodzina: 'dladzieci', kaszuby: 'kaszuby', kulinaria: 'kgw', inne: 'pomorskie' };\n\nfunction datePl(iso) { const d = new Date(iso + 'T12:00:00Z'); return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }\nfunction tag(s) { return '#' + plain(s).replace(/\\s+/g, ''); }\n\nfunction hashtags(e) {\n  const t = ['#kaszubskiradar', '#' + CAT_TAG[e.category || 'inne']];\n  if (e.town) t.push(tag(e.town));\n  if (e.subregion && !/województwo/i.test(e.subregion)) t.push(tag(e.subregion.split('/')[0]));\n  t.push('#pomorskie');\n  return [...new Set(t)].slice(0, 6);\n}\n\n/** Walidacja tekstu od Groka: bez cyfr godzin/cen, bez clickbaitu, długość. */\nfunction validateCopy(copy, e) {\n  const problems = [];\n  if (!copy || !copy.title || !copy.description) problems.push('brak tytułu/opisu');\n  const txt = `${copy.title} ${copy.description}`;\n  if (/\\d{1,2}[:.]\\d{2}|\\bzł\\b|pln/i.test(txt)) problems.push('opis zawiera godzinę lub cenę – fakty wstawia kod');\n  if (/!!|szok|musisz|nie uwierzysz|ostatnia szansa|hit roku/i.test(txt)) problems.push('clickbait');\n  if ((copy.description || '').length > 420) problems.push('opis za długi');\n  if ((copy.title || '').length > 90) problems.push('tytuł za długi');\n  return problems;\n}\n\nfunction composePost(e, copy, kind = 'main') {\n  const problems = validateCopy(copy, e);\n  if (problems.length) { const err = new Error('COPY_INVALID: ' + problems.join('; ')); err.code = 'COPY_INVALID'; throw err; }\n  const lines = [];\n  lines.push((kind === 'reminder' ? '⏰ Przypomnienie: ' : '') + copy.title.trim());\n  lines.push('');\n  lines.push(copy.description.trim());\n  lines.push('');\n  lines.push(`📅 ${datePl(e.start_date)}${e.end_date && e.end_date !== e.start_date ? ' – ' + datePl(e.end_date) : ''}`);\n  if (e.start_time) lines.push(`🕒 godz. ${e.start_time}`);                         // brak godziny = brak linii (nie zgadujemy)\n  lines.push(`📍 ${[e.venue, e.town].filter(Boolean).join(', ')}`);\n  lines.push(`🎟️ ${e.price_text ? e.price_text + ' – ' : ''}${e.tickets_info || TICKETS_DEFAULT}`);\n  if (e.organizer) lines.push(`ℹ️ Organizator: ${e.organizer}`);\n  lines.push(`🔗 ${e.official_url}`);\n  lines.push('');\n  lines.push(hashtags(e).join(' '));\n  return lines.join('\\n');\n}\n\n\nconst evs = $('Tylko wydarzenia').all(); const out = [];\nfor (const [i, item] of $input.all().entries()) {\n  const ev = evs[i].json; const e = ev.event; const similar = item.json.similar || [];\n  const dup = findDuplicate(e, similar);\n  const obs = [{ is_official: ev.is_official, source_url: ev.source_url, extracted: { start_date: e.start_date, start_time: e.start_time, town: e.town } }];\n  const v = verifyEvent(e, obs, { [ev.source_url]: ev.page_text || '' });\n  out.push({ json: { ...ev, page_text: undefined, dedupe: dup, verification: v, final: v.fields } });\n}\nreturn out;\n"
+      },
+      "id": "6ac83cf0-52a4-56de-9f4d-b160c8a48a79",
+      "name": "Antyduplikacja + weryfikacja",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "with ev as (\n  insert into events (fingerprint, title, event_type, category, start_date, start_time, end_date, town, venue, tickets_info, price_text, organizer, official_url, event_status_src, status, verification, confidence, reject_reason)\n  values ('{{ $json.fingerprint }}', $${{ $json.final.title }}$$, $${{ $json.final.event_type || '' }}$$, '{{ $json.final.category || 'inne' }}', '{{ $json.final.start_date }}',\n          nullif('{{ $json.final.start_time || '' }}','')::time, nullif('{{ $json.final.end_date || '' }}','')::date, $${{ $json.final.town || '?' }}$$, $${{ $json.final.venue || '' }}$$,\n          $${{ $json.final.tickets_info }}$$, nullif($${{ $json.final.price_text || '' }}$$,''), nullif($${{ $json.final.organizer || '' }}$$,''), '{{ $json.final.official_url }}', '{{ $json.final.event_status_src || 'scheduled' }}',\n          (case when '{{ $json.dedupe.action }}' in ('duplicate','merge') then 'candidate' when '{{ $json.dedupe.action }}' = 'review' then 'needs_review' else '{{ $json.verification.status }}' end)::event_status,\n          $${{ JSON.stringify($json.verification) }}$$::jsonb, {{ $json.verification.confidence }}, nullif($${{ $json.verification.reasons.filter(r => r.startsWith('ODRZUCONE')).join('; ') }}$$,''))\n  on conflict (fingerprint) do update set last_seen_at = now()\n  returning id)\ninsert into event_sources (event_id, source_id, source_url, extracted, is_official)\nselect coalesce(nullif('{{ $json.dedupe.matchId || '' }}','')::uuid, (select id from ev)), '{{ $json.source_id }}', '{{ $json.source_url }}', $${{ JSON.stringify($json.event) }}$$::jsonb, {{ $json.is_official }}\non conflict (event_id, source_url) do update set seen_at = now()\nreturning event_id;",
+        "options": {}
+      },
+      "id": "e9d9ce1e-c9c3-5b1b-b828-4538f5182953",
+      "name": "Zapisz wydarzenie (upsert) + źródło",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2860,
+        220
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "SUPABASE_POSTGRES_CREDENTIAL_ID",
+          "name": "Supabase Postgres (UZUPEŁNIJ)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select q.*, 'main' as kind from v_publish_queue q\nunion all\nselect r.*, 'reminder' as kind from v_reminders_due r;",
+        "options": {}
+      },
+      "id": "584bd78b-e158-5708-84c7-0b69650dd783",
+      "name": "Kolejka: nowe zweryfikowane + przypomnienia na dziś",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1100,
+        640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "SUPABASE_POSTGRES_CREDENTIAL_ID",
+          "name": "Supabase Postgres (UZUPEŁNIJ)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst PL = { 'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z' };\n\nfunction plain(s) {\n  return String(s || '').toLowerCase()\n    .replace(/[ąćęłńóśźż]/g, c => PL[c])\n    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')   // pozostałe diakrytyki (ë, ò, ù w kaszubskim)\n    .replace(/[„”\"'’`«»]/g, ' ')\n    .replace(/[^a-z0-9 ]+/g, ' ')\n    .replace(/\\s+/g, ' ').trim();\n}\n\n// słowa, które nie odróżniają wydarzeń (szum w tytułach)\nconst TITLE_STOP = new Set(('zaproszenie zapraszamy zaprasza serdecznie na do w we i oraz z ze o od dla the a ' +\n  'koncert spektakl wystawa wydarzenie impreza edycja edycji jubileuszowa jubileuszowy ' +\n  'ogolnopolski ogolnopolska miedzynarodowy miedzynarodowa festiwal turniej bieg').split(' '));\nconst ROMAN = /^(?=[mdclxvi]+$)m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/;\n\nfunction titleKey(title) {\n  return plain(title).split(' ')\n    .filter(w => w && !TITLE_STOP.has(w) && !ROMAN.test(w) && !/^(19|20)\\d\\d$/.test(w) && !/^\\d{1,2}$/.test(w))\n    .join(' ');\n}\n\nconst VENUE_STOP = new Set('ul ulica al aleja pl plac sala scena duza mala im imienia budynek nr'.split(' '));\nfunction venueKey(venue) { return plain(venue).split(' ').filter(w => w && !VENUE_STOP.has(w)).slice(0, 4).join(' '); }\nfunction townKey(town) { return plain(town).replace(/^(gm|gmina|miasto|m)\\s+/, ''); }\n\n/** Odcisk wydarzenia: nazwa + data + miejscowość + miejsce (znormalizowane). */\nfunction fingerprint(e) {\n  const raw = [titleKey(e.title), e.start_date, townKey(e.town), venueKey(e.venue)].join('|');\n  return { key: raw, hash: crypto.createHash('sha256').update(raw).digest('hex') };\n}\n\n// --- podobieństwo tekstu ---\nfunction bigrams(s) { const t = ' ' + s + ' '; const out = new Map(); for (let i = 0; i < t.length - 1; i++) { const b = t.slice(i, i + 2); out.set(b, (out.get(b) || 0) + 1); } return out; }\nfunction dice(a, b) {\n  if (!a || !b) return 0; if (a === b) return 1;\n  const A = bigrams(a), B = bigrams(b); let inter = 0, na = 0, nb = 0;\n  for (const v of A.values()) na += v; for (const v of B.values()) nb += v;\n  for (const [k, v] of A) if (B.has(k)) inter += Math.min(v, B.get(k));\n  return (2 * inter) / (na + nb);\n}\nfunction jaccard(a, b) { const A = new Set(a.split(' ').filter(Boolean)), B = new Set(b.split(' ').filter(Boolean)); if (!A.size || !B.size) return 0; let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i); }\nfunction titleSimilarity(t1, t2) { const a = titleKey(t1), b = titleKey(t2); return Math.max(dice(a, b), jaccard(a, b)); }\n\n/**\n * Antyduplikacja. Wejście: nowe wydarzenie + lista istniejących (z bazy, okno ±1 dzień, ta sama/podobna miejscowość\n * – w produkcji pobierane funkcją SQL kr_find_similar lub zapytaniem po start_date).\n * Wynik: { action: 'new' | 'duplicate' | 'merge' | 'review', matchId, score, reason }\n */\n\nfunction daysBetween(a, b) { return Math.round(Math.abs(new Date(a + 'T12:00:00Z') - new Date(b + 'T12:00:00Z')) / 864e5); }\n\nfunction compare(e, x) {\n  const fp1 = fingerprint(e).hash, fp2 = x.fingerprint || fingerprint(x).hash;\n  if (fp1 === fp2) return { score: 1, reason: 'identyczny odcisk (nazwa+data+miejscowość+miejsce)' };\n  const sameTown = townKey(e.town) === townKey(x.town) || dice(townKey(e.town), townKey(x.town)) > 0.8;\n  const dd = daysBetween(e.start_date, x.start_date);\n  const ts = titleSimilarity(e.title, x.title);\n  const vs = e.venue && x.venue ? dice(venueKey(e.venue), venueKey(x.venue)) : 0.5;\n  if (!sameTown || dd > 1) return { score: 0, reason: 'inna miejscowość lub data' };\n  // ważony wynik: tytuł najważniejszy, data i miejsce pomocniczo\n  const score = 0.65 * ts + 0.2 * vs + 0.15 * (dd === 0 ? 1 : 0.3);\n  return { score: Number(score.toFixed(3)), reason: `tytuł ${ts.toFixed(2)}, miejsce ${vs.toFixed(2)}, różnica dni ${dd}` };\n}\n\nfunction findDuplicate(e, existing, opts = {}) {\n  const DUP = opts.dup ?? 0.78, REVIEW = opts.review ?? 0.6;\n  let best = null;\n  for (const x of existing) { const c = compare(e, x); if (!best || c.score > best.score) best = { ...c, matchId: x.id, match: x }; }\n  if (!best || best.score < REVIEW) return { action: 'new', score: best ? best.score : 0 };\n  if (best.score >= DUP) {\n    // to samo wydarzenie z innego źródła → dopisz źródło (event_sources), nie twórz nowego, nie publikuj ponownie\n    return { action: best.match.status === 'published' || best.match.status === 'reminded' ? 'duplicate' : 'merge', matchId: best.matchId, score: best.score, reason: best.reason };\n  }\n  return { action: 'review', matchId: best.matchId, score: best.score, reason: 'podobne, ale niepewne: ' + best.reason };\n}\n\n/**\n * Weryfikacja wydarzenia przed publikacją (zasady z sekcji 5 i 15 instrukcji).\n * Wejście: event (pola po ekstrakcji Groka), observations[] (to samo wydarzenie w różnych źródłach),\n *          sourceTexts{url: tekst strony} – do sprawdzenia, czy liczby/daty faktycznie występują w źródle.\n * Wynik: { status: 'verified'|'needs_review'|'rejected', reasons[], fields, confidence }\n */\n\nconst TICKETS_DEFAULT = 'Informacja o biletach u organizatora';\nconst CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie|cancelled|postponed/i;\nconst POMORSKIE_POWIATY = ['bytowski','chojnicki','człuchowski','gdański','kartuski','kościerski','kwidzyński','lęborski','malborski','nowodworski','pucki','słupski','starogardzki','sztumski','tczewski','wejherowski','gdańsk','gdynia','sopot','słupsk'];\n\nfunction todayWarsaw() { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date()); }\nconst isDate = s => /^\\d{4}-\\d{2}-\\d{2}$/.test(s || '');\nconst isTime = s => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(s || '');\n\n/** Czy wartość (np. \"19:00\", \"45 zł\", \"12 grudnia\") rzeczywiście występuje w tekście źródła? */\nfunction evidenceFound(snippet, text) {\n  if (!snippet) return false;\n  const a = plain(snippet), b = plain(text);\n  return a.length >= 2 && b.includes(a);\n}\n\nfunction verifyEvent(event, observations = [], sourceTexts = {}, opts = {}) {\n  const reasons = []; let status = 'verified';\n  const hold = r => { reasons.push('WSTRZYMANE: ' + r); if (status === 'verified') status = 'needs_review'; };\n  const reject = r => { reasons.push('ODRZUCONE: ' + r); status = 'rejected'; };\n  const today = opts.today || todayWarsaw();\n  const f = { ...event };\n\n  // 1. pola obowiązkowe\n  if (!f.title || f.title.trim().length < 4) reject('brak nazwy wydarzenia');\n  if (!isDate(f.start_date)) reject('brak lub niepoprawna data');\n  if (!f.town) hold('brak miejscowości');\n  if (!f.venue) hold('brak dokładnego miejsca');\n  if (!f.official_url && !(observations[0] && observations[0].source_url)) reject('brak adresu strony źródłowej');\n  if (!f.organizer) reasons.push('INFO: brak organizatora w źródle – pole puste (nie zgadujemy)');\n\n  // 2. data/czas – nie wymyślamy\n  if (isDate(f.start_date) && f.start_date < today) reject(`wydarzenie już się odbyło (${f.start_date})`);\n  if (f.start_time && !isTime(f.start_time)) { reasons.push('INFO: niepoprawny format godziny – usunięto'); f.start_time = null; }\n\n  // 3. status u organizatora\n  const allText = Object.values(sourceTexts).join('\\n');\n  if (f.event_status_src === 'cancelled' || (f.status_evidence && CANCEL_RE.test(f.status_evidence))) reject('wydarzenie odwołane / przełożone');\n\n  // 4. dowody w tekście źródła (anty-halucynacja): data, godzina, cena muszą mieć cytat obecny w źródle\n  const ev = f.evidence || {};\n  if (Object.keys(sourceTexts).length) {\n    if (!evidenceFound(ev.date, allText)) hold('data nie została potwierdzona cytatem ze źródła');\n    if (f.start_time && !evidenceFound(ev.time, allText)) { reasons.push('INFO: godzina bez dowodu w źródle – usunięta'); f.start_time = null; }\n    if (f.price_text && !evidenceFound(ev.price || f.price_text, allText)) { reasons.push('INFO: cena bez dowodu w źródle – usunięta'); f.price_text = null; }\n  }\n\n  // 5. bilety\n  if (!f.tickets_info || !String(f.tickets_info).trim()) f.tickets_info = TICKETS_DEFAULT;\n\n  // 6. obszar – województwo pomorskie\n  if (f.voivodeship && !/pomorsk/i.test(f.voivodeship) || /zachodniopomorsk|kujawsko/i.test(f.voivodeship || '')) reject('wydarzenie poza województwem pomorskim');\n  else if (!f.voivodeship && f.powiat && !POMORSKIE_POWIATY.some(p => plain(f.powiat).includes(plain(p)))) hold('nie potwierdzono, że miejscowość leży w woj. pomorskim');\n\n  // 7. zgodność źródeł\n  const obs = observations.filter(o => o && o.extracted);\n  const official = obs.filter(o => o.is_official);\n  for (const key of ['start_date', 'start_time', 'town']) {\n    const vals = [...new Set(obs.map(o => o.extracted[key]).filter(Boolean).map(v => key === 'town' ? plain(v) : v))];\n    if (vals.length > 1) hold(`sprzeczne źródła w polu ${key}: ${vals.join(' / ')}`);\n  }\n  if (!official.length && obs.length < 2) hold('brak źródła oficjalnego i brak drugiego, niezależnego potwierdzenia');\n\n  // 8. pewność\n  let confidence = 0.5 + (official.length ? 0.3 : 0) + Math.min(obs.length - 1, 2) * 0.05 + (f.start_time ? 0.05 : 0) + (f.venue ? 0.05 : 0);\n  if (status !== 'verified') confidence = Math.min(confidence, 0.5);\n  return { status, reasons, fields: f, confidence: Number(Math.min(confidence, 1).toFixed(2)) };\n}\n\n/** Logika przypomnień: dokładnie 2 dni przed wydarzeniem, tylko raz, tylko gdy nadal aktualne. */\nfunction reminderDecision(event, publications, opts = {}) {\n  const today = opts.today || todayWarsaw();\n  const due = new Date(event.start_date + 'T12:00:00Z'); due.setUTCDate(due.getUTCDate() - 2);\n  const dueStr = due.toISOString().slice(0, 10);\n  const main = publications.find(p => p.kind === 'main' && p.status === 'published');\n  const rem = publications.find(p => p.kind === 'reminder' && ['published', 'queued', 'publishing'].includes(p.status));\n  if (!main) return { remind: false, reason: 'brak opublikowanego posta głównego' };\n  if (rem) return { remind: false, reason: 'przypomnienie już wysłane' };\n  if (today !== dueStr) return { remind: false, reason: `termin przypomnienia: ${dueStr}` };\n  const daysSinceMain = (new Date(today) - new Date(String(main.published_at).slice(0, 10))) / 864e5;\n  if (daysSinceMain < 3) return { remind: false, reason: 'post główny zbyt świeży (< 3 dni) – pomijamy przypomnienie' };\n  if (event.event_status_src && event.event_status_src !== 'scheduled') return { remind: false, reason: 'status u organizatora: ' + event.event_status_src };\n  return { remind: true, reason: 'termin przypomnienia (2 dni przed); wymagana ponowna weryfikacja źródła przed publikacją' };\n}\n\n/** Dobór dzienny – różnorodność i brak zalewania strony. */\nfunction pickForToday(verified, opts = {}) {\n  const maxTotal = opts.maxTotal ?? 8, maxPerCategory = opts.maxPerCategory ?? 2, maxPerTown = opts.maxPerTown ?? 2;\n  const sorted = [...verified].sort((a, b) => (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));\n  const byCat = new Map(); for (const e of sorted) { if (!byCat.has(e.category)) byCat.set(e.category, []); byCat.get(e.category).push(e); }\n  const picked = [], catCount = {}, townCount = {};\n  // round-robin po kategoriach\n  let progress = true;\n  while (picked.length < maxTotal && progress) {\n    progress = false;\n    for (const [cat, list] of byCat) {\n      if (picked.length >= maxTotal) break;\n      while (list.length) {\n        const e = list.shift(); const t = plain(e.town);\n        if ((catCount[cat] || 0) >= maxPerCategory || (townCount[t] || 0) >= maxPerTown) continue;\n        picked.push(e); catCount[cat] = (catCount[cat] || 0) + 1; townCount[t] = (townCount[t] || 0) + 1; progress = true; break;\n      }\n    }\n  }\n  // rozłożenie publikacji w ciągu dnia: 08:00–20:00 co ~90 min (scheduled_publish_time w Graph API)\n  const slots = picked.map((e, i) => ({ ...e, publish_at_local: `${String(8 + Math.floor(i * 1.5)).padStart(2, '0')}:${i % 2 ? '30' : '00'}` }));\n  return { picked: slots, deferred: verified.length - picked.length };\n}\n\n/**\n * Składanie treści posta. Fakty (data, godzina, miejsce, bilety, link) wstawia KOD z bazy – nie model.\n * Grok pisze tylko tytuł i 1–3 zdania opisu własnymi słowami (prompt w docs/prompts.md), które są walidowane.\n */\n\nconst DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];\nconst MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];\nconst CAT_TAG = { muzyka: 'koncert', literatura: 'literatura', sztuka: 'kultura', warsztaty: 'warsztaty', nauka: 'wykład', festyny: 'festyn', sport: 'sport', rodzina: 'dladzieci', kaszuby: 'kaszuby', kulinaria: 'kgw', inne: 'pomorskie' };\n\nfunction datePl(iso) { const d = new Date(iso + 'T12:00:00Z'); return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }\nfunction tag(s) { return '#' + plain(s).replace(/\\s+/g, ''); }\n\nfunction hashtags(e) {\n  const t = ['#kaszubskiradar', '#' + CAT_TAG[e.category || 'inne']];\n  if (e.town) t.push(tag(e.town));\n  if (e.subregion && !/województwo/i.test(e.subregion)) t.push(tag(e.subregion.split('/')[0]));\n  t.push('#pomorskie');\n  return [...new Set(t)].slice(0, 6);\n}\n\n/** Walidacja tekstu od Groka: bez cyfr godzin/cen, bez clickbaitu, długość. */\nfunction validateCopy(copy, e) {\n  const problems = [];\n  if (!copy || !copy.title || !copy.description) problems.push('brak tytułu/opisu');\n  const txt = `${copy.title} ${copy.description}`;\n  if (/\\d{1,2}[:.]\\d{2}|\\bzł\\b|pln/i.test(txt)) problems.push('opis zawiera godzinę lub cenę – fakty wstawia kod');\n  if (/!!|szok|musisz|nie uwierzysz|ostatnia szansa|hit roku/i.test(txt)) problems.push('clickbait');\n  if ((copy.description || '').length > 420) problems.push('opis za długi');\n  if ((copy.title || '').length > 90) problems.push('tytuł za długi');\n  return problems;\n}\n\nfunction composePost(e, copy, kind = 'main') {\n  const problems = validateCopy(copy, e);\n  if (problems.length) { const err = new Error('COPY_INVALID: ' + problems.join('; ')); err.code = 'COPY_INVALID'; throw err; }\n  const lines = [];\n  lines.push((kind === 'reminder' ? '⏰ Przypomnienie: ' : '') + copy.title.trim());\n  lines.push('');\n  lines.push(copy.description.trim());\n  lines.push('');\n  lines.push(`📅 ${datePl(e.start_date)}${e.end_date && e.end_date !== e.start_date ? ' – ' + datePl(e.end_date) : ''}`);\n  if (e.start_time) lines.push(`🕒 godz. ${e.start_time}`);                         // brak godziny = brak linii (nie zgadujemy)\n  lines.push(`📍 ${[e.venue, e.town].filter(Boolean).join(', ')}`);\n  lines.push(`🎟️ ${e.price_text ? e.price_text + ' – ' : ''}${e.tickets_info || TICKETS_DEFAULT}`);\n  if (e.organizer) lines.push(`ℹ️ Organizator: ${e.organizer}`);\n  lines.push(`🔗 ${e.official_url}`);\n  lines.push('');\n  lines.push(hashtags(e).join(' '));\n  return lines.join('\\n');\n}\n\n\nconst cfg = $('Konfiguracja').first().json; const all = $input.all().map(i => i.json).filter(e => e.id);\nconst reminders = all.filter(e => e.kind === 'reminder');\nconst { picked, deferred } = pickForToday(all.filter(e => e.kind === 'main'), { maxTotal: Math.max(0, cfg.MAX_POSTS_PER_DAY - reminders.length), maxPerCategory: cfg.MAX_PER_CATEGORY });\nreturn [...reminders, ...picked].map(e => ({ json: { ...e, deferred } }));\n"
+      },
+      "id": "b9dc54fb-4a4c-5ceb-a5a0-0a3b0467af65",
+      "name": "Różnorodność + limit dzienny",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.x.ai/v1/responses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('Konfiguracja').first().json.XAI_MODEL, store: false, temperature: 0.4, input: [ { role: 'system', content: \"Piszesz krótkie posty informacyjne dla strony „Kaszubski Radar”. Styl: profesjonalny, przyjazny, regionalny,\\nnaturalny, bez przesadnej reklamy, bez clickbaitu, bez wykrzykników seriami.\\nNa podstawie POTWIERDZONYCH faktów napisz:\\n- \\\"title\\\": ciekawy tytuł (max 80 znaków),\\n- \\\"description\\\": 1–3 zdania własnymi słowami (max 350 znaków).\\nNIE podawaj dat, godzin, cen ani adresów (wstawi je system). NIE kopiuj zdań organizatora. NIE dodawaj faktów spoza danych.\\n\" }, { role: 'user', content: JSON.stringify({ title: $json.title, event_type: $json.event_type, category: $json.category, town: $json.town, venue: $json.venue, organizer: $json.organizer, kind: $json.kind }) } ], text: { format: { type: 'json_schema', name: 'copy', strict: true, schema: { type: 'object', additionalProperties: false, required: ['title','description'], properties: { title: { type: 'string' }, description: { type: 'string' } } } } } }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "8ffc8891-d32e-5685-87b9-8cd90cbee72e",
+      "name": "Grok: tytuł + opis posta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        640
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "XAI_HEADER_CREDENTIAL_ID",
+          "name": "xAI API – Authorization: Bearer (UZUPEŁNIJ)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst PL = { 'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z' };\n\nfunction plain(s) {\n  return String(s || '').toLowerCase()\n    .replace(/[ąćęłńóśźż]/g, c => PL[c])\n    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')   // pozostałe diakrytyki (ë, ò, ù w kaszubskim)\n    .replace(/[„”\"'’`«»]/g, ' ')\n    .replace(/[^a-z0-9 ]+/g, ' ')\n    .replace(/\\s+/g, ' ').trim();\n}\n\n// słowa, które nie odróżniają wydarzeń (szum w tytułach)\nconst TITLE_STOP = new Set(('zaproszenie zapraszamy zaprasza serdecznie na do w we i oraz z ze o od dla the a ' +\n  'koncert spektakl wystawa wydarzenie impreza edycja edycji jubileuszowa jubileuszowy ' +\n  'ogolnopolski ogolnopolska miedzynarodowy miedzynarodowa festiwal turniej bieg').split(' '));\nconst ROMAN = /^(?=[mdclxvi]+$)m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/;\n\nfunction titleKey(title) {\n  return plain(title).split(' ')\n    .filter(w => w && !TITLE_STOP.has(w) && !ROMAN.test(w) && !/^(19|20)\\d\\d$/.test(w) && !/^\\d{1,2}$/.test(w))\n    .join(' ');\n}\n\nconst VENUE_STOP = new Set('ul ulica al aleja pl plac sala scena duza mala im imienia budynek nr'.split(' '));\nfunction venueKey(venue) { return plain(venue).split(' ').filter(w => w && !VENUE_STOP.has(w)).slice(0, 4).join(' '); }\nfunction townKey(town) { return plain(town).replace(/^(gm|gmina|miasto|m)\\s+/, ''); }\n\n/** Odcisk wydarzenia: nazwa + data + miejscowość + miejsce (znormalizowane). */\nfunction fingerprint(e) {\n  const raw = [titleKey(e.title), e.start_date, townKey(e.town), venueKey(e.venue)].join('|');\n  return { key: raw, hash: crypto.createHash('sha256').update(raw).digest('hex') };\n}\n\n// --- podobieństwo tekstu ---\nfunction bigrams(s) { const t = ' ' + s + ' '; const out = new Map(); for (let i = 0; i < t.length - 1; i++) { const b = t.slice(i, i + 2); out.set(b, (out.get(b) || 0) + 1); } return out; }\nfunction dice(a, b) {\n  if (!a || !b) return 0; if (a === b) return 1;\n  const A = bigrams(a), B = bigrams(b); let inter = 0, na = 0, nb = 0;\n  for (const v of A.values()) na += v; for (const v of B.values()) nb += v;\n  for (const [k, v] of A) if (B.has(k)) inter += Math.min(v, B.get(k));\n  return (2 * inter) / (na + nb);\n}\nfunction jaccard(a, b) { const A = new Set(a.split(' ').filter(Boolean)), B = new Set(b.split(' ').filter(Boolean)); if (!A.size || !B.size) return 0; let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i); }\nfunction titleSimilarity(t1, t2) { const a = titleKey(t1), b = titleKey(t2); return Math.max(dice(a, b), jaccard(a, b)); }\n\n/**\n * Antyduplikacja. Wejście: nowe wydarzenie + lista istniejących (z bazy, okno ±1 dzień, ta sama/podobna miejscowość\n * – w produkcji pobierane funkcją SQL kr_find_similar lub zapytaniem po start_date).\n * Wynik: { action: 'new' | 'duplicate' | 'merge' | 'review', matchId, score, reason }\n */\n\nfunction daysBetween(a, b) { return Math.round(Math.abs(new Date(a + 'T12:00:00Z') - new Date(b + 'T12:00:00Z')) / 864e5); }\n\nfunction compare(e, x) {\n  const fp1 = fingerprint(e).hash, fp2 = x.fingerprint || fingerprint(x).hash;\n  if (fp1 === fp2) return { score: 1, reason: 'identyczny odcisk (nazwa+data+miejscowość+miejsce)' };\n  const sameTown = townKey(e.town) === townKey(x.town) || dice(townKey(e.town), townKey(x.town)) > 0.8;\n  const dd = daysBetween(e.start_date, x.start_date);\n  const ts = titleSimilarity(e.title, x.title);\n  const vs = e.venue && x.venue ? dice(venueKey(e.venue), venueKey(x.venue)) : 0.5;\n  if (!sameTown || dd > 1) return { score: 0, reason: 'inna miejscowość lub data' };\n  // ważony wynik: tytuł najważniejszy, data i miejsce pomocniczo\n  const score = 0.65 * ts + 0.2 * vs + 0.15 * (dd === 0 ? 1 : 0.3);\n  return { score: Number(score.toFixed(3)), reason: `tytuł ${ts.toFixed(2)}, miejsce ${vs.toFixed(2)}, różnica dni ${dd}` };\n}\n\nfunction findDuplicate(e, existing, opts = {}) {\n  const DUP = opts.dup ?? 0.78, REVIEW = opts.review ?? 0.6;\n  let best = null;\n  for (const x of existing) { const c = compare(e, x); if (!best || c.score > best.score) best = { ...c, matchId: x.id, match: x }; }\n  if (!best || best.score < REVIEW) return { action: 'new', score: best ? best.score : 0 };\n  if (best.score >= DUP) {\n    // to samo wydarzenie z innego źródła → dopisz źródło (event_sources), nie twórz nowego, nie publikuj ponownie\n    return { action: best.match.status === 'published' || best.match.status === 'reminded' ? 'duplicate' : 'merge', matchId: best.matchId, score: best.score, reason: best.reason };\n  }\n  return { action: 'review', matchId: best.matchId, score: best.score, reason: 'podobne, ale niepewne: ' + best.reason };\n}\n\n/**\n * Weryfikacja wydarzenia przed publikacją (zasady z sekcji 5 i 15 instrukcji).\n * Wejście: event (pola po ekstrakcji Groka), observations[] (to samo wydarzenie w różnych źródłach),\n *          sourceTexts{url: tekst strony} – do sprawdzenia, czy liczby/daty faktycznie występują w źródle.\n * Wynik: { status: 'verified'|'needs_review'|'rejected', reasons[], fields, confidence }\n */\n\nconst TICKETS_DEFAULT = 'Informacja o biletach u organizatora';\nconst CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie|cancelled|postponed/i;\nconst POMORSKIE_POWIATY = ['bytowski','chojnicki','człuchowski','gdański','kartuski','kościerski','kwidzyński','lęborski','malborski','nowodworski','pucki','słupski','starogardzki','sztumski','tczewski','wejherowski','gdańsk','gdynia','sopot','słupsk'];\n\nfunction todayWarsaw() { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date()); }\nconst isDate = s => /^\\d{4}-\\d{2}-\\d{2}$/.test(s || '');\nconst isTime = s => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(s || '');\n\n/** Czy wartość (np. \"19:00\", \"45 zł\", \"12 grudnia\") rzeczywiście występuje w tekście źródła? */\nfunction evidenceFound(snippet, text) {\n  if (!snippet) return false;\n  const a = plain(snippet), b = plain(text);\n  return a.length >= 2 && b.includes(a);\n}\n\nfunction verifyEvent(event, observations = [], sourceTexts = {}, opts = {}) {\n  const reasons = []; let status = 'verified';\n  const hold = r => { reasons.push('WSTRZYMANE: ' + r); if (status === 'verified') status = 'needs_review'; };\n  const reject = r => { reasons.push('ODRZUCONE: ' + r); status = 'rejected'; };\n  const today = opts.today || todayWarsaw();\n  const f = { ...event };\n\n  // 1. pola obowiązkowe\n  if (!f.title || f.title.trim().length < 4) reject('brak nazwy wydarzenia');\n  if (!isDate(f.start_date)) reject('brak lub niepoprawna data');\n  if (!f.town) hold('brak miejscowości');\n  if (!f.venue) hold('brak dokładnego miejsca');\n  if (!f.official_url && !(observations[0] && observations[0].source_url)) reject('brak adresu strony źródłowej');\n  if (!f.organizer) reasons.push('INFO: brak organizatora w źródle – pole puste (nie zgadujemy)');\n\n  // 2. data/czas – nie wymyślamy\n  if (isDate(f.start_date) && f.start_date < today) reject(`wydarzenie już się odbyło (${f.start_date})`);\n  if (f.start_time && !isTime(f.start_time)) { reasons.push('INFO: niepoprawny format godziny – usunięto'); f.start_time = null; }\n\n  // 3. status u organizatora\n  const allText = Object.values(sourceTexts).join('\\n');\n  if (f.event_status_src === 'cancelled' || (f.status_evidence && CANCEL_RE.test(f.status_evidence))) reject('wydarzenie odwołane / przełożone');\n\n  // 4. dowody w tekście źródła (anty-halucynacja): data, godzina, cena muszą mieć cytat obecny w źródle\n  const ev = f.evidence || {};\n  if (Object.keys(sourceTexts).length) {\n    if (!evidenceFound(ev.date, allText)) hold('data nie została potwierdzona cytatem ze źródła');\n    if (f.start_time && !evidenceFound(ev.time, allText)) { reasons.push('INFO: godzina bez dowodu w źródle – usunięta'); f.start_time = null; }\n    if (f.price_text && !evidenceFound(ev.price || f.price_text, allText)) { reasons.push('INFO: cena bez dowodu w źródle – usunięta'); f.price_text = null; }\n  }\n\n  // 5. bilety\n  if (!f.tickets_info || !String(f.tickets_info).trim()) f.tickets_info = TICKETS_DEFAULT;\n\n  // 6. obszar – województwo pomorskie\n  if (f.voivodeship && !/pomorsk/i.test(f.voivodeship) || /zachodniopomorsk|kujawsko/i.test(f.voivodeship || '')) reject('wydarzenie poza województwem pomorskim');\n  else if (!f.voivodeship && f.powiat && !POMORSKIE_POWIATY.some(p => plain(f.powiat).includes(plain(p)))) hold('nie potwierdzono, że miejscowość leży w woj. pomorskim');\n\n  // 7. zgodność źródeł\n  const obs = observations.filter(o => o && o.extracted);\n  const official = obs.filter(o => o.is_official);\n  for (const key of ['start_date', 'start_time', 'town']) {\n    const vals = [...new Set(obs.map(o => o.extracted[key]).filter(Boolean).map(v => key === 'town' ? plain(v) : v))];\n    if (vals.length > 1) hold(`sprzeczne źródła w polu ${key}: ${vals.join(' / ')}`);\n  }\n  if (!official.length && obs.length < 2) hold('brak źródła oficjalnego i brak drugiego, niezależnego potwierdzenia');\n\n  // 8. pewność\n  let confidence = 0.5 + (official.length ? 0.3 : 0) + Math.min(obs.length - 1, 2) * 0.05 + (f.start_time ? 0.05 : 0) + (f.venue ? 0.05 : 0);\n  if (status !== 'verified') confidence = Math.min(confidence, 0.5);\n  return { status, reasons, fields: f, confidence: Number(Math.min(confidence, 1).toFixed(2)) };\n}\n\n/** Logika przypomnień: dokładnie 2 dni przed wydarzeniem, tylko raz, tylko gdy nadal aktualne. */\nfunction reminderDecision(event, publications, opts = {}) {\n  const today = opts.today || todayWarsaw();\n  const due = new Date(event.start_date + 'T12:00:00Z'); due.setUTCDate(due.getUTCDate() - 2);\n  const dueStr = due.toISOString().slice(0, 10);\n  const main = publications.find(p => p.kind === 'main' && p.status === 'published');\n  const rem = publications.find(p => p.kind === 'reminder' && ['published', 'queued', 'publishing'].includes(p.status));\n  if (!main) return { remind: false, reason: 'brak opublikowanego posta głównego' };\n  if (rem) return { remind: false, reason: 'przypomnienie już wysłane' };\n  if (today !== dueStr) return { remind: false, reason: `termin przypomnienia: ${dueStr}` };\n  const daysSinceMain = (new Date(today) - new Date(String(main.published_at).slice(0, 10))) / 864e5;\n  if (daysSinceMain < 3) return { remind: false, reason: 'post główny zbyt świeży (< 3 dni) – pomijamy przypomnienie' };\n  if (event.event_status_src && event.event_status_src !== 'scheduled') return { remind: false, reason: 'status u organizatora: ' + event.event_status_src };\n  return { remind: true, reason: 'termin przypomnienia (2 dni przed); wymagana ponowna weryfikacja źródła przed publikacją' };\n}\n\n/** Dobór dzienny – różnorodność i brak zalewania strony. */\nfunction pickForToday(verified, opts = {}) {\n  const maxTotal = opts.maxTotal ?? 8, maxPerCategory = opts.maxPerCategory ?? 2, maxPerTown = opts.maxPerTown ?? 2;\n  const sorted = [...verified].sort((a, b) => (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));\n  const byCat = new Map(); for (const e of sorted) { if (!byCat.has(e.category)) byCat.set(e.category, []); byCat.get(e.category).push(e); }\n  const picked = [], catCount = {}, townCount = {};\n  // round-robin po kategoriach\n  let progress = true;\n  while (picked.length < maxTotal && progress) {\n    progress = false;\n    for (const [cat, list] of byCat) {\n      if (picked.length >= maxTotal) break;\n      while (list.length) {\n        const e = list.shift(); const t = plain(e.town);\n        if ((catCount[cat] || 0) >= maxPerCategory || (townCount[t] || 0) >= maxPerTown) continue;\n        picked.push(e); catCount[cat] = (catCount[cat] || 0) + 1; townCount[t] = (townCount[t] || 0) + 1; progress = true; break;\n      }\n    }\n  }\n  // rozłożenie publikacji w ciągu dnia: 08:00–20:00 co ~90 min (scheduled_publish_time w Graph API)\n  const slots = picked.map((e, i) => ({ ...e, publish_at_local: `${String(8 + Math.floor(i * 1.5)).padStart(2, '0')}:${i % 2 ? '30' : '00'}` }));\n  return { picked: slots, deferred: verified.length - picked.length };\n}\n\n/**\n * Składanie treści posta. Fakty (data, godzina, miejsce, bilety, link) wstawia KOD z bazy – nie model.\n * Grok pisze tylko tytuł i 1–3 zdania opisu własnymi słowami (prompt w docs/prompts.md), które są walidowane.\n */\n\nconst DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];\nconst MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];\nconst CAT_TAG = { muzyka: 'koncert', literatura: 'literatura', sztuka: 'kultura', warsztaty: 'warsztaty', nauka: 'wykład', festyny: 'festyn', sport: 'sport', rodzina: 'dladzieci', kaszuby: 'kaszuby', kulinaria: 'kgw', inne: 'pomorskie' };\n\nfunction datePl(iso) { const d = new Date(iso + 'T12:00:00Z'); return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }\nfunction tag(s) { return '#' + plain(s).replace(/\\s+/g, ''); }\n\nfunction hashtags(e) {\n  const t = ['#kaszubskiradar', '#' + CAT_TAG[e.category || 'inne']];\n  if (e.town) t.push(tag(e.town));\n  if (e.subregion && !/województwo/i.test(e.subregion)) t.push(tag(e.subregion.split('/')[0]));\n  t.push('#pomorskie');\n  return [...new Set(t)].slice(0, 6);\n}\n\n/** Walidacja tekstu od Groka: bez cyfr godzin/cen, bez clickbaitu, długość. */\nfunction validateCopy(copy, e) {\n  const problems = [];\n  if (!copy || !copy.title || !copy.description) problems.push('brak tytułu/opisu');\n  const txt = `${copy.title} ${copy.description}`;\n  if (/\\d{1,2}[:.]\\d{2}|\\bzł\\b|pln/i.test(txt)) problems.push('opis zawiera godzinę lub cenę – fakty wstawia kod');\n  if (/!!|szok|musisz|nie uwierzysz|ostatnia szansa|hit roku/i.test(txt)) problems.push('clickbait');\n  if ((copy.description || '').length > 420) problems.push('opis za długi');\n  if ((copy.title || '').length > 90) problems.push('tytuł za długi');\n  return problems;\n}\n\nfunction composePost(e, copy, kind = 'main') {\n  const problems = validateCopy(copy, e);\n  if (problems.length) { const err = new Error('COPY_INVALID: ' + problems.join('; ')); err.code = 'COPY_INVALID'; throw err; }\n  const lines = [];\n  lines.push((kind === 'reminder' ? '⏰ Przypomnienie: ' : '') + copy.title.trim());\n  lines.push('');\n  lines.push(copy.description.trim());\n  lines.push('');\n  lines.push(`📅 ${datePl(e.start_date)}${e.end_date && e.end_date !== e.start_date ? ' – ' + datePl(e.end_date) : ''}`);\n  if (e.start_time) lines.push(`🕒 godz. ${e.start_time}`);                         // brak godziny = brak linii (nie zgadujemy)\n  lines.push(`📍 ${[e.venue, e.town].filter(Boolean).join(', ')}`);\n  lines.push(`🎟️ ${e.price_text ? e.price_text + ' – ' : ''}${e.tickets_info || TICKETS_DEFAULT}`);\n  if (e.organizer) lines.push(`ℹ️ Organizator: ${e.organizer}`);\n  lines.push(`🔗 ${e.official_url}`);\n  lines.push('');\n  lines.push(hashtags(e).join(' '));\n  return lines.join('\\n');\n}\n\n\nconst evs = $('Różnorodność + limit dzienny').all(); const out = [];\nfor (const [i, item] of $input.all().entries()) {\n  const e = evs[i].json; let copy = null, message = null, error = null;\n  try { const txt = (item.json.output || []).flatMap(o => o.content || []).find(c => c.type === 'output_text')?.text; copy = JSON.parse(txt); message = composePost(e, copy, e.kind); }\n  catch (err) { error = err.message; }\n  out.push({ json: { ...e, copy, message, compose_error: error, usage: item.json.usage || null } });\n}\nreturn out;\n"
+      },
+      "id": "41f48ec9-ef14-58ee-98d2-51713c531d04",
+      "name": "Złóż post + walidacja",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=cd {{ $('Konfiguracja').first().json.APP_DIR }} && BANNER_THEME={{ $('Konfiguracja').first().json.BANNER_THEME }} node banner/generate-banner.js --event '{{ JSON.stringify({ category: $json.category, title: ($json.title || '').replace(/'/g, ' ') }) }}' --out {{ $('Konfiguracja').first().json.BANNER_DIR }}/{{ $json.id }}-{{ $json.kind }}.png"
+      },
+      "id": "e8ee248f-4959-52fe-81a4-ca65429c6684",
+      "name": "Generuj baner (SVG + Sharp)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        640
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Wymaga n8n self-hosted (Execute Command). Na n8n Cloud zastąp wywołaniem małej usługi HTTP z tym samym skryptem."
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst posts = $('Złóż post + walidacja').all(); const out = [];\nfor (const [i, item] of $input.all().entries()) {\n  const p = posts[i].json; let banner = null; const problems = [];\n  try { banner = JSON.parse(item.json.stdout); } catch (e) { problems.push('generator banera nie zwrócił JSON: ' + (item.json.stderr || e.message)); }\n  if (banner && !banner.ok) problems.push('baner: ' + banner.error);\n  if (banner && banner.placeholder) problems.push('użyto symbolu PLACEHOLDER – blokada');\n  if (!p.message) problems.push('treść: ' + p.compose_error);\n  for (const k of ['title', 'start_date', 'town', 'official_url']) if (!p[k]) problems.push('brak pola ' + k);\n  out.push({ json: { ...p, banner, ready: problems.length === 0, problems } });\n}\nreturn out;\n"
+      },
+      "id": "42e0aed5-e749-5d38-8f48-890eebbfa879",
+      "name": "Kontrola kompletności przed publikacją",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into publications (event_id, kind, status, message, symbol_file, banner_path, banner_sha256, fb_page_id, run_id, last_error)\nvalues ('{{ $json.id }}', '{{ $json.kind }}', '{{ $json.ready ? 'queued' : 'failed' }}', $${{ $json.message || '' }}$$, '{{ $json.banner?.symbol || '' }}', '{{ $json.banner?.file || '' }}', '{{ $json.banner?.check?.sha256 || '' }}', '{{ $('Konfiguracja').first().json.FB_PAGE_ID }}', '{{ $('Start przebiegu + oznacz przeszłe').first().json.run_id }}', nullif($${{ ($json.problems || []).join('; ') }}$$,''))\non conflict (event_id, kind) do update set message = excluded.message, banner_path = excluded.banner_path, status = case when publications.status = 'published' then publications.status else excluded.status end\nreturning id, event_id, kind, status;",
+        "options": {}
+      },
+      "id": "6ed86f7d-f4ad-599b-b0c2-8ed94e9c9a30",
+      "name": "Zapisz szkic publikacji",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2420,
+        640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "SUPABASE_POSTGRES_CREDENTIAL_ID",
+          "name": "Supabase Postgres (UZUPEŁNIJ)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Kontrola kompletności przed publikacją').item.json.ready }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "leftValue": "={{ $('Konfiguracja').first().json.DRY_RUN }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0b6f9e31-6047-529f-abd5-5d060b409c9b",
+      "name": "Tylko gotowe i DRY_RUN=false",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "={{ $('Kontrola kompletności przed publikacją').item.json.banner.file }}",
+        "options": {
+          "dataPropertyName": "banner"
+        }
+      },
+      "id": "ec21df91-0175-5805-89f5-753c394e6624",
+      "name": "Wczytaj PNG banera",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2860,
+        640
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $('Konfiguracja').first().json.GRAPH_VERSION }}/{{ $('Konfiguracja').first().json.FB_PAGE_ID }}/photos",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "source",
+              "inputDataFieldName": "banner"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('Kontrola kompletności przed publikacją').item.json.message }}"
+            },
+            {
+              "name": "published",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "d439dc26-d04e-56e8-83a6-c6a538681587",
+      "name": "PUBLIKACJA: Meta Graph /{page-id}/photos (WYŁĄCZONE)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        640
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "META_PAGE_TOKEN_CREDENTIAL_ID",
+          "name": "Meta Page Access Token (UZUPEŁNIJ)"
+        }
+      },
+      "disabled": true,
+      "onError": "continueRegularOutput",
+      "notes": "ETAP 1: węzeł WYŁĄCZONY. Włączyć dopiero po akceptacji administratora, ustawieniu FB_PAGE_ID i DRY_RUN=false. Nigdy nie tworzy Facebook Events."
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update publications set status = case when '{{ $json.post_id || '' }}' <> '' then 'published' else 'failed' end, fb_post_id = nullif('{{ $json.post_id || '' }}',''), fb_permalink = case when '{{ $json.post_id || '' }}' <> '' then 'https://www.facebook.com/{{ $json.post_id }}' end,\n  published_at = case when '{{ $json.post_id || '' }}' <> '' then now() end, attempts = attempts + 1, last_error = nullif($${{ $json.error ? JSON.stringify($json.error) : '' }}$$,'')\nwhere id = {{ $('Zapisz szkic publikacji').item.json.id }};\nupdate events set status = (case when '{{ $('Zapisz szkic publikacji').item.json.kind }}' = 'main' then 'published' else 'reminded' end)::event_status,\n  main_published_at = case when '{{ $('Zapisz szkic publikacji').item.json.kind }}' = 'main' then now() else main_published_at end,\n  reminder_published_at = case when '{{ $('Zapisz szkic publikacji').item.json.kind }}' = 'reminder' then now() else reminder_published_at end\nwhere id = '{{ $('Zapisz szkic publikacji').item.json.event_id }}' and '{{ $json.post_id || '' }}' <> '';",
+        "options": {}
+      },
+      "id": "bd45b45a-3e84-5d0d-b2d5-01015d5fd00b",
+      "name": "Zapisz ID posta FB (WYŁĄCZONE)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        3300,
+        640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "SUPABASE_POSTGRES_CREDENTIAL_ID",
+          "name": "Supabase Postgres (UZUPEŁNIJ)"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "with r as (select id, started_at from runs where id = '{{ $('Start przebiegu + oznacz przeszłe').first().json.run_id }}')\nupdate runs set finished_at = now(),\n  events_found    = (select count(*) from event_sources es join r on es.seen_at >= r.started_at),\n  events_verified = (select count(*) from events e, r where e.created_at >= r.started_at and e.status = 'verified'),\n  events_rejected = (select count(*) from events e, r where e.created_at >= r.started_at and e.status = 'rejected'),\n  duplicates      = (select count(*) from event_sources es, r where es.seen_at >= r.started_at) - (select count(*) from events e, r where e.created_at >= r.started_at),\n  posts_prepared  = (select count(*) from publications p where p.run_id = runs.id and p.status in ('queued','published')),\n  posts_published = (select count(*) from publications p where p.run_id = runs.id and p.status = 'published'),\n  search_errors   = (select count(*) from errors x where x.run_id = runs.id and x.stage in ('fetch','extract')),\n  publish_errors  = (select count(*) from publications p where p.run_id = runs.id and p.status = 'failed'),\n  tokens_input    = (select coalesce(sum(input_tokens),0) from api_usage u where u.run_id = runs.id),\n  tokens_cached   = (select coalesce(sum(cached_tokens),0) from api_usage u where u.run_id = runs.id),\n  tokens_output   = (select coalesce(sum(output_tokens),0) from api_usage u where u.run_id = runs.id),\n  cost_usd        = (select coalesce(sum(cost_usd),0) from api_usage u where u.run_id = runs.id),\n  status = 'ok'\nfrom r where runs.id = r.id\nreturning runs.*;",
+        "options": {}
+      },
+      "id": "840e5e64-d01a-56a5-9e47-2152efd22913",
+      "name": "Raport dzienny (SQL)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2640,
+        860
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "SUPABASE_POSTGRES_CREDENTIAL_ID",
+          "name": "Supabase Postgres (UZUPEŁNIJ)"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst r = $input.first().json; const cfg = $('Konfiguracja').first().json;\nconst txt = `KASZUBSKI RADAR – raport ${new Date(r.started_at).toLocaleDateString('pl-PL', { timeZone: 'Europe/Warsaw' })}${cfg.DRY_RUN ? ' (TRYB TESTOWY – bez publikacji)' : ''}\nZnalezione wydarzenia: ${r.events_found}\nZweryfikowane: ${r.events_verified}\nOdrzucone: ${r.events_rejected}\nDuplikaty: ${r.duplicates}\nPrzygotowane posty: ${r.posts_prepared}\nOpublikowane posty: ${r.posts_published}\nBłędy wyszukiwania: ${r.search_errors}\nBłędy publikacji: ${r.publish_errors}\nTokeny: wejście ${r.tokens_input} (cache ${r.tokens_cached}), wyjście ${r.tokens_output}\nKoszt API: ${Number(r.cost_usd).toFixed(4)} USD`;\nreturn [{ json: { run_id: r.id, report_text: txt } }];\n"
+      },
+      "id": "d0205921-8089-5449-81e8-75410bd9c271",
+      "name": "Treść raportu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update runs set report_text = $${{ $json.report_text }}$$ where id = '{{ $json.run_id }}';",
+        "options": {}
+      },
+      "id": "498fa8a8-0ac9-5c29-91dd-50c7bc25e3bb",
+      "name": "Zapisz raport",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        3080,
+        860
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "SUPABASE_POSTGRES_CREDENTIAL_ID",
+          "name": "Supabase Postgres (UZUPEŁNIJ)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Codziennie 06:00 (Europe/Warsaw)": {
+      "main": [
+        [
+          {
+            "node": "Konfiguracja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uruchom ręcznie (test)": {
+      "main": [
+        [
+          {
+            "node": "Konfiguracja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Konfiguracja": {
+      "main": [
+        [
+          {
+            "node": "Start przebiegu + oznacz przeszłe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start przebiegu + oznacz przeszłe": {
+      "main": [
+        [
+          {
+            "node": "Pobierz aktywne źródła",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz aktywne źródła": {
+      "main": [
+        [
+          {
+            "node": "Pętla po źródłach (po 5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pętla po źródłach (po 5)": {
+      "main": [
+        [
+          {
+            "node": "Kolejka: nowe zweryfikowane + przypomnienia na dziś",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pobierz stronę / RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz stronę / RSS": {
+      "main": [
+        [
+          {
+            "node": "Tekst + hash (pomiń niezmienione)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tekst + hash (pomiń niezmienione)": {
+      "main": [
+        [
+          {
+            "node": "Czy treść się zmieniła?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Czy treść się zmieniła?": {
+      "main": [
+        [
+          {
+            "node": "Grok: ekstrakcja wydarzeń",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pętla po źródłach (po 5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Grok: ekstrakcja wydarzeń": {
+      "main": [
+        [
+          {
+            "node": "Parsuj + odcisk + kategoria + koszt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsuj + odcisk + kategoria + koszt": {
+      "main": [
+        [
+          {
+            "node": "Zapisz zużycie API + stan źródła",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Tylko wydarzenia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tylko wydarzenia": {
+      "main": [
+        [
+          {
+            "node": "Podobne wydarzenia w bazie (±1 dzień)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Podobne wydarzenia w bazie (±1 dzień)": {
+      "main": [
+        [
+          {
+            "node": "Antyduplikacja + weryfikacja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Antyduplikacja + weryfikacja": {
+      "main": [
+        [
+          {
+            "node": "Zapisz wydarzenie (upsert) + źródło",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz wydarzenie (upsert) + źródło": {
+      "main": [
+        [
+          {
+            "node": "Pętla po źródłach (po 5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz zużycie API + stan źródła": {
+      "main": [
+        [
+          {
+            "node": "Pętla po źródłach (po 5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kolejka: nowe zweryfikowane + przypomnienia na dziś": {
+      "main": [
+        [
+          {
+            "node": "Różnorodność + limit dzienny",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Różnorodność + limit dzienny": {
+      "main": [
+        [
+          {
+            "node": "Grok: tytuł + opis posta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Grok: tytuł + opis posta": {
+      "main": [
+        [
+          {
+            "node": "Złóż post + walidacja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Złóż post + walidacja": {
+      "main": [
+        [
+          {
+            "node": "Generuj baner (SVG + Sharp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generuj baner (SVG + Sharp)": {
+      "main": [
+        [
+          {
+            "node": "Kontrola kompletności przed publikacją",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kontrola kompletności przed publikacją": {
+      "main": [
+        [
+          {
+            "node": "Zapisz szkic publikacji",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapisz szkic publikacji": {
+      "main": [
+        [
+          {
+            "node": "Tylko gotowe i DRY_RUN=false",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Raport dzienny (SQL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tylko gotowe i DRY_RUN=false": {
+      "main": [
+        [
+          {
+            "node": "Wczytaj PNG banera",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wczytaj PNG banera": {
+      "main": [
+        [
+          {
+            "node": "PUBLIKACJA: Meta Graph /{page-id}/photos (WYŁĄCZONE)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PUBLIKACJA: Meta Graph /{page-id}/photos (WYŁĄCZONE)": {
+      "main": [
+        [
+          {
+            "node": "Zapisz ID posta FB (WYŁĄCZONE)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Raport dzienny (SQL)": {
+      "main": [
+        [
+          {
+            "node": "Treść raportu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Treść raportu": {
+      "main": [
+        [
+          {
+            "node": "Zapisz raport",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Warsaw",
+    "saveManualExecutions": true,
+    "errorWorkflow": ""
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {},
+  "tags": []
+}

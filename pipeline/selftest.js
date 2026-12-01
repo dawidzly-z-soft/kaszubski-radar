@@ -1,0 +1,55 @@
+'use strict';
+/** Test offline potoku (bez sieci, bez Groka, bez bazy): przetwarzanie → kolejka → posty „would publish” + banery. */
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { loadConfig } = require('./lib/config');
+const { MemoryDb, todayWarsaw, shiftDate } = require('./lib/db');
+const { processObservation } = require('./lib/events');
+const { runPublishing, warsawTime } = require('./lib/publish');
+const { redact, setSecrets } = require('./lib/log');
+
+(async () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'kr-selftest-'));
+  const cfg = loadConfig(['--dry-run', '--no-db', '--out', out], { PUBLISH_ENABLED: 'true', META_PAGE_ID: '1', META_PAGE_TOKEN: 'x'.repeat(20) });
+  assert.strictEqual(cfg.canPublish, false, '--dry-run musi blokować publikację nawet przy PUBLISH_ENABLED=true');
+  assert.strictEqual(loadConfig([], { PUBLISH_ENABLED: 'false', META_PAGE_ID: '1', META_PAGE_TOKEN: 'y', SUPABASE_URL: 'u', SUPABASE_SERVICE_KEY: 'k' }).canPublish, false, 'domyślnie bez publikacji');
+  assert.strictEqual(loadConfig([], { META_PAGE_ID: '1', META_PAGE_TOKEN: 'y' }).publishEnabled, false, 'PUBLISH_ENABLED domyślnie false');
+
+  const db = new MemoryDb(cfg);
+  const stats = { events_found: 0, events_verified: 0, events_review: 0, events_rejected: 0, duplicates: 0, merged: 0, posts_prepared: 0, posts_published: 0, publish_errors: 0, search_errors: 0, queue_size: 0,
+    found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [] };
+  const run = await db.startRun({ trigger: 'manual', dry_run: true });
+  let graphCalls = 0; const origFetch = global.fetch; global.fetch = async () => { graphCalls++; throw new Error('sieć wyłączona w teście'); };
+  const grok = { calls: 0, remaining: () => 9, call: async ({ user }) => { grok.calls++; const items = JSON.parse(user); return { data: { posts: items.map(i => ({ id: i.id, title: 'Koncert kolęd w Kartuzach', description: 'Chór zaprasza na wieczór kolęd w kolegiacie.' })) } }; } };
+  const ctx = { cfg, db, run, stats, grok, snippets: new Map(), reserve: 0 };
+  const d = shiftDate(todayWarsaw(), 10);
+  const text = `Koncert kolęd – ${d} godz. 19:00, Kolegiata w Kartuzach, wstęp wolny`;
+  const ev = { title: 'Koncert kolęd', event_type: 'koncert', category: 'muzyka', start_date: d, start_time: '19:00', end_date: null, town: 'Kartuzy', venue: 'Kolegiata', organizer: null, tickets_info: null, price_text: null,
+    official_url: 'https://example.org/koncert', event_status_src: 'scheduled', voivodeship: 'pomorskie', powiat: 'kartuski', evidence: { date: d, time: '19:00', price: null } };
+  const src = { id: 'SRC-T', is_official: true };
+  const r1 = await processObservation(ev, { ...ctx, source: src, sourceUrl: 'https://example.org/koncert', sourceText: text });
+  assert.strictEqual(r1.status, 'verified');
+  assert.strictEqual(db.events[0].tickets_info, 'Informacja o biletach u organizatora', 'brak biletów → domyślny tekst');
+  const r2 = await processObservation({ ...ev, title: 'Koncert kolęd 2026' }, { ...ctx, source: { id: 'SRC-U', is_official: false }, sourceUrl: 'https://portal.example/k', sourceText: text });
+  assert.ok(['merge', 'duplicate'].includes(r2.action), 'duplikat z innego źródła scalony');
+  assert.strictEqual(db.events.length, 1);
+  const r3 = await processObservation({ ...ev, title: 'Stary koncert', start_date: shiftDate(todayWarsaw(), -3) }, { ...ctx, source: src, sourceUrl: 'https://example.org/x', sourceText: text });
+  assert.strictEqual(r3.status, 'rejected');
+  const r4 = await processObservation({ ...ev, title: 'Wymyślony festyn', evidence: { date: '31 lutego', time: null, price: null } }, { ...ctx, source: src, sourceUrl: 'https://example.org/y', sourceText: 'inny tekst bez daty' });
+  assert.strictEqual(r4.status, 'needs_review', 'data bez cytatu w źródle → wstrzymane');
+
+  if (process.env.DEBUG) console.log(db.events.map(e => [e.title, e.status, JSON.stringify(e.verification)]));
+  await runPublishing(ctx);
+  global.fetch = origFetch;
+  assert.strictEqual(graphCalls, 0, 'w trybie testowym brak wywołań sieci/Graph API');
+  assert.strictEqual(stats.wouldPublish.length, 1);
+  assert.strictEqual(db.pubs[0].status, 'draft');
+  assert.ok(fs.existsSync(stats.wouldPublish[0].banner));
+  assert.ok(/#kaszubskiradar/.test(stats.wouldPublish[0].message) && /🕒 godz\. 19:00/.test(stats.wouldPublish[0].message));
+  assert.strictEqual(warsawTime('2026-01-15', '06:00').toISOString(), '2026-01-15T05:00:00.000Z');
+  assert.strictEqual(warsawTime('2026-07-15', '06:00').toISOString(), '2026-07-15T04:00:00.000Z');
+  setSecrets(['tajny-klucz-123456']); assert.ok(!redact('x tajny-klucz-123456 y Bearer abc.def').includes('tajny') && !redact('Bearer abc.def').includes('abc'));
+  console.log('pipeline selftest OK – baner:', stats.wouldPublish[0].banner);
+})().catch(e => { console.error(e); process.exit(1); });

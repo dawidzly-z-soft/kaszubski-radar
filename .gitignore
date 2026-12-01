@@ -1,0 +1,14 @@
+# sekrety – NIGDY do repozytorium
+.secrets/
+.env
+.env.*
+*.pem
+*.key
+
+# zależności i wyniki (odtwarzalne)
+node_modules/
+output/
+banner/output/
+*.zip
+*.log
+.DS_Store
