@@ -28,7 +28,7 @@ class SupabaseDb {
   async listSources({ limit, ids }) {
     let q = this.sb.from('sources').select('id,name,subregion,source_type,url,rss_url,fetch_method,is_official,trust_level,priority,etag,last_modified,content_hash,consecutive_failures')
       .eq('active', true).neq('fetch_method', 'grok_search').lt('consecutive_failures', 5)
-      .order('priority', { ascending: true }).order('last_fetched_at', { ascending: true, nullsFirst: true });
+      .order('last_fetched_at', { ascending: true, nullsFirst: true }).order('priority', { ascending: true }); // rotacja: najdawniej sprawdzane najpierw
     if (ids && ids.length) q = q.in('id', ids);
     if (limit) q = q.limit(limit);
     return await this.q(q, 'sources.select');
@@ -61,6 +61,16 @@ class SupabaseDb {
   }
   async insertError(row) { await this.q(this.sb.from('errors').insert(row), 'errors.insert'); }
   async insertUsage(row) { await this.q(this.sb.from('api_usage').insert(row), 'api_usage.insert'); }
+  /** Suma kosztów z api_usage od początku miesiąca (stronicowanie po 1000 wierszy; agregaty PostgREST są domyślnie wyłączone). */
+  async monthSpent(fromIso) {
+    let sum = 0;
+    for (let off = 0; ; off += 1000) {
+      const rows = await this.q(this.sb.from('api_usage').select('cost_usd').gte('created_at', fromIso).order('id').range(off, off + 999), 'api_usage.month');
+      for (const r of rows) sum += Number(r.cost_usd) || 0;
+      if (rows.length < 1000) break;
+    }
+    return sum;
+  }
 }
 
 /** Źródła z katalogu JSON → kształt tabeli sources (ta sama logika co sql/002_seed_sources.py). */
@@ -109,6 +119,7 @@ class MemoryDb {
   async countPublishedSince() { return 0; }
   async insertError(row) { this.errors.push(row); }
   async insertUsage(row) { this.usage.push(row); }
+  async monthSpent() { return 0; }
 }
 
 function openDb(cfg) { return cfg.noDb ? new MemoryDb(cfg) : new SupabaseDb(cfg); }

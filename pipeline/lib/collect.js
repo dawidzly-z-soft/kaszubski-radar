@@ -22,7 +22,7 @@ async function recordError(ctx, stage, message, extra = {}) {
 async function extractFromText(ctx, src, text, url) {
   const today = todayWarsaw();
   const r = await ctx.grok.call({
-    purpose: 'extract', schema: EXTRACT_SCHEMA, schemaName: 'events',
+    purpose: 'extract', model: ctx.cfg.xaiExtractModel, reserveUsd: 0.01, schema: EXTRACT_SCHEMA, schemaName: 'events',
     system: SYS_EXTRACT.replace(/\{\{TODAY\}\}/g, today),
     user: `Źródło: ${src.name} (${url})\nDzisiaj: ${today}\n---\n${text}`,
   });
@@ -48,6 +48,7 @@ async function collectFromSources(ctx, sources, extractBudget) {
     if (r.unchanged || (r.hash && r.hash === src.content_hash)) { line.result = 'bez zmian – pominięto Groka'; stats.sources_unchanged++; await db.updateSource(src.id, patch).catch(e => log.warn(e.message)); continue; }
     if (used >= extractBudget || ctx.grok.remaining() <= ctx.reserve) { line.result = 'pominięto – limit wywołań Groka'; stats.sources_skipped_budget++; await db.updateSource(src.id, patch).catch(e => log.warn(e.message)); continue; }
     used++;
+    if (ctx.grok.stopReason) { line.result = 'pominięto – ' + ctx.grok.stopReason; stats.sources_skipped_budget++; await db.updateSource(src.id, patch).catch(e => log.warn(e.message)); continue; }
     try {
       const events = await extractFromText(ctx, src, r.text, r.url);
       line.result = `Grok: ${events.length} wydarzeń`;
@@ -57,6 +58,7 @@ async function collectFromSources(ctx, sources, extractBudget) {
         catch (err) { await recordError(ctx, 'verify', `${src.id} „${e.title}”: ${err.message}`, { source_id: src.id }); }
       }
     } catch (err) {
+      if (err.code === 'GROK_BUDGET') { line.result = 'pominięto – ' + err.message; stats.sources_skipped_budget++; ctx.grok.stopReason = ctx.grok.stopReason || err.message; await db.updateSource(src.id, patch).catch(e => log.warn(e.message)); continue; }
       line.result = 'błąd ekstrakcji: ' + err.message;
       await recordError(ctx, 'extract', `${src.id}: ${err.message}`, { source_id: src.id, details: err.raw ? { raw: err.raw } : null });
     }
@@ -78,7 +80,7 @@ async function discover(ctx, subregions) {
     let events = [], citations = [];
     try {
       const r = await ctx.grok.call({
-        purpose: 'search', webSearch: true, schema: EXTRACT_SCHEMA, schemaName: 'events',
+        purpose: 'search', webSearch: true, reserveUsd: 0.01, schema: EXTRACT_SCHEMA, schemaName: 'events',
         system: SYS_DISCOVER.replace(/\{\{TODAY\}\}/g, today),
         user: `Subregion: ${sub} (województwo pomorskie)\nDzisiaj: ${today}\nZnajdź nadchodzące wydarzenia i zwróć JSON.`,
       });

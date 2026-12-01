@@ -50,6 +50,16 @@ const { redact, setSecrets } = require('./lib/log');
   assert.ok(/#kaszubskiradar/.test(stats.wouldPublish[0].message) && /🕒 godz\. 19:00/.test(stats.wouldPublish[0].message));
   assert.strictEqual(warsawTime('2026-01-15', '06:00').toISOString(), '2026-01-15T05:00:00.000Z');
   assert.strictEqual(warsawTime('2026-07-15', '06:00').toISOString(), '2026-07-15T04:00:00.000Z');
+  // budżet miesięczny: po przekroczeniu żadnego wywołania Groka
+  const { Grok } = require('./lib/xai');
+  const g = new Grok({ ...cfg, monthlyBudgetUsd: 5, xaiKey: 'k'.repeat(20) }, db, run);
+  g.setBudget(5.01);
+  await assert.rejects(() => g.call({ purpose: 'extract', system: 's', user: 'u' }), e => e.code === 'GROK_BUDGET');
+  assert.strictEqual(g.calls, 0);
+  const g2 = new Grok({ ...cfg, monthlyBudgetUsd: 5, xaiKey: 'k'.repeat(20) }, db, run); const bb = g2.setBudget(1);
+  assert.ok(bb.runAllowance > 0 && bb.runAllowance <= 8, 'przydział dzienny');
+  const { slimText } = require('./lib/fetch');
+  assert.ok(slimText('Menu\n2021-05-12\n2021-05-13\nKoncert 12 grudnia o 19:00 [https://x.pl/k]\nKoncert 12 grudnia o 19:00 [https://x.pl/k]', 1000).split('\n').length === 2);
   setSecrets(['tajny-klucz-123456']); assert.ok(!redact('x tajny-klucz-123456 y Bearer abc.def').includes('tajny') && !redact('Bearer abc.def').includes('abc'));
   console.log('pipeline selftest OK – baner:', stats.wouldPublish[0].banner);
 })().catch(e => { console.error(e); process.exit(1); });

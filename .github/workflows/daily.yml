@@ -16,11 +16,11 @@ on:
         type: boolean
         default: true
       max_sources:
-        description: 'Ile źródeł sprawdzić (puste = domyślnie 60)'
+        description: 'Ile źródeł sprawdzić (puste = domyślnie 30)'
         required: false
         default: ''
       max_grok_calls:
-        description: 'Limit wywołań Grok w tym przebiegu (puste = domyślnie 80)'
+        description: 'Limit wywołań Grok w tym przebiegu (puste = domyślnie 40)'
         required: false
         default: ''
 
@@ -48,10 +48,14 @@ jobs:
       PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED || 'false' }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
       XAI_MODEL: ${{ vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
-      MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '60' }}
-      MAX_GROK_CALLS: ${{ inputs.max_grok_calls || vars.MAX_GROK_CALLS || '80' }}
+      MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '30' }}
+      MAX_GROK_CALLS: ${{ inputs.max_grok_calls || vars.MAX_GROK_CALLS || '40' }}
+      MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '5' }}
       MAX_POSTS_PER_DAY: ${{ vars.MAX_POSTS_PER_DAY || '8' }}
-      DISCOVERY_MAX: ${{ vars.DISCOVERY_MAX || '3' }}
+      DISCOVERY_MAX: ${{ vars.DISCOVERY_MAX || '1' }}
+      DISCOVERY_DAYS: ${{ vars.DISCOVERY_DAYS || '1' }}
+      XAI_EXTRACT_MODEL: ${{ vars.XAI_EXTRACT_MODEL || vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
+      PAGE_TEXT_LIMIT: ${{ vars.PAGE_TEXT_LIMIT || '8000' }}
       SCHEDULE_POSTS: ${{ vars.SCHEDULE_POSTS || 'true' }}
       BANNER_THEME: cream
     steps:

@@ -53,29 +53,37 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     schedulePosts: bool(env.SCHEDULE_POSTS, true),   // rozkład postów 08:00–20:00 przez scheduled_publish_time
     graphVersion: env.GRAPH_VERSION || 'v27.0',
     metaPageId: pick('META_PAGE_ID'),
-    metaPageToken: pick('META_PAGE_TOKEN', 'meta_page_token'),
+    metaPageToken: pick('META_PAGE_TOKEN'), // tylko ze zmiennej środowiskowej (GitHub secret) – nigdy z pliku lokalnego
 
     // --- xAI ---
     xaiKey: pick('XAI_API_KEY', 'xai_api_key'),
     xaiBase: env.XAI_BASE_URL || 'https://api.x.ai/v1',
-    xaiModel: env.XAI_MODEL || 'grok-4.20-0309-non-reasoning',
-    maxGrokCalls: num(args.maxGrok ?? env.MAX_GROK_CALLS, 80),   // twardy limit wywołań na przebieg (kontrola kosztów)
-    discover: args.discover ?? bool(env.DISCOVERY_ENABLED, true), // web_search: 1 zapytanie na subregion
-    discoveryMax: num(args.discoverMax ?? env.DISCOVERY_MAX, 3),
+    xaiModel: env.XAI_MODEL || 'grok-4.20-0309-non-reasoning',            // teksty postów (+ web_search)
+    // ekstrakcja: najtańszy działający model ze structured output. 01.12.2026 GET /v1/language-models zwraca
+    // jako najtańsze grok-4.20-0309-non-reasoning i grok-4.3 (oba 1,25 / 2,50 USD za 1 mln tokenów) – brak tańszych (fast/mini).
+    xaiExtractModel: env.XAI_EXTRACT_MODEL || env.XAI_MODEL || 'grok-4.20-0309-non-reasoning',
+    monthlyBudgetUsd: num(env.MONTHLY_BUDGET_USD, 5),                     // twardy limit miesięczny liczony z api_usage
+
+    maxGrokCalls: num(args.maxGrok ?? env.MAX_GROK_CALLS, 40),   // twardy limit wywołań na przebieg (kontrola kosztów)
+    discover: args.discover ?? bool(env.DISCOVERY_ENABLED, true), // web_search (drogie: ~0,11 USD/zapytanie)
+    // dni tygodnia z odkrywaniem (1=pon … 7=niedz). Domyślnie tylko poniedziałek. --discover wymusza niezależnie od dnia.
+    discoverForced: args.discover === true,
+    discoveryDays: (env.DISCOVERY_DAYS || '1').split(',').map(Number).filter(n => n >= 1 && n <= 7),
+    discoveryMax: num(args.discoverMax ?? env.DISCOVERY_MAX, 1),
     discoverySubregions: (env.DISCOVERY_SUBREGIONS || 'Trójmiasto,Kaszuby,Kociewie,Żuławy,Powiśle,Bory Tucholskie,Pomorze Środkowe,Północ i Hel').split(',').map(s => s.trim()).filter(Boolean),
     // ceny (USD) – docs.x.ai, 29.11.2026; aktualizuj, gdy xAI zmieni cennik
     price: { in: num(env.PRICE_IN, 1.25), cached: num(env.PRICE_CACHED, 0.20), out: num(env.PRICE_OUT, 2.50), webSearchCall: num(env.PRICE_WEB_SEARCH_CALL, 0.005) },
 
     // --- Supabase (REST / PostgREST, klucz service_role) ---
     supabaseUrl: env.SUPABASE_URL || (local ? 'https://vsiqmzguqyzbedoopbnu.supabase.co' : undefined),
-    supabaseKey: env.SUPABASE_SERVICE_KEY,
+    supabaseKey: pick('SUPABASE_SERVICE_KEY', 'supabase_service_key'),
 
     // --- limity ---
-    maxSources: num(args.limit ?? env.MAX_SOURCES, 60),
+    maxSources: num(args.limit ?? env.MAX_SOURCES, 30),            // rotacja: 210 źródeł / 30 dziennie ≈ cykl 7 dni
     maxPostsPerDay: num(env.MAX_POSTS_PER_DAY, 8),
     maxPerCategory: num(env.MAX_PER_CATEGORY, 2),
     maxPerTown: num(env.MAX_PER_TOWN, 2),
-    pageTextLimit: num(env.PAGE_TEXT_LIMIT, 30000),
+    pageTextLimit: num(env.PAGE_TEXT_LIMIT, 8000),              // tekst strony po odchudzeniu (lib/fetch.js → slimText)
     fetchTimeoutMs: num(env.FETCH_TIMEOUT_MS, 20000),
     userAgent: env.USER_AGENT || 'KaszubskiRadarBot/0.2 (+https://www.facebook.com/profile.php?id=61597095029750)',
     bannerTheme: env.BANNER_THEME || 'cream',

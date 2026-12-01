@@ -21,6 +21,11 @@ function buildReport(ctx) {
     ['Przygotowane posty', stats.posts_prepared], ['Opublikowane posty', stats.posts_published], ['Błędy wyszukiwania', stats.search_errors], ['Błędy publikacji', stats.publish_errors],
   ];
   for (const [k, v] of rows) L.push(`| ${k} | ${v ?? 0} |`);
+  const B = stats.budget;
+  if (B) {
+    L.push('', '## Budżet', '', `Limit miesięczny: **${B.monthly} USD** · wydano w tym miesiącu przed przebiegiem: ${usd(B.spentBefore)} · ten przebieg: ${usd(u.cost)} · zostało: ${usd(B.monthly - B.spentBefore - u.cost)} · przydział na przebieg: ${usd(B.runAllowance)} (pozostały budżet / ${B.daysLeft} dni × 2)`);
+    if (grok.stopReason) L.push('', `> ⚠️ **STOP BUDŻETOWY:** ${grok.stopReason}. Część pracy (ekstrakcja / teksty) pominięta – wywołania Groka wstrzymane.`);
+  }
   L.push('', '## Zużycie API (xAI)', '', `Wywołania: **${grok.calls}** / limit ${cfg.maxGrokCalls} · tokeny wejście ${u.input} (cache ${u.cached}), wyjście ${u.output} · web_search: ${u.webSearch} · **koszt: ${usd(u.cost)}**`, '');
   L.push('| Cel | Wywołania | Wejście | Wyjście | web_search | Koszt |', '|---|---|---|---|---|---|');
   for (const [k, b] of Object.entries(grok.byPurpose)) L.push(`| ${k} | ${b.calls} | ${b.input} | ${b.output} | ${b.webSearch} | ${usd(b.cost)} |`);

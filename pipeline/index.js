@@ -16,7 +16,8 @@ const { log, setSecrets } = require('./lib/log');
 const { openDb } = require('./lib/db');
 const { Grok } = require('./lib/xai');
 const { collectFromSources, discover, recordError } = require('./lib/collect');
-const { runPublishing } = require('./lib/publish');
+const { runPublishing, warsawTime } = require('./lib/publish');
+const { todayWarsaw } = require('./lib/db');
 const { finalize } = require('./lib/report');
 
 function newStats() {
@@ -45,7 +46,18 @@ async function main() {
     const past = await db.markPast();
     if (past) log.info(`Oznaczono jako przeszłe: ${past}`);
 
-    const discoverN = cfg.discover ? Math.min(cfg.discoveryMax, cfg.discoverySubregions.length) : 0;
+    // budżet: koszt z api_usage w bieżącym miesiącu (Europe/Warsaw) → twardy limit MONTHLY_BUDGET_USD + przydział na przebieg
+    await ctx.grok.loadPrices();
+    const monthStart = warsawTime(todayWarsaw().slice(0, 8) + '01', '00:00').toISOString();
+    const spent = await db.monthSpent(monthStart);
+    const b = ctx.grok.setBudget(spent);
+    ctx.stats.budget = { monthly: cfg.monthlyBudgetUsd, spentBefore: spent, left: b.left, daysLeft: b.daysLeft, runAllowance: b.runAllowance, stopped: ctx.grok.stopReason };
+    log.info(`Budżet: wydano w tym miesiącu ${spent.toFixed(4)} / ${cfg.monthlyBudgetUsd} USD; przydział na ten przebieg ${b.runAllowance.toFixed(3)} USD`);
+    if (ctx.grok.stopReason) log.warn('STOP: ' + ctx.grok.stopReason + ' – przebieg bez wywołań Groka.');
+
+    const isoDow = ((new Date(todayWarsaw() + 'T12:00:00Z').getUTCDay() + 6) % 7) + 1;
+    const discoverToday = cfg.discover && (cfg.discoverForced || cfg.discoveryDays.includes(isoDow));
+    const discoverN = discoverToday && !ctx.grok.stopReason ? Math.min(cfg.discoveryMax, cfg.discoverySubregions.length) : 0;
     const extractBudget = Math.max(0, cfg.maxGrokCalls - 1 - discoverN); // 1 wywołanie zostaje na teksty postów
     const sources = await db.listSources({ limit: cfg.maxSources, ids: cfg.args.ids });
     log.info(`Źródła do sprawdzenia: ${sources.length}; budżet Groka: ekstrakcja ${extractBudget}, odkrywanie ${discoverN}, teksty 1`);
@@ -54,14 +66,16 @@ async function main() {
     await collectFromSources(ctx, sources, extractBudget);
     ctx.reserve = 1;
     if (discoverN) {
-      // rotacja subregionów: przy DISCOVERY_MAX=3 i 8 subregionach każdy jest przeszukiwany co ~3 dni (kontrola kosztu web_search)
-      const subs = cfg.discoverySubregions, day = Math.floor(Date.now() / 864e5);
+      // rotacja subregionów co tydzień: przy DISCOVERY_MAX=1 i 8 subregionach każdy subregion raz na ~8 tygodni (web_search ≈ 0,11 USD/zapytanie)
+      const subs = cfg.discoverySubregions, day = Math.floor(Date.now() / (7 * 864e5));
       const start = (day * discoverN) % subs.length;
       const todays = Array.from({ length: discoverN }, (_, i) => subs[(start + i) % subs.length]);
       await discover(ctx, cfg.args.discoverMax !== undefined || process.env.DISCOVERY_ROTATE === 'false' ? subs.slice(0, discoverN) : todays);
+      ctx.stats.discovered_today = true;
     }
     ctx.reserve = 0;
-    await runPublishing(ctx);
+    if (ctx.grok.stopReason && /miesięczny/.test(ctx.grok.stopReason)) log.warn('Budżet miesięczny wyczerpany – pomijam teksty postów (brak wywołań Groka).');
+    else await runPublishing(ctx);
     if (ctx.stats.errors.length) status = 'partial';
   } catch (e) {
     status = 'failed';

@@ -30,12 +30,49 @@ function htmlToText(html, baseUrl) {
 
 const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
 
-async function fetchText(url, cfg, extraHeaders = {}) {
-  const res = await fetch(url, {
+const MONTHS_RE = /(stycz|lut|marc|kwie|maj|czerw|lip|sierp|wrze|październ|pazdziern|listopad|grud)/i;
+const DATE_RE = /\b\d{1,2}[.\/\-]\d{1,2}([.\/\-]\d{2,4})?\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+(stycz|lut|marc|kwie|maj|czerw|lip|sierp|wrze|październ|pazdziern|listopad|grud)/i;
+
+/**
+ * Odchudzenie tekstu przed Grokiem (koszt ∝ liczba tokenów):
+ *  - usuwa krótkie linie menu, linie składające się tylko z daty/liczb, powtórzenia,
+ *  - zostawia adresy URL tylko przy linkach z dłuższym opisem (prawdopodobne podstrony wydarzeń),
+ *  - gdy nadal za długo: wybiera okna ±2 linie wokół linii z datą (tam są wydarzenia), potem tnie do limitu.
+ * Hash liczony z tego tekstu jest stabilniejszy niż z surowego HTML → częściej „bez zmian” = bez Groka.
+ */
+function navUrl(u) {
+  try { const p = new URL(u).pathname.replace(/\/+$/, ''); const segs = p.split('/').filter(Boolean); return segs.length <= 1 && !/\d/.test(p); } catch { return true; }
+}
+function slimText(text, limit) {
+  const seen = new Set(); const lines = [];
+  for (let l of text.split('\n')) {
+    l = l.replace(/\s+/g, ' ').trim();
+    l = l.replace(/\s*\[(https?:[^\]]+)\]/g, (m, u) => navUrl(u) ? '' : m); // linki menu (/, /kontakt) → bez URL; podstrony wydarzeń zostają
+    if (l.length < 4 || /^[\d\s.:\-\/|]+$/.test(l)) continue;
+    const key = l.toLowerCase(); if (seen.has(key)) continue; seen.add(key);
+    lines.push(l);
+  }
+  let out = lines.join('\n');
+  if (out.length <= limit) return out;
+  const keep = new Set();
+  lines.forEach((l, i) => { if (DATE_RE.test(l) || MONTHS_RE.test(l) && /\d/.test(l)) for (let k = i - 2; k <= i + 2; k++) if (k >= 0 && k < lines.length) keep.add(k); });
+  if (keep.size) out = [...keep].sort((a, b) => a - b).map(i => lines[i]).join('\n');
+  return out.slice(0, limit);
+}
+
+async function fetchText(url, cfg, extraHeaders = {}, attempt = 1) {
+  let res;
+  try {
+    res = await fetch(url, {
     redirect: 'follow',
     headers: { 'User-Agent': cfg.userAgent, 'Accept-Language': 'pl,en;q=0.5', Accept: 'text/html,application/xhtml+xml,application/rss+xml,application/json;q=0.9,*/*;q=0.8', ...extraHeaders },
     signal: AbortSignal.timeout(cfg.fetchTimeoutMs),
-  });
+    });
+  } catch (e) {
+    // chwilowe błędy sieci (ECONNRESET, ETIMEDOUT…) – jedna ponowna próba po 3 s
+    if (attempt < 2) { await new Promise(r => setTimeout(r, 3000)); return fetchText(url, cfg, extraHeaders, attempt + 1); }
+    throw e;
+  }
   const body = res.status === 304 ? '' : await res.text();
   return { status: res.status, body, finalUrl: res.url || url, etag: res.headers.get('etag'), lastModified: res.headers.get('last-modified'), contentType: res.headers.get('content-type') || '' };
 }
@@ -65,7 +102,7 @@ async function fetchSource(src, cfg) {
   try {
     if (src.fetch_method === 'wp_json') {
       const wp = await tryWordPress(src, cfg);
-      if (wp) { const text = wp.text.slice(0, cfg.pageTextLimit); return { ok: true, status: 200, text, hash: sha256(text), url: wp.endpoint }; }
+      if (wp) { const text = slimText(wp.text, cfg.pageTextLimit); return { ok: true, status: 200, text, hash: sha256(text), url: wp.endpoint }; }
     }
     const url = (src.fetch_method === 'rss' && src.rss_url) ? src.rss_url : src.url;
     const headers = {};
@@ -74,7 +111,7 @@ async function fetchSource(src, cfg) {
     const r = await fetchText(url, cfg, headers);
     if (r.status === 304) return { ok: true, status: 304, unchanged: true, url };
     if (r.status < 200 || r.status >= 400 || !r.body) return { ok: false, status: r.status, url, error: 'HTTP ' + r.status };
-    const text = htmlToText(r.body, r.finalUrl).slice(0, cfg.pageTextLimit);
+    const text = slimText(htmlToText(r.body, r.finalUrl), cfg.pageTextLimit);
     if (text.length < 200) return { ok: false, status: r.status, url, error: 'za mało treści (' + text.length + ' znaków) – strona renderowana JS lub blokada' };
     return { ok: true, status: r.status, text, hash: sha256(text), etag: r.etag, lastModified: r.lastModified, url: r.finalUrl };
   } catch (e) {
@@ -82,4 +119,4 @@ async function fetchSource(src, cfg) {
   }
 }
 
-module.exports = { fetchSource, fetchText, htmlToText, sha256 };
+module.exports = { fetchSource, fetchText, htmlToText, slimText, sha256 };

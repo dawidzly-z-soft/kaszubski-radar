@@ -3,10 +3,10 @@
 Potok działa raz dziennie na GitHub Actions (bez n8n i bez serwera VPS):
 
 1. **Start**: wpis w tabeli `runs`, wydarzenia, które już się odbyły, dostają status `past` (`kr_mark_past`).
-2. **Źródła**: aktywne wpisy z tabeli `sources` przez Supabase REST (klucz service_role). Domyślnie 60 dziennie, w kolejności priorytetu i najdawniej sprawdzanych, więc wszystkie 210 źródeł są obsłużone w ciągu kilku dni.
+2. **Źródła**: aktywne wpisy z tabeli `sources` przez Supabase REST (klucz service_role). Domyślnie 30 dziennie, najdawniej sprawdzane najpierw, więc wszystkie 210 źródeł są obsłużone w ok. 7 dni.
 3. **Pobranie**: RSS, WordPress REST albo HTML zamieniony na tekst, z SHA-256 treści. **Strona bez zmian = brak wywołania Groka.**
 4. **Ekstrakcja**: Grok (`grok-4.20-0309-non-reasoning`, `https://api.x.ai/v1/responses`, JSON Schema) zwraca wydarzenia z dosłownymi cytatami dowodowymi.
-5. **Odkrywanie**: Grok z narzędziem `web_search`, domyślnie 3 subregiony dziennie w rotacji. Każdy kandydat jest sprawdzany na **pobranej przez nas** stronie źródła.
+5. **Odkrywanie**: Grok z narzędziem `web_search`, domyślnie **raz w tygodniu (poniedziałek), 1 zapytanie**, subregiony w rotacji. Każdy kandydat jest sprawdzany na **pobranej przez nas** stronie źródła.
 6. **Weryfikacja i antyduplikacja**: `src/verify.js` i `src/dedupe.js` z etapu 1.
    - Nic nie jest wymyślane. Data, godzina i cena muszą mieć cytat w tekście źródła.
    - Brak biletów daje tekst „Informacja o biletach u organizatora”.
@@ -35,7 +35,7 @@ pipeline/lib/log.js           logi z ukrywaniem sekretów
 pipeline/selftest.js          test offline potoku
 src/                          reguły z etapu 1 (weryfikacja, duplikaty, skład posta, symbole)
 banner/                       szablon SVG, motyw cream, 11 symboli, generator
-sql/                          schemat bazy (już wgrany w Supabase) + seed 210 źródeł
+sql/                          001 schemat, 002 seed 210 źródeł, 003 uprawnienia service_role (wszystko już wgrane w Supabase)
 n8n/                          ARCHIWUM etapu 1 – nieużywane (decyzja: GitHub Actions)
 ```
 
@@ -48,6 +48,12 @@ n8n/                          ARCHIWUM etapu 1 – nieużywane (decyzja: GitHub 
    git push -u origin main
    ```
    Katalog `.secrets/` jest w `.gitignore` i nie trafi do repozytorium. Sprawdź to przed pushem: `git ls-files | grep -i secret` nie może nic zwrócić.
+
+## Baza: uprawnienia service_role
+
+Po wgraniu `001_schema.sql` i `002_seed_sources.sql` trzeba jeszcze uruchomić **`sql/003_grants.sql`** (SQL Editor). Plik nadaje roli `service_role` uprawnienia do schematu `public`: tabele, sekwencje, funkcje i domyślne uprawnienia dla przyszłych obiektów. Bez tego Supabase REST zwraca „permission denied”. Na projekcie `vsiqmzguqyzbedoopbnu` zostało to już wykonane 01.12.2026.
+
+Klucz `sb_secret_…` nie jest tokenem JWT. `@supabase/supabase-js` wysyła go w nagłówku `apikey` (i w `Authorization`), a bramka Supabase go akceptuje. Sprawdzone lokalnie: REST 200, odczyt i zapis wszystkich tabel.
 
 ## 2. Sekrety w GitHubie
 
@@ -70,10 +76,14 @@ Na tej samej stronie, zakładka **Variables → New repository variable**:
 | Nazwa | Domyślnie | Znaczenie |
 |---|---|---|
 | `PUBLISH_ENABLED` | `false` | **`true` = publikacja na Facebooku** |
-| `MAX_SOURCES` | `60` | źródeł na przebieg |
-| `MAX_GROK_CALLS` | `80` | twardy limit wywołań Groka na przebieg (kontrola kosztu) |
+| `MONTHLY_BUDGET_USD` | `5` | **twardy limit miesięczny** (suma `api_usage` w bieżącym miesiącu); po przekroczeniu przebieg działa bez Groka i raport to zgłasza |
+| `MAX_SOURCES` | `30` | źródeł na przebieg (rotacja: najdawniej sprawdzane najpierw, 210 źródeł ≈ 7 dni) |
+| `MAX_GROK_CALLS` | `40` | twardy limit wywołań Groka na przebieg (kontrola kosztu) |
 | `MAX_POSTS_PER_DAY` | `8` | limit postów dziennie |
-| `DISCOVERY_MAX` | `3` | zapytań web_search dziennie (rotacja subregionów) |
+| `DISCOVERY_MAX` | `1` | zapytań web_search w dniu odkrywania (ok. 0,11 USD każde) |
+| `DISCOVERY_DAYS` | `1` | dni odkrywania (1=pon … 7=niedz, np. `1,4`) |
+| `XAI_EXTRACT_MODEL` | jak `XAI_MODEL` | model do ekstrakcji (najtańszy dostępny) |
+| `PAGE_TEXT_LIMIT` | `8000` | max znaków tekstu strony wysyłanych do Groka |
 | `SCHEDULE_POSTS` | `true` | planowanie postów na sloty 08:00–20:00 (`false` = publikacja od razu) |
 | `XAI_MODEL` | `grok-4.20-0309-non-reasoning` | model |
 
@@ -93,6 +103,16 @@ Na tej samej stronie, zakładka **Variables → New repository variable**:
 5. Wyłączenie publikacji = `PUBLISH_ENABLED` z powrotem na `false` (albo usunięcie zmiennej).
 
 Ręczne uruchomienie z zaznaczonym „Tryb testowy” nigdy nie publikuje, nawet przy `PUBLISH_ENABLED=true`.
+
+## Koszty i budżet
+
+* Twardy limit: `MONTHLY_BUDGET_USD` (domyślnie 5 USD), liczony z tabeli `api_usage` od 1. dnia miesiąca (Europe/Warsaw). Przydział na jeden przebieg to pozostały budżet podzielony przez pozostałe dni i pomnożony przez 2. Po wyczerpaniu przydziału ekstrakcja się zatrzymuje, a po wyczerpaniu budżetu miesięcznego przebieg działa całkiem bez Groka. Raport pokazuje sekcję „Budżet” i ewentualny STOP.
+* Koszty są liczone z pola `cost_in_usd_ticks` zwracanego przez xAI (1 tick = 1e-10 USD), a ceny modeli są pobierane z `GET /v1/language-models`.
+* Oszczędności:
+  * strona bez zmian (hash odchudzonego tekstu) nie trafia do Groka,
+  * tekst strony jest obcinany do 8000 znaków (menu, powtórzenia i same daty są usuwane; zostają fragmenty wokół dat),
+  * teksty wszystkich postów dnia powstają w jednym wywołaniu,
+  * web_search jest raz w tygodniu.
 
 ## Godzina uruchomienia
 
