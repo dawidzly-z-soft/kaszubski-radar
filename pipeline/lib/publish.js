@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { pickForToday, reminderDecision, dailyQuota, evidenceFound } = require('../../src/verify');
+const { pickForToday, reminderDecision, dailyQuota, splitByPlacePreference, evidenceFound } = require('../../src/verify');
 const { composePost, validateCopy, hashtags } = require('../../src/compose');
 const { generateBanner } = require('../../banner/generate-banner');
 const { SYS_COPY_BATCH, COPY_SCHEMA } = require('./prompts');
@@ -103,19 +103,21 @@ async function runPublishing(ctx) {
   const isTop = e => (e.kashubian_score || 0) >= (cfg.earlyReminderMinScore || 3);
   let tooEarly = queue.filter(e => !isTop(e) && e.start_date > horizon);
   const inHorizon = queue.filter(e => !tooEarly.includes(e));
-  const kasQueue = inHorizon.filter(isKas);
-  let nonQueue = inHorizon.filter(e => !isKas(e));
+  // Z jednego miejsca/organizatora tylko wydarzenia o najwyższej ocenie kaszubskości (jeśli ≥ 2);
+  // pozostałe z tego miejsca oraz niekaszubskie – wyłącznie do dobicia minimum.
+  const { lead, reserve } = splitByPlacePreference(inHorizon);
+  const kasQueue = lead;
+  let nonQueue = reserve;
   const kasToday = todays.filter(t => (t.kashubian_score || 0) >= 2).length;
   const nonToday = todays.filter(t => (t.kashubian_score || 0) < 2).length;
   const room = Math.max(0, cfg.maxPostsPerDay - already);
-  // kaszubskie: zawsze w ramach limitu dziennego i limitu na przebieg (w ostatnim slocie limit na przebieg = brak do minimum, jeśli większy)
   const kasCap = Math.min(room, Math.max(cfg.maxPostsPerRun, quota.target));
   const limits = { maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown, catCount, townCount, uncappedCategories: ['kaszuby'] };
-  let picked = pickForToday(kasQueue, { ...limits, maxTotal: kasCap }).picked;
-  if (picked.length < kasCap && kasQueue.length > picked.length)
-    picked = picked.concat(pickForToday(kasQueue.filter(e => !picked.some(p => p.id === e.id)), { maxTotal: kasCap - picked.length, maxPerCategory: 99, maxPerTown: 99, uncappedCategories: ['kaszuby'] }).picked);
+  let picked = pickForToday(lead, { ...limits, maxTotal: kasCap, keepOrder: true }).picked;
+  if (picked.length < kasCap && lead.length > picked.length)
+    picked = picked.concat(pickForToday(lead.filter(e => !picked.some(p => p.id === e.id)), { maxTotal: kasCap - picked.length, maxPerCategory: 99, maxPerTown: 99, uncappedCategories: ['kaszuby'], keepOrder: true }).picked);
 
-  // niekaszubskie: dobijają do minimum + maks. 1 ponad
+  // rezerwa (słabsze z tego samego miejsca + niekaszubskie): tylko gdy brakuje do minimum + maks. 1 ponad
   const stillNeed = Math.max(0, cfg.minPostsPerDay - already - picked.length);
   const nonAllowedToday = stillNeed + (cfg.maxNonKashubianExtra || 1);
   const nonRoom = Math.max(0, Math.min(room - picked.length, nonAllowedToday));
@@ -124,7 +126,7 @@ async function runPublishing(ctx) {
   const want = Math.max(quota.target, stillNeed) - picked.length; // w slocie tyle, by rozłożyć brak; w ostatnim = cały brak
   const nonWant = Math.max(0, Math.min(nonRoom, Math.max(0, want)));
   if (nonWant > 0) {
-    let more = pickForToday(nonQueue, { ...limits2, maxTotal: nonWant }).picked;
+    let more = pickForToday(nonQueue, { ...limits2, maxTotal: nonWant, keepOrder: true }).picked;
     // jeśli za mało (limity miejscowości/kategorii albo horyzont) – poluzuj, żeby dobić minimum
     if (more.length < nonWant) {
       const left = nonQueue.filter(e => !more.some(p => p.id === e.id));

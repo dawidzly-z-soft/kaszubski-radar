@@ -67,7 +67,13 @@ function verifyEvent(event, observations = [], sourceTexts = {}, opts = {}) {
     const vals = [...new Set(obs.map(o => o.extracted[key]).filter(Boolean).map(v => key === 'town' ? plain(v) : v))];
     if (vals.length > 1) hold(`sprzeczne źródła w polu ${key}: ${vals.join(' / ')}`);
   }
-  if (!official.length && obs.length < 2) hold('brak źródła oficjalnego i brak drugiego, niezależnego potwierdzenia');
+  if (!official.length && obs.length < 2) {
+    // Dla typowo/wyraźnie kaszubskich (score ≥ 2) jedno publiczne źródło wystarczy, JEŚLI są data, miejscowość i miejsce.
+    // Inaczej mechanizm wstrzymywał np. koncerty kaszubskie z kalendarzy regionalnych, czekając na drugie potwierdzenie.
+    if ((f.kashubian_score || 0) >= 2 && f.venue && f.town && isDate(f.start_date))
+      reasons.push('INFO: jedno źródło nieoficjalne, ale wydarzenie kaszubskie ma datę, miejscowość i miejsce – dopuszczone do kolejki');
+    else hold('brak źródła oficjalnego i brak drugiego, niezależnego potwierdzenia');
+  }
 
   // 8. pewność
   let confidence = 0.5 + (official.length ? 0.3 : 0) + Math.min(obs.length - 1, 2) * 0.05 + (f.start_time ? 0.05 : 0) + (f.venue ? 0.05 : 0);
@@ -128,10 +134,37 @@ function dailyQuota({ hour, already = 0, minPosts = 3, maxPerRun = 2, lastHour =
   return { remainingSlots, needed, target, isLast };
 }
 
+/** Klucz miejsca/organizatora: najpierw organizator, potem miejsce, potem miejscowość. */
+function placeKey(e) { return plain(e.organizer || e.venue || e.town || '') || 'inne'; }
+
+/**
+ * Z jednego miejsca/organizatora bierzemy tylko wydarzenia o NAJWYŻSZEJ ocenie kaszubskości,
+ * o ile ta ocena jest ≥ minLeadScore (domyślnie 2). Pozostałe (słabsze z tego miejsca oraz niekaszubskie)
+ * trafiają do rezerwy – publikowane tylko, gdy brakuje do dziennego minimum.
+ * W ramach grupy wiodącej: najpierw najbliższe terminy.
+ */
+function splitByPlacePreference(events, minLeadScore = 2) {
+  const groups = new Map();
+  for (const e of events) {
+    const k = placeKey(e);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(e);
+  }
+  const lead = [], reserve = [];
+  for (const list of groups.values()) {
+    const max = Math.max(0, ...list.map(e => e.kashubian_score || 0));
+    if (max >= minLeadScore) {
+      for (const e of list) ((e.kashubian_score || 0) === max ? lead : reserve).push(e);
+    } else reserve.push(...list);
+  }
+  const byDate = (a, b) => a.start_date.localeCompare(b.start_date) || ((b.kashubian_score || 0) - (a.kashubian_score || 0));
+  return { lead: lead.sort(byDate), reserve: reserve.sort(byDate) };
+}
+
 function pickForToday(verified, opts = {}) {
   const maxTotal = opts.maxTotal ?? 8, maxPerCategory = opts.maxPerCategory ?? 2, maxPerTown = opts.maxPerTown ?? 2;
   const uncapped = new Set(opts.uncappedCategories || []); // np. 'kaszuby' – bez limitu kategorii (profil strony)
-  const sorted = [...verified].sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || (a.importance - b.importance) || a.start_date.localeCompare(b.start_date));
+  const sorted = opts.keepOrder ? [...verified] : [...verified].sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || a.start_date.localeCompare(b.start_date) || (a.importance - b.importance));
   const byCat = new Map(); for (const e of sorted) { if (!byCat.has(e.category)) byCat.set(e.category, []); byCat.get(e.category).push(e); }
   const picked = [], catCount = { ...(opts.catCount || {}) }, townCount = { ...(opts.townCount || {}) }; // opts.*Count = już opublikowane dziś
   // round-robin po kategoriach
@@ -152,4 +185,4 @@ function pickForToday(verified, opts = {}) {
   return { picked: slots, deferred: verified.length - picked.length };
 }
 
-module.exports = { verifyEvent, reminderDecision, pickForToday, dailyQuota, evidenceFound, TICKETS_DEFAULT };
+module.exports = { verifyEvent, reminderDecision, pickForToday, dailyQuota, splitByPlacePreference, placeKey, evidenceFound, TICKETS_DEFAULT };

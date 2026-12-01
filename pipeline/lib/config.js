@@ -81,8 +81,8 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
       'kaszubskie muzea i skanseny: Muzeum Kaszubskie Kartuzy, Kaszubski Park Etnograficzny Wdzydze, Muzeum Piśmiennictwa Wejherowo – warsztaty haftu, tabaki, rękodzieła',
       'folklor kaszubski: zespoły regionalne, kolędy i kolędnicy kaszubscy, gawędy, festiwale folkloru, wëdarzenia w gminach kaszubskich',
     ].join('|')).split('|').map(s => s.trim()).filter(Boolean),
-    kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.5),   // część dziennej rotacji zarezerwowana dla źródeł kaszubskich
-    kashubianRecheckHours: num(env.KASHUBIAN_RECHECK_HOURS, 20),  // źródło kaszubskie sprawdzane co ~dzień
+    kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.4),   // część dziennej rotacji dla źródeł kaszubskich (reszta – cykl tygodniowy pozostałych)
+    kashubianRecheckHours: num(env.KASHUBIAN_RECHECK_HOURS, 36),  // źródła kaszubskie co ~1,5 dnia (częściej niż reszta, nie wszystkie codziennie)
     minPostHour: num(env.MIN_POST_HOUR, 19),                       // ostatni slot dnia (dobija brakujące do minimum)
     minPostsPerDay: num(env.MIN_POSTS_PER_DAY, 3),                 // minimum postów GŁÓWNYCH dziennie (przypomnienia się nie wliczają)
     maxNonKashubianExtra: num(env.MAX_NON_KASHUBIAN_EXTRA, 1),     // maks. 1 post niekaszubski ponad minimum
@@ -97,7 +97,7 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     supabaseKey: pick('SUPABASE_SERVICE_KEY', 'supabase_service_key'),
 
     // --- limity ---
-    maxSources: num(args.limit ?? env.MAX_SOURCES, 30),            // rotacja: 210 źródeł / 30 dziennie ≈ cykl 7 dni
+    maxSources: num(args.limit ?? env.MAX_SOURCES, 40),            // rotacja: ~16 kaszubskich + ~24 pozostałe; pozostałe ≈ raz na tydzień, kaszubskie częściej
     maxPostsPerDay: num(env.MAX_POSTS_PER_DAY, 8),
     maxPostsPerRun: num(env.MAX_POSTS_PER_RUN, 2),
     maxPerCategory: num(env.MAX_PER_CATEGORY, 2),

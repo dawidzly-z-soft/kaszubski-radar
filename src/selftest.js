@@ -3,7 +3,7 @@
 const assert = require('assert');
 const { fingerprint, titleSimilarity } = require('./normalize');
 const { findDuplicate } = require('./dedupe');
-const { verifyEvent, reminderDecision, pickForToday, dailyQuota } = require('./verify');
+const { verifyEvent, reminderDecision, pickForToday, dailyQuota, splitByPlacePreference } = require('./verify');
 const { composePost, validateCopy } = require('./compose');
 const { resolveCategory } = require('./symbols');
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('✔', name); };
@@ -125,5 +125,25 @@ ok('quota: rozkład 3 postów na 4 sloty, ostatni dobija brak', () => {
   assert.deepStrictEqual(dailyQuota({ hour: 19, already: 1 }), { remainingSlots: 1, needed: 2, target: 2, isLast: true });
   assert.deepStrictEqual(dailyQuota({ hour: 20, already: 2 }), { remainingSlots: 1, needed: 1, target: 1, isLast: true });
   assert.strictEqual(dailyQuota({ hour: 19, already: 3 }).target, 0);
+});
+ok('portal, 1 źródło, wydarzenie kaszubskie z datą/miejscem → verified', () => {
+  const r = verifyEvent({ ...ev, kashubian_score: 3 }, [{ ...obsOff[0], is_official: false }], txt, { today });
+  assert.strictEqual(r.status, 'verified');
+});
+ok('portal, 1 źródło, kaszubskie bez miejsca → nadal wstrzymane', () => {
+  assert.strictEqual(verifyEvent({ ...ev, venue: null, kashubian_score: 3 }, [{ ...obsOff[0], is_official: false }], txt, { today }).status, 'needs_review');
+});
+ok('z jednego miejsca tylko najwyższa ocena kaszubskości; niekaszubskie z NCK idą do rezerwy', () => {
+  const nck = (i, sc, title, date) => ({ id: 'N'+i, title, organizer: 'Nadbałtyckie Centrum Kultury', venue: 'NCK – Ratusz', town: 'Gdańsk', start_date: date, kashubian_score: sc, category: 'inne', importance: 2 });
+  const kart = { id: 'K1', title: 'Tatczëzna', organizer: 'Muzeum Kaszubskie', venue: 'Muzeum Kaszubskie', town: 'Kartuzy', start_date: '2026-12-08', kashubian_score: 3, category: 'kaszuby', importance: 2 };
+  const { lead, reserve } = splitByPlacePreference([
+    nck(1, 0, 'Gala wolontariatu', '2026-12-04'),
+    nck(2, 0, 'EUROSHORTS', '2026-12-05'),
+    nck(3, 3, 'Wieczór kaszubski w NCK', '2026-12-20'),
+    kart,
+  ]);
+  assert.deepStrictEqual(lead.map(e => e.id).sort(), ['K1', 'N3']);
+  assert.deepStrictEqual(reserve.map(e => e.id).sort(), ['N1', 'N2']);
+  assert.ok(lead[0].start_date <= lead[1].start_date, 'w grupie wiodącej bliższe terminy pierwsze');
 });
 console.log(`\n${n} testów OK`);

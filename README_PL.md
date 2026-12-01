@@ -54,8 +54,8 @@ n8n/                          ARCHIWUM etapu 1 – nieużywane (decyzja: GitHub 
 Radar skupia się na kulturze Kaszubów jako mniejszości etnicznej (język kaszubski, folklor, zespoły regionalne, haft, tabaka, ZKP i oddziały, kaszubskie muzea, Instytut Kaszubski, Radio Kaszëbë, Zjazd Kaszubów, msze po kaszubsku, gminy kaszubskie).
 
 * **Ocena `kashubian_score` 0–3** (kolumna w `events`, migracja `sql/004_kashubian.sql`): 3 = typowo kaszubskie, 2 = wyraźny wątek kaszubski, 1 = teren Kaszub bez kaszubskiej treści, 0 = brak związku. Ocenę podaje Grok przy ekstrakcji, a kod (`src/kashubian.js`) sprawdza ją słowami-kluczami: ocena ≥ 2 wymaga kaszubskiego słowa w danych wydarzenia lub fragmencie źródła, inaczej spada do 1. Uzasadnienie trafia do `kashubian_reason`.
-* **Kolejka**: najpierw wydarzenia z oceną 3, potem 2 (kategoria `kaszuby` bez limitu 2/dzień). **Minimum 3 posty GŁÓWNE dziennie** (przypomnienia się nie wliczają). Niekaszubskie (ocena 0–1) wychodzą tylko, gdy brakuje do tego minimum, plus maks. 1 ponad. Rozkład na sloty 08 / 12 / 16 / 19: każdy przebieg bierze część brakującej liczby, ostatni (19:00) dobija resztę. Limity 2/miejscowość i 2/kategoria oraz horyzont 30 dni ustępują, gdy inaczej nie da się dobić do 3. Gdy w kolejce nie ma zweryfikowanych wydarzeń, raport to zgłasza (nic nie jest wymyślane).
-* **Źródła**: kolumna `sources.kashubian`. Źródła kaszubskie (16) dostają do połowy dziennej rotacji (`KASHUBIAN_SOURCE_SHARE=0.5`) i są sprawdzane co ok. dzień (`KASHUBIAN_RECHECK_HOURS=20`); bez zmian na stronie = bez Groka. ZKP (kaszubi.pl) jest czytane z publicznego API JSON, z którego korzysta ich strona.
+* **Kolejka**: najpierw wydarzenia z oceną 3, potem 2 (kategoria `kaszuby` bez limitu 2/dzień). Gdy z jednego miejsca lub od jednego organizatora jest wiele wydarzeń, do kolejki wiodącej trafiają tylko te o najwyższej ocenie kaszubskości; pozostałe z tego miejsca – wyłącznie gdy brakuje do dziennego minimum. Preferowane są bliższe terminy i różnorodność miejsc. **Minimum 3 posty GŁÓWNE dziennie** (przypomnienia się nie wliczają). Niekaszubskie (ocena 0–1) wychodzą tylko, gdy brakuje do tego minimum, plus maks. 1 ponad. Rozkład na sloty 08 / 12 / 16 / 19: każdy przebieg bierze część brakującej liczby, ostatni (19:00) dobija resztę. Limity 2/miejscowość i 2/kategoria oraz horyzont 30 dni ustępują, gdy inaczej nie da się dobić do 3. Gdy w kolejce nie ma zweryfikowanych wydarzeń, raport to zgłasza (nic nie jest wymyślane).
+* **Źródła**: kolumna `sources.kashubian`. Źródła kaszubskie (ok. 28) dostają 40% dziennej rotacji (`KASHUBIAN_SOURCE_SHARE=0.4`, przy `MAX_SOURCES=40` to ok. 16 kaszubskich + 24 pozostałe). Kaszubskie są sprawdzane co ok. 1,5 dnia (`KASHUBIAN_RECHECK_HOURS=36`), pozostałe raz w tygodniu. Strona bez zmian (hash) nie idzie do Groka. ZKP (kaszubi.pl) jest czytane z publicznego API JSON, z którego korzysta ich strona.
 * **Wyszukiwanie w sieci** (poniedziałek, 1 zapytanie): kaszubskie tematy po polsku i po kaszubsku, rotacja co tydzień (`DISCOVERY_TOPICS`, tematy rozdzielone `|`).
 * **Teksty**: wyłącznie po polsku – bot nie pisze po kaszubsku (walidator odrzuca kaszubskie słowa spoza tytułu/nazw ze źródła). Każdy post i przypomnienie kończy się stałą linią (przed hashtagami): „Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly”.
 * Zdjęcie profilowe strony: `assets/profilowe-kaszubski-radar.png` (ustawiane ręcznie na Facebooku).
@@ -99,7 +99,7 @@ Na tej samej stronie, zakładka **Variables → New repository variable**:
 |---|---|---|
 | `PUBLISH_ENABLED` | `false` | **`true` = publikacja na Facebooku** |
 | `MONTHLY_BUDGET_USD` | `5` | **twardy limit miesięczny** (suma `api_usage` w bieżącym miesiącu); po przekroczeniu przebieg działa bez Groka i raport to zgłasza |
-| `MAX_SOURCES` | `30` | źródeł na przebieg (rotacja: najdawniej sprawdzane najpierw, 210 źródeł ≈ 7 dni) |
+| `MAX_SOURCES` | `40` | źródeł na przebieg (ok. 16 kaszubskich + 24 pozostałe; pozostałe ≈ raz na tydzień) |
 | `MAX_GROK_CALLS` | `40` | twardy limit wywołań Groka na przebieg (kontrola kosztu) |
 | `MAX_POSTS_PER_DAY` | `8` | limit postów dziennie |
 | `DISCOVERY_MAX` | `1` | zapytań web_search w dniu odkrywania (ok. 0,11 USD każde) |
@@ -108,7 +108,8 @@ Na tej samej stronie, zakładka **Variables → New repository variable**:
 | `PAGE_TEXT_LIMIT` | `8000` | max znaków tekstu strony wysyłanych do Groka |
 | `MIN_POSTS_PER_DAY` | `3` | minimum postów głównych dziennie (przypomnienia się nie wliczają) |
 | `MAX_NON_KASHUBIAN_EXTRA` | `1` | maks. 1 post niekaszubski ponad minimum (reszta niekaszubskich tylko, gdy brakuje do 3) |
-| `KASHUBIAN_SOURCE_SHARE` | `0.5` | część dziennej rotacji źródeł dla źródeł kaszubskich |
+| `KASHUBIAN_SOURCE_SHARE` | `0.4` | część dziennej rotacji dla źródeł kaszubskich |
+| `KASHUBIAN_RECHECK_HOURS` | `36` | źródło kaszubskie ponownie nie wcześniej niż po tylu godzinach |
 | `DISCOVERY_TOPICS` | 4 tematy kaszubskie | tematy cotygodniowego wyszukiwania, rozdzielone `|` |
 | `MAX_POSTS_PER_RUN` | `2` | postów na jedno uruchomienie publikujące (4 uruchomienia × 2 = 8 dziennie) |
 | `SCHEDULE_POSTS` | `false` | eksperymentalne planowanie przez Graph (`scheduled_publish_time`); nieprzetestowane na żywo, domyślnie wyłączone |
@@ -163,7 +164,7 @@ Założenia:
 
 W pierwszym tygodniu żadne źródło nie ma jeszcze zapisanego hasha, więc koszty są bliżej scenariusza pesymistycznego.
 
-Profil kaszubski nie zwiększa liczby źródeł na dzień (nadal 30, z czego do 15 kaszubskich), więc szacunek zostaje: ok. 2,2–3,8 USD/mies. Kaszubskie portale zmieniają się codziennie, co daje ok. +6 ekstrakcji dziennie względem samej rotacji (≈ +0,9 USD/mies. w najgorszym razie), a 4 uruchomienia publikujące to ok. +0,15 USD. Twardy limit 5 USD zostaje.
+Przy 40 źródłach dziennie koszt zależy od tego, ile stron się zmieniło (niezmienione nie idą do Groka). Realnie ok. 12–18 ekstrakcji/dzień → ok. 2,5–3,3 USD/mies. (ekstrakcja + teksty postów z 4 przebiegów + cotygodniowe wyszukiwanie). Pesymistycznie (więcej zmian) ok. 4,5–4,8 USD/mies. Twardy limit 5 USD zostaje.
 
 ## Godzina uruchomienia
 

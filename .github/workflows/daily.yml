@@ -62,7 +62,7 @@ jobs:
       PUBLISH_ONLY: ${{ (github.event_name == 'schedule' && github.event.schedule != '0 5 * * *') || inputs.mode == 'publish' }}
       MAX_POSTS_PER_RUN: ${{ ((github.event_name == 'schedule' && github.event.schedule == '0 5 * * *') || inputs.mode == 'collect') && '0' || (inputs.max_posts || vars.MAX_POSTS_PER_RUN || '2') }}
       XAI_MODEL: ${{ vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
-      MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '30' }}
+      MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '40' }}
       MAX_GROK_CALLS: ${{ inputs.max_grok_calls || vars.MAX_GROK_CALLS || '40' }}
       MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '5' }}
       MAX_POSTS_PER_DAY: ${{ vars.MAX_POSTS_PER_DAY || '8' }}
@@ -75,8 +75,8 @@ jobs:
       # profil kaszubski (opis w README_PL → „Profil kaszubski”)
       MIN_POSTS_PER_DAY: ${{ vars.MIN_POSTS_PER_DAY || '3' }}
       MAX_NON_KASHUBIAN_EXTRA: ${{ vars.MAX_NON_KASHUBIAN_EXTRA || '1' }}
-      KASHUBIAN_SOURCE_SHARE: ${{ vars.KASHUBIAN_SOURCE_SHARE || '0.5' }}
-      KASHUBIAN_RECHECK_HOURS: ${{ vars.KASHUBIAN_RECHECK_HOURS || '20' }}
+      KASHUBIAN_SOURCE_SHARE: ${{ vars.KASHUBIAN_SOURCE_SHARE || '0.4' }}
+      KASHUBIAN_RECHECK_HOURS: ${{ vars.KASHUBIAN_RECHECK_HOURS || '36' }}
       DISCOVERY_TOPICS: ${{ vars.DISCOVERY_TOPICS }}
       # wydarzenia z oceną ≥ EARLY_REMINDER_MIN_SCORE: publikacja bez limitu wyprzedzenia + 2 przypomnienia (7 i 2 dni przed)
       EARLY_REMINDER_MIN_SCORE: ${{ vars.EARLY_REMINDER_MIN_SCORE || '3' }}
