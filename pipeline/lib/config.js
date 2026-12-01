@@ -83,8 +83,8 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     ].join('|')).split('|').map(s => s.trim()).filter(Boolean),
     kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.5),   // część dziennej rotacji zarezerwowana dla źródeł kaszubskich
     kashubianRecheckHours: num(env.KASHUBIAN_RECHECK_HOURS, 20),  // źródło kaszubskie sprawdzane co ~dzień
-    maxNonKashubianPerDay: num(env.MAX_NON_KASHUBIAN_PER_DAY, 1), // posty o wydarzeniach z oceną 0–1: tylko gdy brak kaszubskich, max 1 dziennie
-    kashubianGreeting: env.KASHUBIAN_GREETING === undefined ? 'Zapraszómë!' : env.KASHUBIAN_GREETING,
+    maxNonKashubianPerDay: num(env.MAX_NON_KASHUBIAN_PER_DAY, 1),
+    minPostHour: num(env.MIN_POST_HOUR, 18),                      // od tej godziny (Warszawa) dzień bez posta dostaje 1 post z kolejki // posty o wydarzeniach z oceną 0–1: tylko gdy brak kaszubskich, max 1 dziennie
     // ceny (USD) – docs.x.ai, 29.11.2026; aktualizuj, gdy xAI zmieni cennik
     price: { in: num(env.PRICE_IN, 1.25), cached: num(env.PRICE_CACHED, 0.20), out: num(env.PRICE_OUT, 2.50), webSearchCall: num(env.PRICE_WEB_SEARCH_CALL, 0.005) },
 

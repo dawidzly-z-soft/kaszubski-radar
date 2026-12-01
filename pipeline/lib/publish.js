@@ -103,6 +103,12 @@ async function runPublishing(ctx) {
   // „brak kaszubskich” = w tym przebiegu nie udało się wybrać żadnego kaszubskiego (pusta kolejka albo limity miejscowości)
   const nonRoom = picked.length ? 0 : Math.max(0, Math.min(room, cfg.maxNonKashubianPerDay - nonToday));
   if (nonRoom > 0) picked = picked.concat(pickForToday(nonQueue, { ...limits, maxTotal: nonRoom }).picked);
+  // Gwarancja minimum 1 posta dziennie: w każdym przebiegu bez kaszubskich działa powyższa reguła (niekaszubskie, maks. 1/dzień);
+  // w ostatnim przebiegu dnia (≥ MIN_POST_HOUR, domyślnie 18 = cron 19:00) dzień bez posta dostaje 1 zweryfikowane wydarzenie z Pomorza.
+  const hourWarsaw = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', hour12: false }).format(new Date()));
+  if (!picked.length && !todays.length && hourWarsaw >= cfg.minPostHour && nonQueue.length) picked = pickForToday(nonQueue, { maxTotal: 1 }).picked;
+  if (!picked.length && !todays.length && !queue.length)
+    await recordError(ctx, 'publish', 'UWAGA: brak zweryfikowanych wydarzeń w kolejce – dziś nic nie wyjdzie (nic nie wymyślamy; sprawdź wstrzymane w raporcie).');
   const deferred = queue.length - picked.length;
   stats.queue_kashubian = kasQueue.length; stats.queue_non_kashubian = nonQueue.length;
   stats.published_today_before = todays.length;
@@ -130,7 +136,7 @@ async function runPublishing(ctx) {
     const copy = copies.get(`${ev.id}:${kind}`);
     const problems = copy ? validateCopy(copy, { ...ev, context: ctx.snippets && ctx.snippets.get(ev.id) }) : ['Grok nie zwrócił tekstu'];
     if (problems.length) { stats.compose_rejected.push({ title: ev.title, problems }); await recordError(ctx, 'compose', `„${ev.title}”: ${problems.join('; ')}`, { event_id: ev.id }); continue; }
-    const message = composePost({ ...ev, start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null }, copy, kind, { greeting: cfg.kashubianGreeting });
+    const message = composePost({ ...ev, start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null }, copy, kind);
     let banner;
     try {
       const file = path.join(bannerDir, `${today}-${ev.id.slice(0, 8)}-${kind}.png`);

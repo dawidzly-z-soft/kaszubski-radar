@@ -65,10 +65,12 @@ ok('linia wsparcia: dokładnie raz, ostatnia przed hashtagami (post i przypomnie
   }
   assert.deepStrictEqual(validateCopy({ title: 'Koncert', description: 'Wieczór kolęd.' }, { title: 'Koncert' }), [], 'walidator nie dotyczy stałej linii');
 });
-ok('„Zapraszómë!” tylko przy wydarzeniu typowo kaszubskim (score 3)', () => {
-  const c = { title: 'Kolędy po kaszubsku', description: 'Kolędy w języku kaszubskim.' };
-  assert.ok(composePost({ ...ev, kashubian_score: 3 }, c).includes('\nZapraszómë!\n'));
-  assert.ok(!composePost({ ...ev, kashubian_score: 2 }, c).includes('Zapraszómë'));
+ok('bot nie pisze po kaszubsku: brak „Zapraszómë”, walidator odrzuca kaszubskie zwroty spoza nazw ze źródła', () => {
+  const c = { title: 'Kolędy w Kartuzach', description: 'Wieczór kolęd w kolegiacie.' };
+  const p = composePost({ ...ev, kashubian_score: 3 }, c);
+  assert.ok(!/zapraszómë/i.test(p));
+  assert.ok(validateCopy({ title: 'Kolędy', description: 'Zapraszómë wszëtczich na kolędy.' }, { title: 'Kolędy' }).some(x => /kaszubsku/.test(x)));
+  assert.deepStrictEqual(validateCopy({ title: 'Koncert „Nad Kaszëbama gòrô gwiôzda”', description: 'Kolędy i pastorałki we Władysławowie.' }, { title: 'Nad Kaszëbama gòrô gwiôzda. Koncert kolęd' }), [], 'tytuł ze źródła może zostać');
 });
 ok('ocena kaszubskości: dowód w tekście wymagany dla ≥2', () => {
   const { kashubianScore } = require('./kashubian');

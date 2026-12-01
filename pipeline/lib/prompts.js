@@ -36,6 +36,7 @@ Zasady bezwzględne:
 - Maksymalnie 8 wydarzeń, tylko województwo pomorskie.
 - category: jedna z [${CATEGORIES.join(', ')}]; kultura/język/tradycja kaszubska → "kaszuby"; KGW i kulinaria → "kulinaria".
 - kashubian_score: 0–3 wg tego, jak bardzo wydarzenie dotyczy kultury kaszubskiej (3 = typowo kaszubskie).
+- Pola opisowe wypełniaj po polsku; kaszubskie nazwy i tytuły tylko dosłownie ze strony.
 Zwróć JSON zgodny ze schematem.`;
 
 const COPY_SCHEMA = {

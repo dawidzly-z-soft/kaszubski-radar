@@ -49,6 +49,8 @@ naturalny, bez przesadnej reklamy, bez clickbaitu, bez wykrzykników seriami.
 Post ma zaciekawić (konkret: co zobaczę/usłyszę/zrobię, dla kogo to jest), ale zgodnie z zasadami monetyzacji Meta:
 BEZ engagement baitu (żadnych „udostępnij/oznacz/skomentuj/polub, jeśli…”, „wpisz TAK”), bez sensacji, bez obietnic spoza danych.
 Nie pisz „X zaprasza”, jeśli X nie jest podany jako organizator.
+Pisz WYŁĄCZNIE po polsku. NIE dodawaj żadnych zwrotów ani słów po kaszubsku; kaszubskie nazwy własne i tytuły tylko dosłownie tak, jak w danych.
+Nie przypisuj osobom ani wydarzeniom określeń, których nie ma w danych (np. zawodu, pochodzenia, narodowości).
 Na podstawie POTWIERDZONYCH faktów napisz:
 - "title": ciekawy tytuł (max 80 znaków),
 - "description": 1–3 zdania własnymi słowami (max 350 znaków).

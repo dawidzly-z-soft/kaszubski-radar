@@ -38,6 +38,7 @@ function validateCopy(copy, e) {
     if (!e.organizer || !who.some(w => plain(e.organizer).includes(w))) problems.push('„zaprasza” w imieniu kogoś, kto nie jest podany jako organizator');
   }
   if ((copy.description || '').length > 420) problems.push('opis za długi');
+  { const kw = kashubianWordsOutsideFacts(txt, e); if (kw.length) problems.push('tekst po kaszubsku spoza tytułu/nazw ze źródła: ' + kw.join(', ')); }
   // anty-halucynacja: przymiotnik „kaszubski” tylko wtedy, gdy wynika z danych wydarzenia lub tekstu źródła
   const facts = [e.title, e.event_type, e.category, e.venue, e.town, e.organizer, e.context].filter(Boolean).join(' ');
   if (/kaszub|kaszëb/i.test(txt) && !/kaszub|kaszëb/i.test(facts)) problems.push('tekst dodaje motyw kaszubski, którego nie ma w danych');
@@ -47,10 +48,15 @@ function validateCopy(copy, e) {
 
 // Stała linia wsparcia (tekst w kodzie, nie z Groka) – zawsze ostatnia linijka przed hashtagami, w postach i przypomnieniach.
 const SUPPORT_LINE = 'Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly';
-// Kaszubskie pozdrowienie – tylko przy wydarzeniach typowo kaszubskich (kashubian_score = 3); forma potwierdzona w tekstach kaszubskojęzycznych.
-const KASHUBIAN_GREETING = 'Zapraszómë!';
+// Bot NIE pisze po kaszubsku (decyzja właściciela 01.12.2026): żadnych kaszubskich zwrotów od kodu ani od Groka.
+// Kaszubskie nazwy własne i tytuły mogą pojawić się tylko dosłownie tak, jak w danych wydarzenia ze źródła.
+const KASHUBIAN_LETTERS = /[ëòôùãéÉËÒÔÙÃ]/;
+function kashubianWordsOutsideFacts(text, e) {
+  const facts = [e.title, e.venue, e.town, e.organizer, e.event_type].filter(Boolean).join(' ').toLowerCase();
+  return (text.match(/[\p{L}-]+/gu) || []).filter(w => KASHUBIAN_LETTERS.test(w) && !facts.includes(w.toLowerCase()));
+}
 
-function composePost(e, copy, kind = 'main', opts = {}) {
+function composePost(e, copy, kind = 'main') {
   const problems = validateCopy(copy, e);
   if (problems.length) { const err = new Error('COPY_INVALID: ' + problems.join('; ')); err.code = 'COPY_INVALID'; throw err; }
   const lines = [];
@@ -66,8 +72,6 @@ function composePost(e, copy, kind = 'main', opts = {}) {
   lines.push(`🎟️ ${priceShown ? e.price_text + ' – ' : ''}${tickets}`);
   if (e.organizer) lines.push(`ℹ️ Organizator: ${e.organizer}`);
   lines.push(`🔗 ${e.official_url}`);
-  const greeting = opts.greeting === undefined ? KASHUBIAN_GREETING : opts.greeting;
-  if (greeting && (e.kashubian_score || 0) >= 3) { lines.push(''); lines.push(greeting); }
   lines.push('');
   lines.push(SUPPORT_LINE);
   lines.push('');
@@ -75,4 +79,4 @@ function composePost(e, copy, kind = 'main', opts = {}) {
   return lines.join('\n');
 }
 
-module.exports = { composePost, hashtags, datePl, validateCopy, SUPPORT_LINE, KASHUBIAN_GREETING };
+module.exports = { composePost, hashtags, datePl, validateCopy, SUPPORT_LINE, kashubianWordsOutsideFacts };
