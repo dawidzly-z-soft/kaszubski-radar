@@ -131,6 +131,13 @@ ok('nagłówek wczesnego przypomnienia + stopka cuplink jako ostatnia linia', ()
   const L = p.split('\n');
   assert.strictEqual(L[L.length - 1], SUPPORT_LINE);
 });
+ok('tekst awaryjny: bez dat/godzin, przechodzi walidację i kończy się linią wsparcia', () => {
+  const { fallbackCopy, SUPPORT_LINE } = require('./compose');
+  const ev = { title: 'Gala konkursu', town: 'Wejherowo', organizer: 'Muzeum', start_date: '2026-12-16', start_time: '12:00', venue: 'Muzeum', official_url: 'https://x.pl/a' };
+  const fb = fallbackCopy(ev);
+  assert.deepStrictEqual(validateCopy(fb, ev), []);
+  assert.ok(composePost(ev, fb, 'main').endsWith(SUPPORT_LINE));
+});
 ok('CTA: dozwolone „Oznacz osobę…”, zakazane udostępnij / zanim się skończą bez źródła, data+godzina w jednej linii', () => {
   assert.deepStrictEqual(validateCopy({ title: 'Wieczór kolęd', description: 'Dla wszystkich, którzy chcą wspólnie zaśpiewać.', cta: '👉 Oznacz osobę, z którą idziesz' }, ev), []);
   assert.ok(validateCopy({ title: 'Koncert', description: 'Udostępnij znajomym, którzy lubią jazz.' }, ev).some(p => /bait/.test(p)));

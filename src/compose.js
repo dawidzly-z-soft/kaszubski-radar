@@ -39,6 +39,13 @@ function defaultCta(kind, e) {
   return '👉 Zapisz datę';
 }
 
+/** Bezpieczny tekst awaryjny (bez Groka), tylko z faktów wydarzenia – gdy Grok dwa razy nie przejdzie walidacji. */
+function fallbackCopy(e) {
+  const where = e.town ? `Wydarzenie w miejscowości ${e.town}` : 'Wydarzenie w regionie';
+  const org = e.organizer ? `, organizator: ${e.organizer}` : '';
+  return { title: String(e.title || '').trim(), description: `${where}${org}. Szczegóły na stronie organizatora.`, cta: '' };
+}
+
 function hasEngagementBait(txt) {
   // Zakazane: lajkuj, udostępnij, skomentuj, wpisz TAK, kliknij, oznacz żeby wygrać.
   // Dozwolone przykłady CTA: „Oznacz osobę, z którą idziesz”, „Zapisz datę”, „Weź bliskich”.
@@ -131,4 +138,4 @@ function composePost(e, copy, kind = 'main') {
   return lines.join('\n');
 }
 
-module.exports = { composePost, hashtags, datePl, validateCopy, SUPPORT_LINE, kashubianWordsOutsideFacts, ticketsLimited, defaultCta };
+module.exports = { composePost, hashtags, datePl, validateCopy, SUPPORT_LINE, kashubianWordsOutsideFacts, ticketsLimited, defaultCta, fallbackCopy };

@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { pickForToday, reminderDecision, dailyQuota, evidenceFound } = require('../../src/verify');
-const { composePost, validateCopy, hashtags, ticketsLimited } = require('../../src/compose');
+const { composePost, validateCopy, fallbackCopy, hashtags, ticketsLimited } = require('../../src/compose');
 const { generateBanner } = require('../../banner/generate-banner');
 const { SYS_COPY_BATCH, COPY_SCHEMA } = require('./prompts');
 const { fetchText, htmlToText } = require('./fetch');
@@ -168,8 +168,18 @@ async function runPublishing(ctx) {
 
   // 4. dla każdego: walidacja tekstu → treść posta → baner → publikacja / „would publish”
   for (const { ev, kind, slot } of items) {
-    const copy = copies.get(`${ev.id}:${kind}`);
-    const problems = copy ? validateCopy(copy, { ...ev, context: ctx.snippets && ctx.snippets.get(ev.id) }) : ['Grok nie zwrócił tekstu'];
+    let copy = copies.get(`${ev.id}:${kind}`);
+    const vctx = { ...ev, context: ctx.snippets && ctx.snippets.get(ev.id) };
+    let problems = copy ? validateCopy(copy, vctx) : ['Grok nie zwrócił tekstu'];
+    if (problems.length) {
+      // zamiast gubić wydarzenie: tekst awaryjny z samych faktów (bez Groka)
+      const fb = fallbackCopy(ev);
+      if (!validateCopy(fb, vctx).length) {
+        log.warn(`Tekst Groka odrzucony (${problems.join('; ')}) – użyto tekstu awaryjnego: „${ev.title}”`);
+        stats.compose_rejected.push({ title: ev.title, problems: problems.concat('użyto tekstu awaryjnego') });
+        copy = fb; problems = [];
+      }
+    }
     if (problems.length) { stats.compose_rejected.push({ title: ev.title, problems }); await recordError(ctx, 'compose', `„${ev.title}”: ${problems.join('; ')}`, { event_id: ev.id }); continue; }
     const message = composePost({ ...ev, start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null }, copy, kind);
     let banner;
