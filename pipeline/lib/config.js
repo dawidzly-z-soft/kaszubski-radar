@@ -85,6 +85,7 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.5),   // część dziennej rotacji dla źródeł kaszubskich (reszta – cykl tygodniowy pozostałych)
     kashubianRecheckHours: num(env.KASHUBIAN_RECHECK_HOURS, 36),  // źródła kaszubskie co ~1,5 dnia (częściej niż reszta, nie wszystkie codziennie)
     kashubianMinScore: num(env.KASHUBIAN_MIN_SCORE, 1),            // od tej oceny kaszubskości: publikacja od razu (bez horyzontu 30 dni, bez limitów miejscowości/kategorii)
+    maxLeadDays: num(env.MAX_LEAD_DAYS, 270),                      // wydarzenia dalej niż tyle dni czekają (zabezpieczenie przed błędnie odczytanym rokiem); dotyczy też ocen ≥ 1
     minPostHour: num(env.MIN_POST_HOUR, 19),                       // ostatni slot dnia (dobija brakujące do minimum)
     minPostsPerDay: num(env.MIN_POSTS_PER_DAY, 3),                 // minimum postów GŁÓWNYCH dziennie (przypomnienia się nie wliczają)
     maxNonKashubianExtra: num(env.MAX_NON_KASHUBIAN_EXTRA, 1),     // maks. 1 post niekaszubski ponad minimum

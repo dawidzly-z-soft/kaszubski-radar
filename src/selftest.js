@@ -174,6 +174,7 @@ ok('ocena ≥ 1: brak miejsca i jedno źródło nieoficjalne NIE wstrzymuje (sam
 ok('ogłoszenia administracyjne (Czyste Powietrze, mammografia) odrzucane przy ocenie 0–1', () => {
   assert.strictEqual(verifyEvent({ ...ev, title: 'Spotkanie informacyjne dot. programu Czyste Powietrze', kashubian_score: 1 }, obsOff, txt, { today }).status, 'rejected');
   assert.strictEqual(verifyEvent({ ...ev, title: 'Bezpłatna mammografia dla kobiet 45-74 lata', kashubian_score: 1 }, obsOff, txt, { today }).status, 'rejected');
+  assert.strictEqual(verifyEvent({ ...ev, title: 'Sesja Nadzwyczajna Rady Gminy Somonino', kashubian_score: 1 }, obsOff, txt, { today }).status, 'rejected');
   assert.strictEqual(verifyEvent({ ...ev, title: 'Kiermasz bożonarodzeniowy', kashubian_score: 1 }, obsOff, txt, { today }).status, 'verified');
 });
 ok('konkursy szkolne/recytatorskie: tytuł po kaszubsku = 3, „Rodnô Mòwa” = 3, szkolny konkurs na Kaszubach = 1', () => {

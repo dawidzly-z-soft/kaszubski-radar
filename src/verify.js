@@ -24,7 +24,7 @@ function evidenceFound(snippet, text) {
 
 /** Ogłoszenia administracyjne / nie-wydarzenia (np. program Czyste Powietrze, mammografia, głosowanie w budżecie obywatelskim).
  *  Nie są wydarzeniami kulturalnymi – odrzucamy je (dotyczy ocen kaszubskości 0–1; ocena ≥ 2 zawsze przechodzi dalej). */
-const ADMIN_RE = /czyste powietrze|mammograf|budzet obywatelsk|glosowani\w* (w ramach|na projekt)|punkt\w* (informacyjn|konsultacyjn)|dyzur\w* (radnego|urzedu|punktu)|oferta pracy|nabor na stanowisko|przetarg|konsultacje spoleczn|sesja rady|szczepieni|badania (profilaktyczn|bezplatn)/;
+const ADMIN_RE = /czyste powietrze|mammograf|budzet obywatelsk|glosowani\w* (w ramach|na projekt)|punkt\w* (informacyjn|konsultacyjn)|dyzur\w* (radnego|urzedu|punktu)|oferta pracy|nabor na stanowisko|przetarg|konsultacje spoleczn|sesj\w* (nadzwyczajn\w* |zwyczajn\w* )?rady|szczepieni|badania (profilaktyczn|bezplatn)/;
 function isAdministrative(e) { return ADMIN_RE.test(plain([e.title, e.event_type].filter(Boolean).join(' '))); }
 
 function verifyEvent(event, observations = [], sourceTexts = {}, opts = {}) {

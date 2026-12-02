@@ -103,7 +103,8 @@ async function runPublishing(ctx) {
   const isKas = e => (e.kashubian_score || 0) >= kasMin;
   // Kaszubskie (ocena ≥ 1): kolejność = ocena malejąco (3, 2, 1), w ramach oceny najbliższa data. Z jednego miejsca najpierw
   // wydarzenia o wyższej ocenie (wynika z kolejności). Limit: maks. cfg.maxPostsPerRun (domyślnie 3) na przebieg i maxPostsPerDay na dobę.
-  const kasQueue = queue.filter(isKas).sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || a.start_date.localeCompare(b.start_date));
+  const leadLimit = shiftDate(today, cfg.maxLeadDays || 270);
+  const kasQueue = queue.filter(e => isKas(e) && e.start_date <= leadLimit).sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || a.start_date.localeCompare(b.start_date));
   // Niekaszubskie (ocena 0): tylko do dobicia minimum dziennego (+ maks. MAX_NON_KASHUBIAN_EXTRA ponad), horyzont 30 dni ustępuje, gdy brakuje.
   const nonAll = queue.filter(e => !isKas(e));
   const tooEarly = nonAll.filter(e => e.start_date > horizon);
