@@ -79,10 +79,29 @@ const { redact, setSecrets } = require('./lib/log');
     global.fetch = origFetch;
     const kinds = stats2.wouldPublish.map(w => `${w.kind}:${w.title}`);
     assert.ok(kinds.includes('main:Kolędy po kaszubsku'), 'score 3 publikowane 60 dni przed: ' + kinds);
-    assert.ok(kinds.some(k => k.includes('Jarmark')), 'horyzont 30 dni pominięty, gdy brakuje do minimum 3: ' + kinds);
-    assert.ok((stats2.horizon_waived || 0) >= 1 && (stats2.held_for_horizon || 0) >= 1);
+    assert.ok(kinds.some(k => k.includes('Jarmark')), 'score 1 publikowane od razu, także 60 dni przed (bez horyzontu 30 dni): ' + kinds);
+    assert.ok(!stats2.horizon_waived, 'score ≥ 1 nie korzysta z poluzowania horyzontu – nie ma horyzontu');
+    assert.strictEqual(stats2.queue_kashubian, 2);
     const early = stats2.wouldPublish.find(w => w.kind === 'reminder_early');
     assert.ok(early && early.message.startsWith('Za tydzień!') && early.message.includes('cuplink.to/dawidzly') && early.message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly'), 'wczesne przypomnienie 7 dni przed');
+  }
+  // Kolejka kaszubska: 3 → 2 → 1, w ramach oceny najbliższa data; maks. 3 na przebieg; score 0 tylko do minimum dziennego
+  {
+    const db3 = new MemoryDb(cfg); const t = todayWarsaw();
+    const mk = (n, sc, days, town = 'Kartuzy') => db3.events.push({ id: `22222222-0000-0000-0000-00000000000${n}`, title: `Wydarzenie ${n}`, category: sc === 3 ? 'kaszuby' : 'inne', town: town + n, venue: 'Dom Kultury', importance: 2, status: 'verified',
+      event_status_src: 'scheduled', official_url: 'https://example.org/e' + n, tickets_info: 'Wstęp wolny', start_time: '18:00', start_date: shiftDate(t, days), kashubian_score: sc });
+    mk(1, 1, 3); mk(2, 3, 40); mk(3, 2, 5); mk(4, 3, 9); mk(5, 1, 70); mk(6, 0, 4); mk(7, 2, 6);
+    const stats3 = { found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 };
+    const grok3 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spotkanie ' + i.title, description: 'Wydarzenie dla mieszkańców regionu.', cta: '👉 Zapisz datę' })) } }) };
+    const run3 = await db3.startRun({ trigger: 'manual', dry_run: true });
+    global.fetch = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
+    await runPublishing({ cfg, db: db3, run: run3, stats: stats3, grok: grok3, snippets: new Map(), reserve: 0 });
+    global.fetch = origFetch;
+    const order = stats3.wouldPublish.filter(w => w.kind === 'main').map(w => w.title.replace(/^.*Wydarzenie /, ''));
+    assert.ok(order.length <= 3 && order.length >= 3, 'maks. 3 na przebieg (kolejka kaszubska 6 wydarzeń): ' + order);
+    assert.deepStrictEqual(order, ['4', '2', '3'], 'kolejność: ocena 3 (bliższa data pierwsza), potem 2: ' + order);
+    assert.ok(!order.includes('6'), 'ocena 0 nie wchodzi, gdy kaszubskie wypełniają przebieg');
+    assert.ok(stats3.wouldPublish.every(w => w.message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly')));
   }
   console.log('pipeline selftest OK – baner:', stats.wouldPublish[0].banner);
 })().catch(e => { console.error(e); process.exit(1); });

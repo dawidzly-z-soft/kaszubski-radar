@@ -19,6 +19,11 @@ Zasady bezwzględne:
 - Dla daty, godziny i ceny podaj w "evidence" DOSŁOWNY cytat z tekstu (2–80 znaków).
 - category: jedna z [muzyka, literatura, sztuka, warsztaty, nauka, festyny, sport, rodzina, kaszuby, kulinaria, inne].
   Wydarzenia o kulturze/języku/tradycji kaszubskiej → "kaszuby"; KGW i kulinaria → "kulinaria".
+- Konkursy, przeglądy, gale i finały (także szkolne i recytatorskie, np. „Rodnô Mòwa”, „Méster Bëlnégò Czëtaniô”, „Tatczëzna”) TRAKTUJ JAK WYDARZENIA, jeśli mają datę i miejsce:
+  finał/gala/przesłuchania otwarte dla publiczności → wydarzenie; etap wewnętrzny/eliminacje bez publiczności tylko wtedy, gdy tekst podaje i datę, i miejsce.
+  Nie wymyślaj miejsca ani godziny – brak w tekście = null. Nie zwracaj ogłoszeń o wynikach, które już się odbyły.
+  UWAGA: termin nadsyłania prac/zgłoszeń, rejestracji lub „przyjmowania prac” NIE jest datą wydarzenia. Jako start_date podaj datę finału, gali (wręczenia nagród), przesłuchań lub wystawy pokonkursowej;
+  jeśli w tekście jest tylko termin nadsyłania prac – nie zwracaj wydarzenia.
 - event_status_src: "cancelled" jeśli tekst mówi o odwołaniu/przełożeniu, inaczej "scheduled".
 - voivodeship: województwo, jeśli da się je jednoznacznie ustalić z tekstu lub nazwy miejscowości, inaczej null.
 - kashubian_score (0–3) – związek z kulturą Kaszubów jako mniejszości etnicznej, TYLKO na podstawie tekstu:
@@ -34,7 +39,7 @@ Schemat (structured output): `events[]` z polami `title, event_type, category, s
 ## 2. Odkrywanie (web_search – raz w tygodniu, 1 zapytanie na kaszubski temat; pełny prompt: `pipeline/lib/prompts.js → SYS_DISCOVER`)
 
 ```
-Znajdź nadchodzące (po {{TODAY}}, także za kilka miesięcy) wydarzenia KULTURY KASZUBSKIEJ w województwie pomorskim – szukaj po polsku i po kaszubsku
+Znajdź nadchodzące (po {{TODAY}}, także za kilka miesięcy) wydarzenia KULTURY KASZUBSKIEJ (w tym konkursy szkolne i recytatorskie, gale, finały, przeglądy) w województwie pomorskim – szukaj po polsku i po kaszubsku
 („kaszëbsczi”, „wëdarzenié”, „zapraszómë”). Temat tygodnia (rotacja, DISCOVERY_TOPICS): {{TOPIC}}.
 Tylko wydarzenia ze stroną organizatora lub instytucji; cytaty z datą/godziną/ceną w "evidence"; kashubian_score 0–3.
 ```

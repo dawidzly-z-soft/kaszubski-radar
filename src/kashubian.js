@@ -16,7 +16,11 @@ const CULTURE = [
   /diktand/, /kaszubszczyzn/, /\bstolem/, /\bremus/, /gryf\w* pomorsk/, /mniejszosc\w* kaszub/,
   /kaszubsk\w* (zespol|piesn|haft|tradycj|obrzed|literatur|poezj|koled|muzyk|tan|stroj|gawed|kultur|ksiazk|pisarz|tozsamosc|instrument|kapel)/,
   /(haft|kultur|tradycj|literatur|muzyk|piesn|koled|stroj|tozsamosc|poezj|ksiazk)\w* (\w+ )?kaszub/,
+  // konkursy szkolne/recytatorskie kaszubskie (nazwy własne; po plain() znaki ë ò ô ù ã tracą diakrytyki)
+  /rodn\w* mow/, /tatczezn/, /mester belneg/, /czetani/, /kaszubsk\w* (konkurs|dyktand|recytac)/, /konkurs\w* \w*\s*(recytatorsk|czytelnicz|literatur)\w* \w*\s*(literatur\w* )?kaszub/,
 ];
+// litery typowe dla pisowni kaszubskiej – tytuł/organizator napisany po kaszubsku (np. „Méster Bëlnégò Czëtaniô”, „Tatczëzna”)
+const KASH_LETTERS = /[ëËòÒôÔùÙãÃ]/;
 const REGION = [/kaszub/];
 // nazwy, w których „kaszubski” nie oznacza kultury kaszubskiej
 const NOISE = /filharmoni\w* kaszubsk\w*|kaszubsk\w* park\w* krajobrazow\w*|szwajcari\w* kaszubsk\w*|kaszubsk\w* marszrut\w*/g;
@@ -46,7 +50,9 @@ function kashubianScore(e, modelScore = null) {
   const inTown = TOWNS.some(t => town === t || town.startsWith(t + ' ') || place.includes(t));
   const inst = has(INSTITUTIONS, core + ' | ' + place);
   let kw = 0; const why = [];
+  const rawCore = [e.title, e.organizer].filter(Boolean).join(' | ').replace(/filharmoni\w* kaszubsk\w*/gi, ' ');
   if (has(CULTURE, core)) { kw = 3; why.push('kultura/język kaszubski w tytule lub organizatorze'); }
+  else if (KASH_LETTERS.test(rawCore)) { kw = 3; why.push('tytuł lub organizator zapisany po kaszubsku'); }
   else if (inst && has(CULTURE, ctx)) { kw = 3; why.push('kaszubska instytucja + kaszubska treść'); }
   else if (inst) { kw = 2; why.push('kaszubska instytucja'); }
   else if (has(CULTURE, ctx) || has(CULTURE, place)) { kw = 2; why.push('kaszubska treść w opisie źródła'); }

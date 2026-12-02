@@ -162,8 +162,26 @@ ok('portal, 1 źródło, wydarzenie kaszubskie z datą/miejscem → verified', (
   const r = verifyEvent({ ...ev, kashubian_score: 3 }, [{ ...obsOff[0], is_official: false }], txt, { today });
   assert.strictEqual(r.status, 'verified');
 });
-ok('portal, 1 źródło, kaszubskie bez miejsca → nadal wstrzymane', () => {
-  assert.strictEqual(verifyEvent({ ...ev, venue: null, kashubian_score: 3 }, [{ ...obsOff[0], is_official: false }], txt, { today }).status, 'needs_review');
+ok('ocena ≥ 1: brak miejsca i jedno źródło nieoficjalne NIE wstrzymuje (sama miejscowość); ocena 0 nadal wstrzymana', () => {
+  const portal = [{ ...obsOff[0], is_official: false }];
+  for (const sc of [1, 2, 3]) assert.strictEqual(verifyEvent({ ...ev, venue: null, kashubian_score: sc }, portal, txt, { today }).status, 'verified', 'ocena ' + sc);
+  assert.strictEqual(verifyEvent({ ...ev, venue: null, kashubian_score: 0 }, portal, txt, { today }).status, 'needs_review');
+  // twarde blokady zostają także dla ocen ≥ 1: brak cytatu daty, sprzeczne źródła
+  assert.strictEqual(verifyEvent({ ...ev, kashubian_score: 3, evidence: { ...ev.evidence, date: '31 lutego' } }, obsOff, txt, { today }).status, 'needs_review');
+  const obs2 = [...obsOff, { is_official: false, source_url: 'https://portal', extracted: { start_date: '2026-12-13', start_time: '18:00', town: 'Kartuzy' } }];
+  assert.strictEqual(verifyEvent({ ...ev, kashubian_score: 3 }, obs2, txt, { today }).status, 'needs_review');
+});
+ok('ogłoszenia administracyjne (Czyste Powietrze, mammografia) odrzucane przy ocenie 0–1', () => {
+  assert.strictEqual(verifyEvent({ ...ev, title: 'Spotkanie informacyjne dot. programu Czyste Powietrze', kashubian_score: 1 }, obsOff, txt, { today }).status, 'rejected');
+  assert.strictEqual(verifyEvent({ ...ev, title: 'Bezpłatna mammografia dla kobiet 45-74 lata', kashubian_score: 1 }, obsOff, txt, { today }).status, 'rejected');
+  assert.strictEqual(verifyEvent({ ...ev, title: 'Kiermasz bożonarodzeniowy', kashubian_score: 1 }, obsOff, txt, { today }).status, 'verified');
+});
+ok('konkursy szkolne/recytatorskie: tytuł po kaszubsku = 3, „Rodnô Mòwa” = 3, szkolny konkurs na Kaszubach = 1', () => {
+  const { kashubianScore } = require('./kashubian');
+  assert.strictEqual(kashubianScore({ title: 'Serdeczno rôczimë do ùdzélu w kònkùrsu Méster Bëlnégò Czëtaniô', town: 'Wejherowo' }).score, 3);
+  assert.strictEqual(kashubianScore({ title: 'Finał Konkursu Recytatorskiego Literatury Kaszubskiej „Rodnô Mòwa”', town: 'Chmielno' }).score, 3);
+  assert.strictEqual(kashubianScore({ title: 'Szkolny konkurs recytatorski', town: 'Kartuzy' }).score, 1);
+  assert.strictEqual(kashubianScore({ title: 'Szkolny konkurs recytatorski', town: 'Gdynia' }).score, 0);
 });
 ok('z jednego miejsca tylko najwyższa ocena kaszubskości; niekaszubskie z NCK idą do rezerwy', () => {
   const nck = (i, sc, title, date) => ({ id: 'N'+i, title, organizer: 'Nadbałtyckie Centrum Kultury', venue: 'NCK – Ratusz', town: 'Gdańsk', start_date: date, kashubian_score: sc, category: 'inne', importance: 2 });

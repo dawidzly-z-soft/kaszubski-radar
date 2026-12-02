@@ -12,7 +12,7 @@ Potok działa raz dziennie na GitHub Actions (bez n8n i bez serwera VPS):
    - Brak biletów daje tekst „Informacja o biletach u organizatora”.
    - Przypomnienie wychodzi 2 dni przed wydarzeniem, tylko raz, po ponownym sprawdzeniu źródła.
 7. **Zapis**: `events`, `event_sources`, `errors`, `api_usage` (tokeny i koszt każdego wywołania).
-8. **Kolejka**: minimum 3 i maksimum 8 postów głównych dziennie; w miarę możliwości max 2 na kategorię i 2 na miejscowość (limity ustępują, gdy brakuje do minimum). Grok jednym wywołaniem na cały dzień pisze haczyk, zdanie „dlaczego / dla kogo” i CTA (👉). Fakty (data i godzina, miejsce, bilety, link) wstawia kod. Walidator odrzuca godziny, ceny, clickbait, engagement bait i dopisany motyw kaszubski. Każdy post ma `#kaszubskiradar`.
+8. **Kolejka**: wydarzenia z kaszubską oceną 1–3 idą **od razu**, w kolejności 3 → 2 → 1 (w ramach oceny najbliższa data), bez horyzontu 30 dni i bez limitów miejscowości/kategorii; maks. 3 posty główne na przebieg (`MAX_POSTS_PER_RUN`) i 12 na dobę (`MAX_POSTS_PER_DAY`). Ocena 0 – tylko by dobić minimum 3 dziennie (+1 ponad). Grok jednym wywołaniem na cały dzień pisze haczyk, zdanie „dlaczego / dla kogo” i CTA (👉). Fakty (data i godzina, miejsce, bilety, link) wstawia kod. Walidator odrzuca godziny, ceny, clickbait, engagement bait i dopisany motyw kaszubski. Każdy post ma `#kaszubskiradar`.
 9. **Baner**: `banner/generate-banner.js` (Sharp, motyw **cream**), PNG 1080×1350 z kontrolą poprawności.
 10. **Publikacja**: Graph API `v27.0 /{PAGE_ID}/photos`, **tylko gdy `PUBLISH_ENABLED=true`**. W przeciwnym razie powstaje szkic w `publications` (`status='draft'`, `last_error='would publish…'`), a post trafia do raportu.
 11. **Raport**: plik `output/raport-RRRR-MM-DD.md` (artefakt Actions i podsumowanie przebiegu) oraz wpis w `runs.report_text`.
@@ -54,8 +54,10 @@ n8n/                          ARCHIWUM etapu 1 – nieużywane (decyzja: GitHub 
 Radar skupia się na kulturze Kaszubów jako mniejszości etnicznej (język kaszubski, folklor, zespoły regionalne, haft, tabaka, ZKP i oddziały, kaszubskie muzea, Instytut Kaszubski, Radio Kaszëbë, Zjazd Kaszubów, msze po kaszubsku, gminy kaszubskie).
 
 * **Ocena `kashubian_score` 0–3** (kolumna w `events`, migracja `sql/004_kashubian.sql`): 3 = typowo kaszubskie, 2 = wyraźny wątek kaszubski, 1 = teren Kaszub bez kaszubskiej treści, 0 = brak związku. Ocenę podaje Grok przy ekstrakcji, a kod (`src/kashubian.js`) sprawdza ją słowami-kluczami: ocena ≥ 2 wymaga kaszubskiego słowa w danych wydarzenia lub fragmencie źródła, inaczej spada do 1. Uzasadnienie trafia do `kashubian_reason`.
-* **Kolejka**: najpierw wydarzenia z oceną 3, potem 2 (kategoria `kaszuby` bez limitu 2/dzień). Gdy z jednego miejsca lub od jednego organizatora jest wiele wydarzeń, do kolejki wiodącej trafiają tylko te o najwyższej ocenie kaszubskości; pozostałe z tego miejsca – wyłącznie gdy brakuje do dziennego minimum. Preferowane są bliższe terminy i różnorodność miejsc. **Minimum 3 posty GŁÓWNE dziennie** (przypomnienia się nie wliczają). Niekaszubskie (ocena 0–1) wychodzą tylko, gdy brakuje do tego minimum, plus maks. 1 ponad. Rozkład na sloty 08 / 12 / 16 / 19: każdy przebieg bierze część brakującej liczby, ostatni (19:00) dobija resztę. Limity 2/miejscowość i 2/kategoria oraz horyzont 30 dni ustępują, gdy inaczej nie da się dobić do 3. Gdy w kolejce nie ma zweryfikowanych wydarzeń, raport to zgłasza (nic nie jest wymyślane).
-* **Źródła**: kolumna `sources.kashubian`. Źródła kaszubskie (ok. 28) dostają 40% dziennej rotacji (`KASHUBIAN_SOURCE_SHARE=0.4`, przy `MAX_SOURCES=40` to ok. 16 kaszubskich + 24 pozostałe). Kaszubskie są sprawdzane co ok. 1,5 dnia (`KASHUBIAN_RECHECK_HOURS=36`), pozostałe raz w tygodniu. Strona bez zmian (hash) nie idzie do Groka. ZKP (kaszubi.pl) jest czytane z publicznego API JSON, z którego korzysta ich strona.
+* **Kolejka**: ocena 3, potem 2, potem 1 – wszystkie publikowane od razu przy najbliższym slocie (maks. 3 na przebieg, 12 na dobę; `KASHUBIAN_MIN_SCORE=1`); w ramach oceny najbliższa data, z jednego miejsca najpierw wyższa ocena. Brak horyzontu 30 dni i limitów miejscowości/kategorii dla ocen ≥ 1. **Minimum 3 posty GŁÓWNE dziennie** (przypomnienia się nie wliczają): ocena 0 wychodzi tylko, gdy brakuje do minimum, plus maks. 1 ponad; horyzont 30 dni i limity ustępują dla oceny 0. Rozkład na sloty 08 / 12 / 16 / 19, ostatni dobija resztę. Gdy w kolejce nie ma zweryfikowanych wydarzeń, raport to zgłasza (nic nie jest wymyślane).
+* **Wstrzymania (hold) dla ocen ≥ 1**: brak dokładnego miejsca albo drugiego źródła NIE wstrzymuje (w poście zostaje miejscowość, o ile data ma cytat w źródle). Twarde blokady zostają zawsze: sprzeczne źródła, możliwy duplikat, brak cytatu daty, poza woj. pomorskim, odwołane. Ogłoszenia urzędowe (Czyste Powietrze, mammografia, budżet obywatelski…) są odrzucane przy ocenie 0–1.
+* **Konkursy szkolne i recytatorskie**: ekstrakcja traktuje je jak wydarzenia (finał/gala/przesłuchania publiczne lub podana data i miejsce); tytuły po kaszubsku („Rodnô Mòwa”, „Méster Bëlnégò Czëtaniô”, „Tatczëzna”) dostają ocenę 3, szkolny konkurs na Kaszubach – 1. Ręczna korekta bazy po zmianie zasad: `node pipeline/reverify-kashubian.js [--apply]`; wgranie katalogu źródeł do bazy: `node pipeline/sync-sources.js`.
+* **Źródła**: kolumna `sources.kashubian`. Źródła kaszubskie (37 aktywnych) dostają 50% dziennej rotacji (`KASHUBIAN_SOURCE_SHARE=0.5`, przy `MAX_SOURCES=50` to ok. 25 kaszubskich + 25 pozostałych; wszystkie pozostałe ≈ raz na tydzień). Kaszubskie są sprawdzane co ok. 1,5 dnia (`KASHUBIAN_RECHECK_HOURS=36`), pozostałe raz w tygodniu. Strona bez zmian (hash) nie idzie do Groka. ZKP (kaszubi.pl) jest czytane z publicznego API JSON, z którego korzysta ich strona.
 * **Wyszukiwanie w sieci** (poniedziałek, 1 zapytanie): kaszubskie tematy po polsku i po kaszubsku, rotacja co tydzień (`DISCOVERY_TOPICS`, tematy rozdzielone `|`).
 * **Teksty**: wyłącznie po polsku – bot nie pisze po kaszubsku (walidator odrzuca kaszubskie słowa spoza tytułu/nazw ze źródła). Układ posta (i przypomnień): haczyk, 📅 data i godzina, 📍 miejsce, 🎟️ bilety (gdy brak danych: „Informacja o biletach u organizatora”), 🔗 źródło, jedno zdanie dlaczego warto / dla kogo, CTA zaczynające się od 👉 (konkretne działanie, bez engagement baitu; „Zanim się skończą” tylko gdy źródło mówi o małej liczbie biletów). Hashtagi zaczynają się od `#kaszubskiradar`. Ostatnia linia zawsze brzmi dokładnie: „Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly”. Przypomnienia mają ten sam układ, ale pilniejszy haczyk i CTA („Za tydzień!”, „To już pojutrze!”).
 * Zdjęcie profilowe strony: `assets/profilowe-kaszubski-radar.png` (ustawiane ręcznie na Facebooku).
@@ -65,7 +67,8 @@ Radar skupia się na kulturze Kaszubów jako mniejszości etnicznej (język kasz
 | Ocena | Post główny | Przypomnienia |
 |---|---|---|
 | 3 (typowo kaszubskie) | od razu po weryfikacji, bez limitu wyprzedzenia (także > miesiąc przed) | **2**: wczesne („Za tydzień!”) 7 dni przed (okno 7–5 dni) + końcowe („To już pojutrze!”) 2 dni przed (okno 2–1 dzień) |
-| 0–2 | najwcześniej 30 dni przed (`PUBLISH_HORIZON_DAYS`) | 1: końcowe 2 dni przed |
+| 1–2 | od razu po weryfikacji, bez limitu wyprzedzenia | 1: końcowe 2 dni przed |
+| 0 | najwcześniej 30 dni przed (`PUBLISH_HORIZON_DAYS`), tylko do dobicia minimum | 1: końcowe 2 dni przed |
 
 Każde przypomnienie: tylko raz danego rodzaju (`publications` – rodzaje `reminder_early` i `reminder`, unikalne `(event_id, kind)`), min. 3 dni od poprzedniego posta o tym wydarzeniu (inaczej pomijane lub przesunięte w ramach okna), ponowne sprawdzenie strony źródła (data nadal jest, brak odwołania). Okna chronią przed opuszczonym uruchomieniem crona. Próg oceny: `EARLY_REMINDER_MIN_SCORE` (domyślnie 3), termin wczesnego: `EARLY_REMINDER_DAYS` (7). Migracja: `sql/005_reminders.sql` (krok 1 – nowa wartość typu – uruchom osobno).
 
@@ -99,19 +102,20 @@ Na tej samej stronie, zakładka **Variables → New repository variable**:
 |---|---|---|
 | `PUBLISH_ENABLED` | `false` | **`true` = publikacja na Facebooku** |
 | `MONTHLY_BUDGET_USD` | `5` | **twardy limit miesięczny** (suma `api_usage` w bieżącym miesiącu); po przekroczeniu przebieg działa bez Groka i raport to zgłasza |
-| `MAX_SOURCES` | `40` | źródeł na przebieg (ok. 16 kaszubskich + 24 pozostałe; pozostałe ≈ raz na tydzień) |
+| `MAX_SOURCES` | `50` | źródeł na przebieg (ok. 25 kaszubskich + 25 pozostałych; pozostałe ≈ raz na tydzień) |
 | `MAX_GROK_CALLS` | `40` | twardy limit wywołań Groka na przebieg (kontrola kosztu) |
-| `MAX_POSTS_PER_DAY` | `8` | limit postów dziennie |
+| `MAX_POSTS_PER_DAY` | `12` | limit postów głównych dziennie |
 | `DISCOVERY_MAX` | `1` | zapytań web_search w dniu odkrywania (ok. 0,11 USD każde) |
 | `DISCOVERY_DAYS` | `1` | dni odkrywania (1=pon … 7=niedz, np. `1,4`) |
 | `XAI_EXTRACT_MODEL` | jak `XAI_MODEL` | model do ekstrakcji (najtańszy dostępny) |
 | `PAGE_TEXT_LIMIT` | `8000` | max znaków tekstu strony wysyłanych do Groka |
 | `MIN_POSTS_PER_DAY` | `3` | minimum postów głównych dziennie (przypomnienia się nie wliczają) |
 | `MAX_NON_KASHUBIAN_EXTRA` | `1` | maks. 1 post niekaszubski ponad minimum (reszta niekaszubskich tylko, gdy brakuje do 3) |
-| `KASHUBIAN_SOURCE_SHARE` | `0.4` | część dziennej rotacji dla źródeł kaszubskich |
+| `KASHUBIAN_SOURCE_SHARE` | `0.5` | część dziennej rotacji dla źródeł kaszubskich |
+| `KASHUBIAN_MIN_SCORE` | `1` | od tej oceny kaszubskości wydarzenie idzie od razu (bez horyzontu i limitów miejsca) |
 | `KASHUBIAN_RECHECK_HOURS` | `36` | źródło kaszubskie ponownie nie wcześniej niż po tylu godzinach |
 | `DISCOVERY_TOPICS` | 4 tematy kaszubskie | tematy cotygodniowego wyszukiwania, rozdzielone `|` |
-| `MAX_POSTS_PER_RUN` | `2` | postów na jedno uruchomienie publikujące (4 uruchomienia × 2 = 8 dziennie) |
+| `MAX_POSTS_PER_RUN` | `3` | postów głównych na jedno uruchomienie publikujące |
 | `SCHEDULE_POSTS` | `false` | eksperymentalne planowanie przez Graph (`scheduled_publish_time`); nieprzetestowane na żywo, domyślnie wyłączone |
 | `XAI_MODEL` | `grok-4.20-0309-non-reasoning` | model |
 

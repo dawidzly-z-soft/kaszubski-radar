@@ -7,10 +7,10 @@ on:
     # (np. 06:00 → 07:00). Jeśli latem ma być tak samo, odejmij 1 od godzin UTC.
     # GitHub może opóźnić start zadań cron o kilka–kilkanaście minut przy dużym obciążeniu.
     - cron: '0 5 * * *'    # 06:00 – ZBIERANIE (źródła, Grok, weryfikacja, zapis do bazy); bez publikacji
-    - cron: '0 7 * * *'    # 08:00 – publikacja (max MAX_POSTS_PER_RUN postów, domyślnie 2)
+    - cron: '0 7 * * *'    # 08:00 – publikacja (max MAX_POSTS_PER_RUN postów, domyślnie 3)
     - cron: '0 11 * * *'   # 12:00 – publikacja
     - cron: '0 15 * * *'   # 16:00 – publikacja
-    - cron: '0 18 * * *'   # 19:00 – publikacja   (razem max 8 dziennie = MAX_POSTS_PER_DAY)
+    - cron: '0 18 * * *'   # 19:00 – publikacja   (max 12 dziennie = MAX_POSTS_PER_DAY)
   workflow_dispatch:
     inputs:
       mode:
@@ -23,15 +23,15 @@ on:
         type: boolean
         default: true
       max_posts:
-        description: 'Max postów w tym przebiegu (puste = MAX_POSTS_PER_RUN, domyślnie 2)'
+        description: 'Max postów w tym przebiegu (puste = MAX_POSTS_PER_RUN, domyślnie 3)'
         required: false
         default: ''
       max_sources:
-        description: 'Ile źródeł sprawdzić (puste = domyślnie 30)'
+        description: 'Ile źródeł sprawdzić (puste = domyślnie 50)'
         required: false
         default: ''
       max_grok_calls:
-        description: 'Limit wywołań Grok w tym przebiegu (puste = domyślnie 40)'
+        description: 'Limit wywołań Grok w tym przebiegu (puste = domyślnie 55)'
         required: false
         default: ''
 
@@ -60,12 +60,12 @@ jobs:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
       # cron 05:00 UTC = tylko zbieranie; pozostałe crony = tylko publikacja; ręcznie – wg wyboru „mode”
       PUBLISH_ONLY: ${{ (github.event_name == 'schedule' && github.event.schedule != '0 5 * * *') || inputs.mode == 'publish' }}
-      MAX_POSTS_PER_RUN: ${{ ((github.event_name == 'schedule' && github.event.schedule == '0 5 * * *') || inputs.mode == 'collect') && '0' || (inputs.max_posts || vars.MAX_POSTS_PER_RUN || '2') }}
+      MAX_POSTS_PER_RUN: ${{ ((github.event_name == 'schedule' && github.event.schedule == '0 5 * * *') || inputs.mode == 'collect') && '0' || (inputs.max_posts || vars.MAX_POSTS_PER_RUN || '3') }}
       XAI_MODEL: ${{ vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
-      MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '40' }}
-      MAX_GROK_CALLS: ${{ inputs.max_grok_calls || vars.MAX_GROK_CALLS || '40' }}
+      MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '50' }}
+      MAX_GROK_CALLS: ${{ inputs.max_grok_calls || vars.MAX_GROK_CALLS || '55' }}
       MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '5' }}
-      MAX_POSTS_PER_DAY: ${{ vars.MAX_POSTS_PER_DAY || '8' }}
+      MAX_POSTS_PER_DAY: ${{ vars.MAX_POSTS_PER_DAY || '12' }}
       DISCOVERY_MAX: ${{ vars.DISCOVERY_MAX || '1' }}
       DISCOVERY_DAYS: ${{ vars.DISCOVERY_DAYS || '1' }}
       XAI_EXTRACT_MODEL: ${{ vars.XAI_EXTRACT_MODEL || vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
@@ -75,7 +75,7 @@ jobs:
       # profil kaszubski (opis w README_PL → „Profil kaszubski”)
       MIN_POSTS_PER_DAY: ${{ vars.MIN_POSTS_PER_DAY || '3' }}
       MAX_NON_KASHUBIAN_EXTRA: ${{ vars.MAX_NON_KASHUBIAN_EXTRA || '1' }}
-      KASHUBIAN_SOURCE_SHARE: ${{ vars.KASHUBIAN_SOURCE_SHARE || '0.4' }}
+      KASHUBIAN_SOURCE_SHARE: ${{ vars.KASHUBIAN_SOURCE_SHARE || '0.5' }}
       KASHUBIAN_RECHECK_HOURS: ${{ vars.KASHUBIAN_RECHECK_HOURS || '36' }}
       DISCOVERY_TOPICS: ${{ vars.DISCOVERY_TOPICS }}
       # wydarzenia z oceną ≥ EARLY_REMINDER_MIN_SCORE: publikacja bez limitu wyprzedzenia + 2 przypomnienia (7 i 2 dni przed)

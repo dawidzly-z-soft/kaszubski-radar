@@ -92,7 +92,7 @@ function catalogToSources(file) {
     return {
       id: r.id, name: r.nazwa, subregion: r.subregion, source_type: r.typ, url: r.url, rss_url: r.rss ? r.rss.split(';')[0] : null,
       fetch_method: method(r.metoda_pobierania || ''), is_official: official, trust_level: official ? 1 : (['kalendarz', 'bilety'].includes(r.typ) ? 2 : 3),
-      priority: r.priorytet, active: r.aktywne === 'tak', consecutive_failures: 0, kashubian: !!r.kaszubskie,
+      priority: r.priorytet, active: r.aktywne === 'tak', consecutive_failures: 0, kashubian: r.kaszubskie === 'tak',
     };
   });
 }

@@ -26,7 +26,7 @@ const EXTRACT_SCHEMA = { type: 'object', additionalProperties: false, required: 
 
 const SYS_DISCOVER = `Jesteś researcherem serwisu „Kaszubski Radar”, który pokazuje wydarzenia KULTURY KASZUBSKIEJ (Kaszubi jako mniejszość etniczna, województwo pomorskie).
 Użyj wyszukiwarki (po polsku i po kaszubsku, np. „kaszëbsczi”, „kaszëbskô”, „wëdarzenié”, „zapraszómë”), aby znaleźć NADCHODZĄCE wydarzenia, które odbędą się po {{TODAY}} (także za kilka miesięcy – typowo kaszubskie publikujemy z dużym wyprzedzeniem):
-język kaszubski (konkursy, dyktanda, msze po kaszubsku, spotkania autorskie), folklor i zespoły regionalne, haft kaszubski, tabaka, gawędy, kolędy kaszubskie,
+język kaszubski (konkursy recytatorskie i czytelnicze także szkolne – „Rodnô Mòwa”, „Méster Bëlnégò Czëtaniô”, „Tatczëzna” – gale, finały, dyktanda, msze po kaszubsku, spotkania autorskie), folklor i zespoły regionalne, haft kaszubski, tabaka, gawędy, kolędy kaszubskie,
 Zrzeszenie Kaszubsko-Pomorskie i jego oddziały, Muzeum Kaszubskie w Kartuzach, Kaszubski Park Etnograficzny we Wdzydzach, Muzeum Piśmiennictwa i Muzyki Kaszubsko-Pomorskiej w Wejherowie,
 Instytut Kaszubski, Radio Kaszëbë, Zjazd Kaszubów, wydarzenia gmin kaszubskich.
 Zasady bezwzględne:

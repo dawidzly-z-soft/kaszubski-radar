@@ -22,6 +22,11 @@ function evidenceFound(snippet, text) {
   return a.length >= 2 && b.includes(a);
 }
 
+/** Ogłoszenia administracyjne / nie-wydarzenia (np. program Czyste Powietrze, mammografia, głosowanie w budżecie obywatelskim).
+ *  Nie są wydarzeniami kulturalnymi – odrzucamy je (dotyczy ocen kaszubskości 0–1; ocena ≥ 2 zawsze przechodzi dalej). */
+const ADMIN_RE = /czyste powietrze|mammograf|budzet obywatelsk|glosowani\w* (w ramach|na projekt)|punkt\w* (informacyjn|konsultacyjn)|dyzur\w* (radnego|urzedu|punktu)|oferta pracy|nabor na stanowisko|przetarg|konsultacje spoleczn|sesja rady|szczepieni|badania (profilaktyczn|bezplatn)/;
+function isAdministrative(e) { return ADMIN_RE.test(plain([e.title, e.event_type].filter(Boolean).join(' '))); }
+
 function verifyEvent(event, observations = [], sourceTexts = {}, opts = {}) {
   const reasons = []; let status = 'verified';
   const hold = r => { reasons.push('WSTRZYMANE: ' + r); if (status === 'verified') status = 'needs_review'; };
@@ -33,7 +38,9 @@ function verifyEvent(event, observations = [], sourceTexts = {}, opts = {}) {
   if (!f.title || f.title.trim().length < 4) reject('brak nazwy wydarzenia');
   if (!isDate(f.start_date)) reject('brak lub niepoprawna data');
   if (!f.town) hold('brak miejscowości');
-  if (!f.venue) hold('brak dokładnego miejsca');
+  // Ocena kaszubskości ≥ 1: brak dokładnego miejsca nie wstrzymuje (jest miejscowość + adres źródła); w poście zostaje sama miejscowość – niczego nie zgadujemy.
+  if (!f.venue) { if ((f.kashubian_score || 0) >= 1 && f.town) reasons.push('INFO: brak dokładnego miejsca w źródle – w poście sama miejscowość (nie zgadujemy)'); else hold('brak dokładnego miejsca'); }
+  if ((f.kashubian_score || 0) < 2 && isAdministrative(f)) reject('ogłoszenie administracyjne/urzędowe, nie wydarzenie kulturalne');
   if (!f.official_url && !(observations[0] && observations[0].source_url)) reject('brak adresu strony źródłowej');
   if (!f.organizer) reasons.push('INFO: brak organizatora w źródle – pole puste (nie zgadujemy)');
 
@@ -68,10 +75,11 @@ function verifyEvent(event, observations = [], sourceTexts = {}, opts = {}) {
     if (vals.length > 1) hold(`sprzeczne źródła w polu ${key}: ${vals.join(' / ')}`);
   }
   if (!official.length && obs.length < 2) {
-    // Dla typowo/wyraźnie kaszubskich (score ≥ 2) jedno publiczne źródło wystarczy, JEŚLI są data, miejscowość i miejsce.
-    // Inaczej mechanizm wstrzymywał np. koncerty kaszubskie z kalendarzy regionalnych, czekając na drugie potwierdzenie.
-    if ((f.kashubian_score || 0) >= 2 && f.venue && f.town && isDate(f.start_date))
-      reasons.push('INFO: jedno źródło nieoficjalne, ale wydarzenie kaszubskie ma datę, miejscowość i miejsce – dopuszczone do kolejki');
+    // Dla wydarzeń kaszubskich (ocena ≥ 1) jedno publiczne źródło wystarczy, JEŚLI są data (z cytatem w źródle – krok 4) i miejscowość.
+    // Inaczej mechanizm wstrzymywał np. koncerty i jarmarki z kalendarzy regionalnych, czekając na drugie potwierdzenie.
+    // Nadal wstrzymujemy: sprzeczne źródła, możliwy duplikat, brak cytatu daty, poza woj. pomorskim, odwołane.
+    if ((f.kashubian_score || 0) >= 1 && f.town && isDate(f.start_date))
+      reasons.push('INFO: jedno źródło nieoficjalne, ale wydarzenie kaszubskie ma datę i miejscowość – dopuszczone do kolejki');
     else hold('brak źródła oficjalnego i brak drugiego, niezależnego potwierdzenia');
   }
 
@@ -185,4 +193,4 @@ function pickForToday(verified, opts = {}) {
   return { picked: slots, deferred: verified.length - picked.length };
 }
 
-module.exports = { verifyEvent, reminderDecision, pickForToday, dailyQuota, splitByPlacePreference, placeKey, evidenceFound, TICKETS_DEFAULT };
+module.exports = { isAdministrative, verifyEvent, reminderDecision, pickForToday, dailyQuota, splitByPlacePreference, placeKey, evidenceFound, TICKETS_DEFAULT };

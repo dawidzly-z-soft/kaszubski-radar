@@ -68,7 +68,7 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     xaiExtractModel: env.XAI_EXTRACT_MODEL || env.XAI_MODEL || 'grok-4.20-0309-non-reasoning',
     monthlyBudgetUsd: num(env.MONTHLY_BUDGET_USD, 5),                     // twardy limit miesięczny liczony z api_usage
 
-    maxGrokCalls: num(args.maxGrok ?? env.MAX_GROK_CALLS, 40),   // twardy limit wywołań na przebieg (kontrola kosztów)
+    maxGrokCalls: num(args.maxGrok ?? env.MAX_GROK_CALLS, 55),   // twardy limit wywołań na przebieg (kontrola kosztów)
     discover: args.discover ?? bool(env.DISCOVERY_ENABLED, true), // web_search (drogie: ~0,11 USD/zapytanie)
     // dni tygodnia z odkrywaniem (1=pon … 7=niedz). Domyślnie tylko poniedziałek. --discover wymusza niezależnie od dnia.
     discoverForced: args.discover === true,
@@ -80,9 +80,11 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
       'Zrzeszenie Kaszubsko-Pomorskie i oddziały ZKP: spotkania, promocje książek, opłatki, Zjazd Kaszubów, Gryf Pomorski',
       'kaszubskie muzea i skanseny: Muzeum Kaszubskie Kartuzy, Kaszubski Park Etnograficzny Wdzydze, Muzeum Piśmiennictwa Wejherowo – warsztaty haftu, tabaki, rękodzieła',
       'folklor kaszubski: zespoły regionalne, kolędy i kolędnicy kaszubscy, gawędy, festiwale folkloru, wëdarzenia w gminach kaszubskich',
+      'konkursy szkolne i recytatorskie po kaszubsku: Rodnô Mòwa, Méster Bëlnégò Czëtaniô, Tatczëzna, Kaszëbsczé Diktando – eliminacje powiatowe, finały i gale (daty i miejsca)',
     ].join('|')).split('|').map(s => s.trim()).filter(Boolean),
-    kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.4),   // część dziennej rotacji dla źródeł kaszubskich (reszta – cykl tygodniowy pozostałych)
+    kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.5),   // część dziennej rotacji dla źródeł kaszubskich (reszta – cykl tygodniowy pozostałych)
     kashubianRecheckHours: num(env.KASHUBIAN_RECHECK_HOURS, 36),  // źródła kaszubskie co ~1,5 dnia (częściej niż reszta, nie wszystkie codziennie)
+    kashubianMinScore: num(env.KASHUBIAN_MIN_SCORE, 1),            // od tej oceny kaszubskości: publikacja od razu (bez horyzontu 30 dni, bez limitów miejscowości/kategorii)
     minPostHour: num(env.MIN_POST_HOUR, 19),                       // ostatni slot dnia (dobija brakujące do minimum)
     minPostsPerDay: num(env.MIN_POSTS_PER_DAY, 3),                 // minimum postów GŁÓWNYCH dziennie (przypomnienia się nie wliczają)
     maxNonKashubianExtra: num(env.MAX_NON_KASHUBIAN_EXTRA, 1),     // maks. 1 post niekaszubski ponad minimum
@@ -97,9 +99,9 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     supabaseKey: pick('SUPABASE_SERVICE_KEY', 'supabase_service_key'),
 
     // --- limity ---
-    maxSources: num(args.limit ?? env.MAX_SOURCES, 40),            // rotacja: ~16 kaszubskich + ~24 pozostałe; pozostałe ≈ raz na tydzień, kaszubskie częściej
-    maxPostsPerDay: num(env.MAX_POSTS_PER_DAY, 8),
-    maxPostsPerRun: num(env.MAX_POSTS_PER_RUN, 2),
+    maxSources: num(args.limit ?? env.MAX_SOURCES, 50),            // rotacja: ~16 kaszubskich + ~24 pozostałe; pozostałe ≈ raz na tydzień, kaszubskie częściej
+    maxPostsPerDay: num(env.MAX_POSTS_PER_DAY, 12),
+    maxPostsPerRun: num(env.MAX_POSTS_PER_RUN, 3),            // maks. postów głównych na przebieg publikujący (kaszubskie 3→2→1 idą od razu, do tego limitu)
     maxPerCategory: num(env.MAX_PER_CATEGORY, 2),
     maxPerTown: num(env.MAX_PER_TOWN, 2),
     pageTextLimit: num(env.PAGE_TEXT_LIMIT, 8000),              // tekst strony po odchudzeniu (lib/fetch.js → slimText)
