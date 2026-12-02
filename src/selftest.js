@@ -47,21 +47,32 @@ ok('kategoria ze słów kluczowych (KGW → kulinaria, kaszubski → kaszuby)', 
   assert.strictEqual(resolveCategory({ title: 'Wieczór z kaszubską muzyką' }), 'kaszuby');
   assert.strictEqual(resolveCategory({ domain: 'Sport, rajdy, biegi i spływy' }), 'sport');
 });
-ok('post bez godziny nie zawiera linii z godziną; zawiera #kaszubskiradar', () => {
+ok('post bez godziny nie zawiera godziny; układ CTA i #kaszubskiradar', () => {
+  const { SUPPORT_LINE } = require('./compose');
   const p = composePost({ ...ev, start_time: null, category: 'kaszuby', subregion: 'Kaszuby', tickets_info: 'Informacja o biletach u organizatora', price_text: null }, { title: 'Kolędy po kaszubsku w Kartuzach', description: 'Chóry i zespoły z regionu zaśpiewają kolędy w języku kaszubskim.' });
-  assert(!p.includes('🕒')); assert(p.includes('#kaszubskiradar')); console.log('\n--- przykładowy post ---\n' + p + '\n-----------------------');
+  assert(!p.includes('🕒')); assert(!/, godz\./.test(p));
+  assert(p.includes('#kaszubskiradar'));
+  assert(p.includes('📅 niedziela, 13 grudnia 2026'));
+  assert(p.includes('📍 KCK, Kartuzy'));
+  assert(p.includes('🎟️ Informacja o biletach u organizatora'));
+  assert(p.includes('👉 Zapisz datę'));
+  const L = p.split('\n');
+  assert.strictEqual(L[L.length - 1], SUPPORT_LINE);
+  assert.ok(L[L.length - 2].startsWith('#kaszubskiradar'));
+  console.log('\n--- przykładowy post ---\n' + p + '\n-----------------------');
 });
 ok('opis z godziną od modelu → odrzucony', () => assert.throws(() => composePost(ev, { title: 'T', description: 'Start o 17:00' }), /COPY_INVALID/));
 ok('engagement bait → odrzucony', () => assert(validateCopy({ title: 'Koncert', description: 'Udostępnij znajomym, którzy lubią jazz.' }, { title: 'Koncert' }).some(p => /bait/.test(p))));
 ok('„X zaprasza” bez organizatora → odrzucony', () => assert(validateCopy({ title: 'Gala', description: 'Nadbałtyckie Centrum Kultury zaprasza na galę.' }, { title: 'Gala', organizer: null }).length > 0));
 ok('„X zaprasza” gdy X organizatorem → OK', () => assert(validateCopy({ title: 'Gala', description: 'Nadbałtyckie Centrum Kultury zaprasza na galę.' }, { title: 'Gala', organizer: 'Nadbałtyckie Centrum Kultury' }).length === 0));
-ok('linia wsparcia: dokładnie raz, ostatnia przed hashtagami (post i przypomnienie); nie z Groka', () => {
+ok('linia wsparcia: dokładnie raz, zawsze ostatnia (post i przypomnienie); nie z Groka', () => {
   const { SUPPORT_LINE } = require('./compose');
   assert.strictEqual(SUPPORT_LINE, 'Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly');
   for (const kind of ['main', 'reminder']) {
     const L = composePost({ ...ev, kashubian_score: 0 }, { title: 'Koncert kolęd', description: 'Wieczór kolęd w kolegiacie.' }, kind).split('\n');
     assert.strictEqual(L.filter(l => l === SUPPORT_LINE).length, 1);
-    assert.ok(L[L.length - 1].startsWith('#kaszubskiradar') && L[L.length - 3] === SUPPORT_LINE);
+    assert.strictEqual(L[L.length - 1], SUPPORT_LINE);
+    assert.ok(L[L.length - 2].startsWith('#kaszubskiradar'));
   }
   assert.deepStrictEqual(validateCopy({ title: 'Koncert', description: 'Wieczór kolęd.' }, { title: 'Koncert' }), [], 'walidator nie dotyczy stałej linii');
 });
@@ -112,10 +123,31 @@ ok('score < 3: tylko jedno przypomnienie (2 dni przed); świeży post główny b
   assert.strictEqual(reminderDecision(top, [fresh], { today: '2026-12-07' }).remind, false, 'główny 1 dzień temu');
   assert.strictEqual(reminderDecision(top, [fresh], { today: '2026-12-09' }).kind, 'reminder_early', '3 dni po głównym, nadal w oknie');
 });
-ok('nagłówek wczesnego przypomnienia + stopka cuplink', () => {
+ok('nagłówek wczesnego przypomnienia + stopka cuplink jako ostatnia linia', () => {
+  const { SUPPORT_LINE } = require('./compose');
   const p = composePost({ ...ev, kashubian_score: 3 }, { title: 'Kolędy w Kartuzach', description: 'Wieczór kolęd w kolegiacie.' }, 'reminder_early');
-  assert.ok(p.startsWith('📌 Za tydzień: Kolędy w Kartuzach'));
-  assert.ok(p.includes('\nWspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly\n'));
+  assert.ok(p.startsWith('Za tydzień! Kolędy w Kartuzach'));
+  assert.ok(p.includes('👉 Zapisz datę — za tydzień'));
+  const L = p.split('\n');
+  assert.strictEqual(L[L.length - 1], SUPPORT_LINE);
+});
+ok('CTA: dozwolone „Oznacz osobę…”, zakazane udostępnij / zanim się skończą bez źródła, data+godzina w jednej linii', () => {
+  assert.deepStrictEqual(validateCopy({ title: 'Wieczór kolęd', description: 'Dla wszystkich, którzy chcą wspólnie zaśpiewać.', cta: '👉 Oznacz osobę, z którą idziesz' }, ev), []);
+  assert.ok(validateCopy({ title: 'Koncert', description: 'Udostępnij znajomym, którzy lubią jazz.' }, ev).some(p => /bait/.test(p)));
+  assert.ok(validateCopy({ title: 'Koncert', description: 'Warto przyjść.', cta: '👉 Weź bilety, zanim się skończą' }, ev).some(p => /kończ/.test(p)));
+  assert.deepStrictEqual(validateCopy({ title: 'Koncert', description: 'Warto przyjść.', cta: '👉 Zabezpiecz bilety, zanim się skończą' }, { ...ev, tickets_info: 'Ograniczona liczba miejsc' }), []);
+  const p = composePost(ev, { title: 'Kolędy w Kartuzach', description: 'Wieczór dla wszystkich, którzy lubią kolędy.' }, 'reminder');
+  assert.ok(p.startsWith('To już pojutrze! Kolędy w Kartuzach'));
+  assert.ok(p.includes('📅 niedziela, 13 grudnia 2026, godz. 17:00'));
+  assert(!p.includes('🕒'));
+  assert.ok(p.includes('👉 Weź bliskich — to już pojutrze'));
+  const clash = composePost(ev, { title: 'To już jutro! Promocja książki', description: 'Dla osób zainteresowanych historią regionu.', cta: '👉 Zapisz datę' }, 'reminder');
+  assert.ok(clash.startsWith('To już pojutrze! Promocja książki'));
+  assert.ok(!/To już pojutrze! To już/.test(clash));
+  assert.ok(clash.includes('👉 Zapisz datę — to już pojutrze'));
+  const earlyCta = composePost(ev, { title: 'Za tydzień! Promocja książki', description: 'Dla osób zainteresowanych historią regionu.', cta: '👉 Zapisz datę' }, 'reminder_early');
+  assert.ok(earlyCta.startsWith('Za tydzień! Promocja książki'));
+  assert.ok(earlyCta.includes('👉 Zapisz datę — za tydzień'));
 });
 ok('quota: rozkład 3 postów na 4 sloty, ostatni dobija brak', () => {
   assert.deepStrictEqual(dailyQuota({ hour: 8, already: 0 }), { remainingSlots: 4, needed: 3, target: 1, isLast: false });

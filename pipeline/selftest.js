@@ -47,7 +47,8 @@ const { redact, setSecrets } = require('./lib/log');
   assert.strictEqual(stats.wouldPublish.length, 1);
   assert.strictEqual(db.pubs[0].status, 'draft');
   assert.ok(fs.existsSync(stats.wouldPublish[0].banner));
-  assert.ok(/#kaszubskiradar/.test(stats.wouldPublish[0].message) && /🕒 godz\. 19:00/.test(stats.wouldPublish[0].message));
+  assert.ok(/#kaszubskiradar/.test(stats.wouldPublish[0].message) && /📅 .*, godz\. 19:00/.test(stats.wouldPublish[0].message) && /👉 /.test(stats.wouldPublish[0].message));
+  assert.ok(stats.wouldPublish[0].message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly'));
   assert.strictEqual(warsawTime('2026-01-15', '06:00').toISOString(), '2026-01-15T05:00:00.000Z');
   assert.strictEqual(warsawTime('2026-07-15', '06:00').toISOString(), '2026-07-15T04:00:00.000Z');
   // budżet miesięczny: po przekroczeniu żadnego wywołania Groka
@@ -81,7 +82,7 @@ const { redact, setSecrets } = require('./lib/log');
     assert.ok(kinds.some(k => k.includes('Jarmark')), 'horyzont 30 dni pominięty, gdy brakuje do minimum 3: ' + kinds);
     assert.ok((stats2.horizon_waived || 0) >= 1 && (stats2.held_for_horizon || 0) >= 1);
     const early = stats2.wouldPublish.find(w => w.kind === 'reminder_early');
-    assert.ok(early && early.message.startsWith('📌 Za tydzień:') && early.message.includes('cuplink.to/dawidzly'), 'wczesne przypomnienie 7 dni przed');
+    assert.ok(early && early.message.startsWith('Za tydzień!') && early.message.includes('cuplink.to/dawidzly') && early.message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly'), 'wczesne przypomnienie 7 dni przed');
   }
   console.log('pipeline selftest OK – baner:', stats.wouldPublish[0].banner);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -3,7 +3,7 @@
 /**
  * Ręczna, kontrolowana publikacja JEDNEGO szkicu (np. pierwszy test lub post poprawiony przez redaktora).
  *   META_PAGE_TOKEN=… META_PAGE_ID=… SUPABASE_SERVICE_KEY=… node pipeline/publish-one.js --publication 2 \
- *       --title "…" --description "…" [--tickets "…"] [--confirm]
+ *       --title "…" --description "…" [--cta "👉 Zapisz datę"] [--tickets "…"] [--confirm]
  * Bez --confirm: tylko podgląd (treść + baner), nic nie wysyła.
  * Z --confirm: POST /{PAGE_ID}/photos, potem GET weryfikujący, zapis fb_post_id w publications i statusu w events.
  * Odmawia, jeśli wydarzenie nie jest 'verified', jest przeszłe albo ma już opublikowany post główny.
@@ -31,7 +31,7 @@ const { graphPublishPhoto } = require('./lib/publish');
   if (ev.start_date < todayWarsaw()) throw new Error('wydarzenie przeszłe');
   if (pub.status === 'published' || pub.fb_post_id) throw new Error('ten szkic jest już opublikowany: ' + pub.fb_post_id);
   if (get('--tickets')) { ev.tickets_info = get('--tickets'); ev.price_text = null; }
-  const copy = { title: get('--title'), description: get('--description') };
+  const copy = { title: get('--title'), description: get('--description'), cta: get('--cta') };
   const problems = validateCopy(copy, ev);
   if (problems.length) throw new Error('tekst odrzucony: ' + problems.join('; '));
   const message = composePost({ ...ev, start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null }, copy, pub.kind);

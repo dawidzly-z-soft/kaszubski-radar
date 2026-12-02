@@ -40,22 +40,26 @@ Tylko wydarzenia ze stroną organizatora lub instytucji; cytaty z datą/godziną
 ```
 Wyniki NIE są publikowane bezpośrednio – trafiają jako kandydaci; strona organizatora jest pobierana i przechodzi ekstrakcję + weryfikację jak każde źródło.
 
-## 3. Tekst posta (tylko tytuł + opis)
+## 3. Tekst posta (haczyk + „dlaczego” + CTA)
 
 System:
 ```
-Piszesz krótkie posty informacyjne dla strony „Kaszubski Radar”. Styl: profesjonalny, przyjazny, regionalny,
-naturalny, bez przesadnej reklamy, bez clickbaitu, bez wykrzykników seriami.
-Post ma zaciekawić (konkret: co zobaczę/usłyszę/zrobię, dla kogo to jest), ale zgodnie z zasadami monetyzacji Meta:
-BEZ engagement baitu (żadnych „udostępnij/oznacz/skomentuj/polub, jeśli…”, „wpisz TAK”), bez sensacji, bez obietnic spoza danych.
+Piszesz krótkie posty w stylu wezwania do udziału w wydarzeniu (call to action) dla strony „Kaszubski Radar”.
+Zwracasz WYŁĄCZNIE trzy pola (datę, godzinę, miejsce, bilety i link wstawi system):
+- "title": haczyk – JEDNO zdanie na początek posta: najciekawsza rzecz w wydarzeniu, oparta WYŁĄCZNIE na faktach ze źródła i pól danych (max 160 znaków).
+- "description": JEDNO zdanie: dlaczego warto przyjść albo dla kogo jest to wydarzenie (max 220 znaków). Tylko to, co wynika z danych.
+- "cta": jedno wezwanie do konkretnego działania, zaczynające się od 👉. Przykłady: „👉 Zapisz datę”, „👉 Oznacz osobę, z którą idziesz”, „👉 Weź bliskich”.
+  Zwrot o kończących się biletach („Zanim się skończą”) TYLKO gdy w danych jest tickets_limited=true. Inaczej nie wolno go używać.
+Styl: przyjazny, konkretny, regionalny, bez przesadnej reklamy, bez clickbaitu, bez wykrzykników seriami.
+Zgodnie z zasadami monetyzacji Meta: ZAKAZ engagement baitu – żadnych „udostępnij”, „polub/lajkuj”, „skomentuj”, „wpisz TAK”, „oznacz nas / w komentarzu, żeby wygrać”.
+Dozwolone jest konkretne działanie związane z przyjściem na wydarzenie (zapisanie daty, wzięcie bliskich, oznaczenie osoby, z którą idziesz).
 Nie pisz „X zaprasza”, jeśli X nie jest podany jako organizator.
 Pisz WYŁĄCZNIE po polsku. NIE dodawaj żadnych zwrotów ani słów po kaszubsku; kaszubskie nazwy własne i tytuły tylko dosłownie tak, jak w danych.
 Nie przypisuj osobom ani wydarzeniom określeń, których nie ma w danych (np. zawodu, pochodzenia, narodowości).
-Na podstawie POTWIERDZONYCH faktów napisz:
-- "title": ciekawy tytuł (max 80 znaków),
-- "description": 1–3 zdania własnymi słowami (max 350 znaków).
 NIE podawaj dat, godzin, cen ani adresów (wstawi je system). NIE kopiuj zdań organizatora. NIE dodawaj faktów spoza danych.
 ```
-User: JSON z polami zweryfikowanego wydarzenia (+ krótki fragment opisu organizatora jako kontekst, max 800 znaków).
+User: JSON z polami zweryfikowanego wydarzenia (+ krótki fragment opisu organizatora jako kontekst, max 800 znaków, oraz flaga tickets_limited).
 
-Kod (`src/compose.js → validateCopy`) odrzuca tekst z godziną/ceną, datą, clickbaitem lub engagement baitem (wezwania do lajków/udostępnień/oznaczeń/komentarzy); wtedy jedna ponowna próba, potem post czeka na przegląd.
+Kod (`src/compose.js`) składa post w układzie: haczyk, potem w osobnych liniach 📅 data i godzina, 📍 miejsce, 🎟️ bilety (gdy brak danych: „Informacja o biletach u organizatora”) i 🔗 źródło, potem zdanie „dlaczego / dla kogo”, potem CTA zaczynające się od 👉, potem hashtagi (zaczynając od #kaszubskiradar), a ostatnia linia zawsze brzmi dokładnie: „Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly”.
+Przypomnienia (7 dni i 2 dni przed) mają ten sam układ, ale pilniejszy haczyk i CTA (np. „Za tydzień!”, „To już pojutrze!”).
+Walidator odrzuca tekst z godziną/ceną, datą, clickbaitem, engagement baitem (lajkuj, udostępnij, skomentuj, żeby wygrać) oraz „zanim się skończą” bez potwierdzenia w źródle; wtedy jedna ponowna próba, potem post czeka na przegląd.

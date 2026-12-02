@@ -41,12 +41,12 @@ Zwróć JSON zgodny ze schematem.`;
 
 const COPY_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['posts'],
-  properties: { posts: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'title', 'description'], properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' } } } } },
+  properties: { posts: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'title', 'description', 'cta'], properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, cta: { type: 'string' } } } } },
 };
 const SYS_COPY_BATCH = SYS_COPY + `
-Dostaniesz listę wydarzeń (JSON). Dla KAŻDEGO zwróć obiekt {"id", "title", "description"} z tym samym "id".
+Dostaniesz listę wydarzeń (JSON). Dla KAŻDEGO zwróć obiekt {"id", "title", "description", "cta"} z tym samym "id".
 Opieraj się WYŁĄCZNIE na polach wpisu i fragmencie "context". Nie dopisuj przymiotników ani motywów (np. „kaszubski”, „rodzinny”, „wyjątkowy”), których nie ma w danych.
-Dla wpisów z "kind":"reminder" napisz krótkie przypomnienie (wydarzenie już za 2 dni), bez słowa „Przypomnienie” w tytule (system je doda).
-Dla wpisów z "kind":"reminder_early" napisz krótką zapowiedź (wydarzenie za około tydzień), bez słów „Za tydzień” w tytule (system je doda).`;
+Dla wpisów z "kind":"reminder" lub "reminder_early" pisz haczyk i CTA w pilniejszym tonie, ale NIE wstawiaj sam prefiksów „To już pojutrze”, „To już jutro”, „Za tydzień” ani „Przypomnienie” – właściwą pilność doda system.
+Użyj „Zanim się skończą” w CTA tylko gdy tickets_limited=true.`;
 
 module.exports = { SYS_EXTRACT, SYS_COPY, SYS_COPY_BATCH, SYS_DISCOVER, EXTRACT_SCHEMA, COPY_SCHEMA, CATEGORIES };

@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { pickForToday, reminderDecision, dailyQuota, splitByPlacePreference, evidenceFound } = require('../../src/verify');
-const { composePost, validateCopy, hashtags } = require('../../src/compose');
+const { composePost, validateCopy, hashtags, ticketsLimited } = require('../../src/compose');
 const { generateBanner } = require('../../banner/generate-banner');
 const { SYS_COPY_BATCH, COPY_SCHEMA } = require('./prompts');
 const { fetchText, htmlToText } = require('./fetch');
@@ -58,7 +58,7 @@ async function graphPublishPhoto(cfg, { file, caption, scheduleAt }) {
   return { photoId: j.id, postId: j.post_id || j.id };
 }
 
-/** Jedno wywołanie Groka na wszystkie posty dnia (oszczędność). Zwraca Map(id → {title, description}). */
+/** Jedno wywołanie Groka na wszystkie posty dnia (oszczędność). Zwraca Map(id → {title, description, cta}). */
 async function writeCopies(ctx, items) {
   const out = new Map();
   if (!items.length) return out;
@@ -72,10 +72,10 @@ async function writeCopies(ctx, items) {
   }));
   const payload = items.map(({ ev, kind }) => ({
     id: `${ev.id}:${kind}`, kind, title: ev.title, event_type: ev.event_type, category: ev.category, town: ev.town, venue: ev.venue,
-    organizer: ev.organizer, context: (ctx.snippets && ctx.snippets.get(ev.id)) || null,
+    organizer: ev.organizer, tickets_limited: ticketsLimited(ev), context: (ctx.snippets && ctx.snippets.get(ev.id)) || null,
   }));
   const r = await ctx.grok.call({ purpose: 'compose', schema: COPY_SCHEMA, schemaName: 'posts', system: SYS_COPY_BATCH, user: JSON.stringify(payload, null, 1) });
-  for (const p of (r.data && r.data.posts) || []) out.set(p.id, { title: p.title, description: p.description });
+  for (const p of (r.data && r.data.posts) || []) out.set(p.id, { title: p.title, description: p.description, cta: p.cta });
   return out;
 }
 
@@ -219,4 +219,4 @@ async function runPublishing(ctx) {
   }
 }
 
-module.exports = { runPublishing, graphPublishPhoto, warsawTime, recheckSource };
+module.exports = { runPublishing, graphPublishPhoto, warsawTime, recheckSource, writeCopies };
