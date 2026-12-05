@@ -19,7 +19,7 @@ const { redact, setSecrets } = require('./lib/log');
 
   const db = new MemoryDb(cfg);
   const stats = { events_found: 0, events_verified: 0, events_review: 0, events_rejected: 0, duplicates: 0, merged: 0, posts_prepared: 0, posts_published: 0, publish_errors: 0, search_errors: 0, queue_size: 0,
-    found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [] };
+    found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [] };
   const run = await db.startRun({ trigger: 'manual', dry_run: true });
   let graphCalls = 0; const origFetch = global.fetch; global.fetch = async (u) => { if (String(u).includes('graph.facebook.com')) graphCalls++; throw new Error('sieć wyłączona w teście'); };
   const grok = { calls: 0, remaining: () => 9, call: async ({ user }) => { grok.calls++; const items = JSON.parse(user); return { data: { posts: items.map(i => ({ id: i.id, title: 'Koncert kolęd w Kartuzach', description: 'Wieczór kolęd w kolegiacie – wspólne śpiewanie dla całych rodzin.' })) } }; } };
@@ -70,7 +70,7 @@ const { redact, setSecrets } = require('./lib/log');
     db2.events.push({ ...base, id: '11111111-0000-0000-0000-000000000002', title: 'Jarmark świąteczny', category: 'festyny', town: 'Lębork', venue: 'Rynek', status: 'verified', start_date: shiftDate(t, 60), kashubian_score: 1 });
     db2.events.push({ ...base, id: '11111111-0000-0000-0000-000000000003', title: 'Warsztaty haftu kaszubskiego', town: 'Wdzydze', status: 'published', start_date: shiftDate(t, 7), kashubian_score: 3 });
     db2.pubs.push({ event_id: '11111111-0000-0000-0000-000000000003', kind: 'main', status: 'published', published_at: shiftDate(t, -20) + 'T10:00:00Z' });
-    const stats2 = { ...JSON.parse(JSON.stringify({ found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [] })), posts_prepared: 0, posts_published: 0, publish_errors: 0 };
+    const stats2 = { ...JSON.parse(JSON.stringify({ found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [] })), posts_prepared: 0, posts_published: 0, publish_errors: 0 };
     const grok2 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spotkanie w muzeum', description: 'Wieczór z tradycją regionu.' })) } }) };
     const run2 = await db2.startRun({ trigger: 'manual', dry_run: true });
     // strona źródła (ponowna weryfikacja przed przypomnieniem) – atrapa; Graph API nie może być wywołane
@@ -91,7 +91,7 @@ const { redact, setSecrets } = require('./lib/log');
     const mk = (n, sc, days, town = 'Kartuzy') => db3.events.push({ id: `22222222-0000-0000-0000-00000000000${n}`, title: `Wydarzenie ${n}`, category: sc === 3 ? 'kaszuby' : 'inne', town: town + n, venue: 'Dom Kultury', importance: 2, status: 'verified',
       event_status_src: 'scheduled', official_url: 'https://example.org/e' + n, tickets_info: 'Wstęp wolny', start_time: '18:00', start_date: shiftDate(t, days), kashubian_score: sc });
     mk(1, 1, 3); mk(2, 3, 40); mk(3, 2, 5); mk(4, 3, 9); mk(5, 1, 70); mk(6, 0, 4); mk(7, 2, 6);
-    const stats3 = { found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 };
+    const stats3 = { found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 };
     const grok3 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spotkanie ' + i.title, description: 'Wydarzenie dla mieszkańców regionu.', cta: '👉 Zapisz datę' })) } }) };
     const run3 = await db3.startRun({ trigger: 'manual', dry_run: true });
     global.fetch = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
@@ -102,6 +102,26 @@ const { redact, setSecrets } = require('./lib/log');
     assert.deepStrictEqual(order, ['4', '2', '3'], 'kolejność: ocena 3 (bliższa data pierwsza), potem 2: ' + order);
     assert.ok(!order.includes('6'), 'ocena 0 nie wchodzi, gdy kaszubskie wypełniają przebieg');
     assert.ok(stats3.wouldPublish.every(w => w.message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly')));
+  }
+  // Dry-run: jarmark z innego źródła (to samo miasto, data, godzina, podobny tytuł) nie idzie drugi raz
+  {
+    const db4 = new MemoryDb(cfg); const t = todayWarsaw();
+    const day = shiftDate(t, 2);
+    db4.events.push({ id: 'aaaaaaaa-0000-0000-0000-000000000001', title: 'Jarmark Bożonarodzeniowy w Sierakowicach 2026', category: 'festyny', town: 'Sierakowice', venue: null, importance: 2, status: 'published', event_status_src: 'scheduled', official_url: 'https://na-kaszubach.com/eventy/jarmark', tickets_info: 'Wstęp wolny', start_time: '09:00:00', start_date: day, kashubian_score: 1 });
+    db4.pubs.push({ event_id: 'aaaaaaaa-0000-0000-0000-000000000001', kind: 'main', status: 'published', published_at: shiftDate(t, -1) + 'T13:00:00Z', fb_post_id: 'page_kept' });
+    db4.events.push({ id: 'bbbbbbbb-0000-0000-0000-000000000002', title: 'Jarmark Bożonarodzeniowy', category: 'festyny', town: 'Sierakowice', venue: 'rynek w Sierakowicach', importance: 2, status: 'verified', event_status_src: 'scheduled', official_url: 'https://ck.sierakowice.pl/jarmark', tickets_info: 'Wstęp wolny', start_time: '09:00', start_date: day, kashubian_score: 1 });
+    db4.events.push({ id: 'cccccccc-0000-0000-0000-000000000003', title: 'Koncert kolęd w kościele', category: 'muzyka', town: 'Sierakowice', venue: 'kościół', importance: 2, status: 'verified', event_status_src: 'scheduled', official_url: 'https://example.org/koledy', tickets_info: 'Wstęp wolny', start_time: '09:00', start_date: day, kashubian_score: 1 });
+    const stats4 = { found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 };
+    const grok4 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: i.title, description: 'Wydarzenie dla mieszkańców regionu.', cta: '👉 Zapisz datę' })) } }) };
+    const run4 = await db4.startRun({ trigger: 'manual', dry_run: true });
+    global.fetch = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
+    await runPublishing({ cfg, db: db4, run: run4, stats: stats4, grok: grok4, snippets: new Map(), reserve: 0 });
+    global.fetch = origFetch;
+    const titles = stats4.wouldPublish.filter(w => w.kind === 'main').map(w => w.title);
+    assert.ok(!titles.some(t => /Jarmark/i.test(t)), 'duplikat jarmarku nie jest publikowany drugi raz: ' + titles);
+    assert.ok(titles.some(t => /Koncert kolęd/i.test(t)), 'inne wydarzenie o tej samej godzinie przechodzi: ' + titles);
+    assert.ok(stats4.publish_duplicates.some(d => /Jarmark Bożonarodzeniowy$/.test(d.title)), 'duplikat odnotowany w statystykach');
+    assert.strictEqual(db4.events.find(e => e.id === 'bbbbbbbb-0000-0000-0000-000000000002').status, 'verified', 'w dry-run nie zmieniamy statusu na rejected');
   }
   console.log('pipeline selftest OK – baner:', stats.wouldPublish[0].banner);
 })().catch(e => { console.error(e); process.exit(1); });

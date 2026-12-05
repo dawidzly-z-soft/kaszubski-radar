@@ -25,7 +25,7 @@ function newStats() {
     sources_checked: 0, sources_unchanged: 0, sources_failed: 0, sources_skipped_budget: 0,
     events_found: 0, events_verified: 0, events_review: 0, events_rejected: 0, duplicates: 0, merged: 0,
     discovery_unverifiable: 0, queue_size: 0, deferred: 0, posts_prepared: 0, posts_published: 0, search_errors: 0, publish_errors: 0,
-    found: [], review: [], rejected: [], errors: [], sourceLog: [], discoveryLog: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [],
+    found: [], review: [], rejected: [], errors: [], sourceLog: [], discoveryLog: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [],
   };
 }
 

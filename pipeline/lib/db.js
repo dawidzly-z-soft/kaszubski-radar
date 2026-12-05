@@ -60,6 +60,17 @@ class SupabaseDb {
   async publishQueue(limit = 50) { return await this.q(this.sb.from('v_publish_queue').select(EVENT_COLS).order('kashubian_score', { ascending: false }).order('importance').order('start_date').limit(limit), 'v_publish_queue'); }
   async remindersDue() { return await this.q(this.sb.from('v_reminders_due').select(EVENT_COLS), 'v_reminders_due'); }
   async getPublications(eventId) { return await this.q(this.sb.from('publications').select('id,event_id,kind,status,published_at,fb_post_id').eq('event_id', eventId), 'publications.select'); }
+  /** Wydarzenia z już opublikowanym, kolejkującym się lub właśnie wysyłanym postem głównym (bezpiecznik duplikatów). */
+  async publishedForDedupe() {
+    const pubs = await this.q(this.sb.from('publications').select('event_id').eq('kind', 'main').in('status', ['published', 'queued', 'publishing']), 'publications.dedupe');
+    const ids = [...new Set((pubs || []).map(r => r.event_id).filter(Boolean))];
+    const out = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      const rows = await this.q(this.sb.from('events').select(EVENT_COLS).in('id', ids.slice(i, i + 100)), 'events.publishedForDedupe');
+      out.push(...rows);
+    }
+    return out;
+  }
   async upsertPublication(row) { return await this.q(this.sb.from('publications').upsert(row, { onConflict: 'event_id,kind' }).select('id,event_id,kind,status').single(), 'publications.upsert'); }
   async publishedSince(iso) {
     const rows = await this.q(this.sb.from('publications').select('kind,status,events(category,town,kashubian_score)').eq('kind', 'main').in('status', ['published', 'queued', 'publishing']).or(`published_at.gte.${iso},scheduled_for.gte.${iso}`), 'publications.today');
@@ -128,6 +139,7 @@ class MemoryDb {
     return this.events.filter(e => ['published', 'reminded'].includes(e.status) && !e.reminder_published_at && (e.event_status_src || 'scheduled') === 'scheduled' && e.start_date > t && e.start_date <= t7);
   }
   async getPublications(id) { return this.pubs.filter(p => p.event_id === id); }
+  async publishedForDedupe() { const ids = new Set(this.pubs.filter(p => p.kind === 'main' && ['published', 'queued', 'publishing'].includes(p.status)).map(p => p.event_id)); return this.events.filter(e => ids.has(e.id)); }
   async upsertPublication(row) { const i = this.pubs.findIndex(p => p.event_id === row.event_id && p.kind === row.kind); const r = { id: i >= 0 ? this.pubs[i].id : this.pubs.length + 1, ...row }; if (i >= 0) this.pubs[i] = r; else this.pubs.push(r); return r; }
   async countPublishedSince() { return 0; }
   async publishedSince(iso) { return this.pubs.filter(p => p.kind === 'main' && ['published', 'queued', 'publishing'].includes(p.status) && (!iso || (p.published_at && p.published_at >= iso) || (p.scheduled_for && p.scheduled_for >= iso))).map(p => { const e = this.events.find(x => x.id === p.event_id) || {}; return { category: e.category, town: e.town || '', kashubian_score: e.kashubian_score || 0 }; }); }

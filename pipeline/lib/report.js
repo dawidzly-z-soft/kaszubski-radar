@@ -18,7 +18,7 @@ function buildReport(ctx) {
     ['Sprawdzone źródła', stats.sources_checked], ['– bez zmian (Grok pominięty)', stats.sources_unchanged], ['– błędy pobierania', stats.sources_failed], ['– pominięte (limit Groka)', stats.sources_skipped_budget],
     ['Znalezione wydarzenia (obserwacje)', stats.events_found], ['Zweryfikowane (nowe)', stats.events_verified], ['Do wyjaśnienia (wstrzymane)', stats.events_review],
     ['Odrzucone', stats.events_rejected], ['Duplikaty (w tym scalone)', `${stats.duplicates} (${stats.merged})`], ['Kolejka publikacji', stats.queue_size],
-    ['Przygotowane posty', stats.posts_prepared], ['Opublikowane posty', stats.posts_published], ['Błędy wyszukiwania', stats.search_errors], ['Błędy publikacji', stats.publish_errors],
+    ['Przygotowane posty', stats.posts_prepared], ['Opublikowane posty', stats.posts_published], ['Pominięte jako duplikat już opublikowanego', (stats.publish_duplicates || []).length], ['Błędy wyszukiwania', stats.search_errors], ['Błędy publikacji', stats.publish_errors],
   ];
   for (const [k, v] of rows) L.push(`| ${k} | ${v ?? 0} |`);
   const B = stats.budget;
@@ -37,6 +37,7 @@ function buildReport(ctx) {
     L.push(`### ${p.kind === 'reminder' ? '⏰ ' : p.kind === 'reminder_early' ? '📌 ' : ''}${p.title}`, '', `Slot: ${p.slot}${p.scheduled_for ? ' (zaplanowane: ' + p.scheduled_for + ')' : ''} · symbol: \`${p.symbol}\` · baner: \`${path.relative(cfg.outDir, p.banner)}\`${p.fb_post_id ? ' · post: https://www.facebook.com/' + p.fb_post_id : ''}`, '', '```', p.message, '```', '');
   }
   if (stats.compose_rejected.length) { L.push('## Teksty odrzucone przez walidator', ''); for (const c of stats.compose_rejected) L.push(`- ${esc(c.title)}: ${esc(c.problems.join('; '))}`); L.push(''); }
+  if ((stats.publish_duplicates || []).length) { L.push('## Pominięte jako duplikat już opublikowanego wydarzenia', ''); for (const d of stats.publish_duplicates) L.push(`- ${esc(d.title)} (${d.start_date || '?'}, ${esc(d.town || '')}): ${esc(d.reason)}`); L.push(''); }
   if (stats.found.length) { L.push('## Nowe wydarzenia', '', '| Status | Data | Godz. | Wydarzenie | Miejscowość | Kategoria | Źródło |', '|---|---|---|---|---|---|---|'); for (const e of stats.found) L.push(`| ${e.status} | ${e.start_date} | ${e.start_time || '–'} | [${esc(e.title)}](${e.url}) | ${esc(e.town)} | ${e.category} | ${e.source} |`); L.push(''); }
   if (stats.review.length) { L.push('## Wstrzymane – do wyjaśnienia', ''); for (const r of stats.review) L.push(`- **${esc(r.title)}** (${r.start_date}, ${esc(r.town)}) – ${esc(r.reasons.join('; '))} – ${r.url}`); L.push(''); }
   if (stats.rejected.length) { L.push('## Odrzucone', ''); for (const r of stats.rejected) L.push(`- ${esc(r.title)} (${r.start_date || '?'}) – ${esc(r.reason)} [${r.source}]`); L.push(''); }

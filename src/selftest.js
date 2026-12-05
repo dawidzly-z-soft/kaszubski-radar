@@ -2,7 +2,7 @@
 // Testy offline mechanizmów (bez sieci, bez API). Uruchom: npm test
 const assert = require('assert');
 const { fingerprint, titleSimilarity } = require('./normalize');
-const { findDuplicate } = require('./dedupe');
+const { findDuplicate, findPublishedDuplicate } = require('./dedupe');
 const { verifyEvent, reminderDecision, pickForToday, dailyQuota, splitByPlacePreference } = require('./verify');
 const { composePost, validateCopy } = require('./compose');
 const { resolveCategory } = require('./symbols');
@@ -17,6 +17,22 @@ ok('odcisk ignoruje numer edycji, rok, wielkość liter i słowo „koncert”',
 ok('podobieństwo tytułów', () => assert(titleSimilarity(a.title, b.title) > 0.9));
 ok('duplikat opublikowanego wydarzenia z innego źródła → duplicate', () => assert.strictEqual(findDuplicate(b, [a]).action, 'duplicate'));
 ok('inne wydarzenie tego samego dnia → new', () => assert.strictEqual(findDuplicate(c, [a]).action, 'new'));
+
+const sierKept = { id: '6b807f43-keep', title: 'Jarmark Bożonarodzeniowy w Sierakowicach 2026', start_date: '2026-12-06', start_time: '09:00:00', town: 'Sierakowice', official_url: 'https://na-kaszubach.com/eventy/jarmark-bozonarodzeniowy-w-sierakowicach', status: 'published' };
+const sierDup = { id: '308170b0-dup', title: 'Jarmark Bożonarodzeniowy', start_date: '2026-12-06', start_time: '09:00', town: 'Sierakowice', venue: 'rynek w Sierakowicach', official_url: 'https://ck.sierakowice.pl/index.php/2026/11/24/wystawcy-na-jarmark-bozonarodzeniowy-2/', status: 'verified' };
+ok('przed publikacją: ten sam jarmark (inne źródło, inny tytuł, ta sama miejscowość+data+godzina) → duplikat', () => {
+  const hit = findPublishedDuplicate(sierDup, [sierKept]);
+  assert.ok(hit && hit.matchId === sierKept.id, hit && hit.reason);
+});
+ok('przed publikacją: inny typ wydarzenia tego samego dnia i godziny → nie duplikat', () => {
+  assert.strictEqual(findPublishedDuplicate({ ...sierDup, title: 'Koncert kolęd w kościele' }, [sierKept]), null);
+});
+ok('przed publikacją: ten sam tytuł, ale inna godzina → nie duplikat', () => {
+  assert.strictEqual(findPublishedDuplicate({ ...sierDup, start_time: '16:00' }, [sierKept]), null);
+});
+ok('przed publikacją: to samo w innym mieście → nie duplikat', () => {
+  assert.strictEqual(findPublishedDuplicate({ ...sierDup, town: 'Kościerzyna' }, [sierKept]), null);
+});
 
 const ev = { title: 'Kaszubski Festiwal Kolęd', start_date: '2026-12-13', start_time: '17:00', town: 'Kartuzy', venue: 'KCK', voivodeship: 'pomorskie', official_url: 'https://kck.kartuzy.pl/x', price_text: '20 zł', evidence: { date: '13 grudnia 2026', time: '17:00', price: '20 zł' } };
 const obsOff = [{ is_official: true, source_url: 'https://kck.kartuzy.pl/x', extracted: { start_date: '2026-12-13', start_time: '17:00', town: 'Kartuzy' } }];

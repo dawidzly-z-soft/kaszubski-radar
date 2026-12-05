@@ -4,7 +4,7 @@
  * – w produkcji pobierane funkcją SQL kr_find_similar lub zapytaniem po start_date).
  * Wynik: { action: 'new' | 'duplicate' | 'merge' | 'review', matchId, score, reason }
  */
-const { fingerprint, titleSimilarity, townKey, venueKey, dice } = require('./normalize');
+const { fingerprint, titleSimilarity, titleKey, townKey, venueKey, dice } = require('./normalize');
 
 function daysBetween(a, b) { return Math.round(Math.abs(new Date(a + 'T12:00:00Z') - new Date(b + 'T12:00:00Z')) / 864e5); }
 
@@ -33,4 +33,47 @@ function findDuplicate(e, existing, opts = {}) {
   return { action: 'review', matchId: best.matchId, score: best.score, reason: 'podobne, ale niepewne: ' + best.reason };
 }
 
-module.exports = { findDuplicate, compare };
+/** Godzina do porównania: "9:00", "09:00:00" i "09:00" to to samo. */
+function normTime(t) {
+  if (t == null || t === '') return null;
+  const m = String(t).trim().match(/^(\d{1,2}):(\d{2})/);
+  return m ? String(m[1]).padStart(2, '0') + ':' + m[2] : null;
+}
+
+function timesCompatible(a, b) {
+  const ta = normTime(a.start_time), tb = normTime(b.start_time);
+  if (ta && tb) return ta === tb;
+  return true; // brak godziny po jednej stronie: i tak porównujemy tytuł
+}
+
+function titlesSimilarForPublish(a, b) {
+  const sim = titleSimilarity(a.title, b.title);
+  const words = t => new Set(titleKey(t).split(' ').filter(w => w.length >= 4));
+  const shared = [...words(a.title)].filter(w => words(b.title).has(w));
+  if (shared.length) return { ok: true, reason: 'wspólne słowa: ' + shared.slice(0, 4).join(', ') + `, podobieństwo ${sim.toFixed(2)}` };
+  if (sim >= 0.55) return { ok: true, reason: 'podobieństwo tytułu ' + sim.toFixed(2) };
+  return { ok: false, reason: 'tytuły różne', score: sim };
+}
+
+/**
+ * Bezpiecznik tuż przed publikacją (niezależny od URL źródła).
+ * Trafienie: to samo znormalizowane miasto, ta sama data, ta sama godzina (gdy obie są podane)
+ * oraz podobny tytuł (wspólne słowa kluczowe, np. „jarmark”, albo podobieństwo ≥ 0,55).
+ * `published` = wydarzenia z już opublikowanym/zaplanowanym postem głównym (albo już wybrane w tym przebiegu).
+ */
+function findPublishedDuplicate(e, published) {
+  if (!e || !e.town || !e.start_date || !Array.isArray(published)) return null;
+  const date = String(e.start_date).slice(0, 10);
+  for (const x of published) {
+    if (!x || x.id === e.id) continue;
+    if (townKey(e.town) !== townKey(x.town)) continue;
+    if (String(x.start_date || '').slice(0, 10) !== date) continue;
+    if (!timesCompatible(e, x)) continue;
+    const t = titlesSimilarForPublish(e, x);
+    if (t.ok) return { match: x, matchId: x.id, reason: `to samo miasto, data i godzina, podobny tytuł (${t.reason})` };
+  }
+  return null;
+}
+
+module.exports = { findDuplicate, compare, findPublishedDuplicate, normTime, timesCompatible, titlesSimilarForPublish };
+

@@ -18,8 +18,33 @@ const { log } = require('./log');
 const { shiftDate } = require('./db');
 const { plain } = require('../../src/normalize');
 const { snippetAround } = require('./events');
+const { findPublishedDuplicate } = require('../../src/dedupe');
 
 const CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie/i;
+
+/** Odrzuca z kolejki wydarzenie, które powiela już opublikowany/zaplanowany post (to samo miasto+data+godzina, podobny tytuł). W trybie publikacji oznacza je jako rejected, żeby nie wracało do kolejki. */
+async function dropPublishedDuplicates(list, ctx, already = []) {
+  const { db, cfg, stats } = ctx;
+  stats.publish_duplicates = stats.publish_duplicates || [];
+  const kept = [];
+  for (const e of list) {
+    const hit = findPublishedDuplicate(e, already.concat(kept));
+    if (!hit) { kept.push(e); continue; }
+    const rec = { title: e.title, start_date: e.start_date, town: e.town, event_id: e.id, matchId: hit.matchId, reason: hit.reason };
+    stats.publish_duplicates.push(rec);
+    log.info(`Pominięto jako duplikat już opublikowanego: „${e.title}” – ${hit.reason} (zostaje ${hit.matchId})`);
+    if (cfg.canPublish && e.id) {
+      const reason = `duplikat już opublikowanego/zaplanowanego wydarzenia ${hit.matchId} (${hit.reason})`;
+      const prev = (e.verification && e.verification.reasons) || [];
+      await db.updateEvent(e.id, {
+        status: 'rejected',
+        reject_reason: reason,
+        verification: { ...(e.verification || {}), reasons: prev.concat('ODRZUCONE: ' + reason), duplicate_of: hit.matchId, checked_at: new Date().toISOString() },
+      }).catch(err => log.warn('nie udało się oznaczyć duplikatu w bazie: ' + err.message));
+    }
+  }
+  return kept;
+}
 
 /** "HH:MM" czasu warszawskiego w dniu `date` → Date (UTC). */
 function warsawTime(date, hhmm) {
@@ -104,11 +129,17 @@ async function runPublishing(ctx) {
   // Kaszubskie (ocena ≥ 1): kolejność = ocena malejąco (3, 2, 1), w ramach oceny najbliższa data. Z jednego miejsca najpierw
   // wydarzenia o wyższej ocenie (wynika z kolejności). Limit: maks. cfg.maxPostsPerRun (domyślnie 3) na przebieg i maxPostsPerDay na dobę.
   const leadLimit = shiftDate(today, cfg.maxLeadDays || 270);
-  const kasQueue = queue.filter(e => isKas(e) && e.start_date <= leadLimit).sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || a.start_date.localeCompare(b.start_date));
+  const publishedEvents = await db.publishedForDedupe();
+  const kasQueue = await dropPublishedDuplicates(
+    queue.filter(e => isKas(e) && e.start_date <= leadLimit).sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || a.start_date.localeCompare(b.start_date)),
+    ctx, publishedEvents);
   // Niekaszubskie (ocena 0): tylko do dobicia minimum dziennego (+ maks. MAX_NON_KASHUBIAN_EXTRA ponad), horyzont 30 dni ustępuje, gdy brakuje.
   const nonAll = queue.filter(e => !isKas(e));
-  const tooEarly = nonAll.filter(e => e.start_date > horizon);
-  const nonQueue = nonAll.filter(e => !tooEarly.includes(e)).sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const tooEarlyRaw = nonAll.filter(e => e.start_date > horizon);
+  const nonQueue = await dropPublishedDuplicates(
+    nonAll.filter(e => !tooEarlyRaw.includes(e)).sort((a, b) => a.start_date.localeCompare(b.start_date)),
+    ctx, publishedEvents.concat(kasQueue));
+  const tooEarly = await dropPublishedDuplicates(tooEarlyRaw, ctx, publishedEvents.concat(kasQueue, nonQueue));
   const room = Math.max(0, cfg.maxPostsPerDay - already);
   const kasCap = Math.min(room, Math.max(cfg.maxPostsPerRun, quota.target));
   const limits = { maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown, catCount, townCount, uncappedCategories: ['kaszuby'] };
@@ -168,6 +199,20 @@ async function runPublishing(ctx) {
 
   // 4. dla każdego: walidacja tekstu → treść posta → baner → publikacja / „would publish”
   for (const { ev, kind, slot } of items) {
+    if (kind === 'main') {
+      const again = findPublishedDuplicate(ev, await db.publishedForDedupe());
+      if (again) {
+        stats.publish_duplicates = stats.publish_duplicates || [];
+        if (!stats.publish_duplicates.some(d => d.event_id === ev.id))
+          stats.publish_duplicates.push({ title: ev.title, start_date: ev.start_date, town: ev.town, event_id: ev.id, matchId: again.matchId, reason: again.reason });
+        log.info(`Bezpiecznik przed wysłaniem: „${ev.title}” to duplikat ${again.matchId} – pomijam`);
+        if (cfg.canPublish) {
+          const reason = `duplikat już opublikowanego/zaplanowanego wydarzenia ${again.matchId} (${again.reason})`;
+          await db.updateEvent(ev.id, { status: 'rejected', reject_reason: reason, verification: { ...(ev.verification || {}), duplicate_of: again.matchId, checked_at: new Date().toISOString() } }).catch(() => {});
+        }
+        continue;
+      }
+    }
     let copy = copies.get(`${ev.id}:${kind}`);
     const vctx = { ...ev, context: ctx.snippets && ctx.snippets.get(ev.id) };
     let problems = copy ? validateCopy(copy, vctx) : ['Grok nie zwrócił tekstu'];
