@@ -1,0 +1,103 @@
+name: Kaszubski Radar – przeglądy (Weekend na Kaszubach / Kalendarz miesiąca)
+
+# Dwa wydawnictwa-karuzele (zdjęcia w jednym poście na Stronie):
+#   • „Weekend na Kaszubach” – czwartek ~18:00 (czas warszawski), obejmuje piątek–niedzielę tego tygodnia
+#   • „Kalendarz miesiąca”   – 1. dnia miesiąca ~09:00, obejmuje cały miesiąc (próba przypięcia posta)
+# Uruchomienie jest BEZPIECZNE O DOWOLNEJ PORZE (kind=auto): przebieg publikuje tylko wewnątrz okna
+# (weekend: czwartek 17:30–23:59; kalendarz: 1. dnia 08:30–23:59, czas warszawski) i tylko raz na okres
+# (tabela digests, UNIQUE kind+okres) – kolejne uruchomienia w oknie kończą się bez żadnej akcji.
+# Natywny cron GitHuba bywa zawodny, więc rutyna zapasowa też wysyła workflow_dispatch (patrz README_PL.md → „Przeglądy”).
+
+on:
+  schedule:
+    # GitHub liczy cron w UTC. Poniżej godziny dla czasu warszawskiego ZIMĄ (CET = UTC+1); latem (CEST) wszystko jest +1 h
+    # (np. 18:15 → 19:15), co nadal mieści się w oknie publikacji (okno sprawdza kod, w czasie warszawskim).
+    - cron: '15 17 * * 4'   # czwartek 18:15 – weekend (okno od 17:30)
+    - cron: '15 19 * * 4'   # czwartek 20:15 – ponowienie, gdyby pierwszy start nie wyszedł
+    - cron: '0 8 1 * *'     # 1. dnia miesiąca 09:00 – kalendarz (okno od 08:30)
+    - cron: '0 12 1 * *'    # 1. dnia miesiąca 13:00 – ponowienie
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'Rodzaj: auto (to, co jest w oknie), weekend, month'
+        type: choice
+        options: [auto, weekend, month]
+        default: auto
+      dry_run:
+        description: 'Tryb testowy (nic nie publikuje; grafiki i tekst w artefakcie). Do prawdziwej publikacji ustaw false.'
+        type: boolean
+        default: true
+      as_of:
+        description: 'Tylko dry-run: udawana chwila, np. 2026-12-10T18:00 (czas warszawski). Puste = teraz.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaszubski-radar-digest
+  cancel-in-progress: false
+
+jobs:
+  przeglad:
+    name: przeglad
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Europe/Warsaw
+      META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+      META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+      XAI_API_KEY: ${{ secrets.XAI_API_KEY }}            # opcjonalnie: ≤1 tanie wywołanie (skracanie zbyt długich tytułów)
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED || 'false' }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+      DIGEST_KIND: ${{ github.event_name == 'workflow_dispatch' && inputs.kind || 'auto' }}
+      DIGEST_AS_OF: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.as_of || '' }}
+      XAI_MODEL: ${{ vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
+      MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '5' }}
+      MAX_POSTS_PER_DAY: ${{ vars.MAX_POSTS_PER_DAY || '12' }}
+      DIGEST_PIN: ${{ vars.DIGEST_PIN || 'true' }}
+      DIGEST_WEEKEND_MAX: ${{ vars.DIGEST_WEEKEND_MAX || '8' }}
+      DIGEST_MONTH_MAX: ${{ vars.DIGEST_MONTH_MAX || '14' }}
+      DIGEST_MONTH_MIN_ITEMS: ${{ vars.DIGEST_MONTH_MIN_ITEMS || '3' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Czcionki (DejaVu) i Pillow do grafik
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core >/dev/null
+          python -m pip install --quiet pillow
+
+      - name: Instalacja zależności
+        run: npm ci --no-audit --no-fund
+
+      - name: Sprawdzenie sekretów
+        run: |
+          missing=""
+          for v in SUPABASE_URL SUPABASE_SERVICE_KEY; do [ -z "${!v}" ] && missing="$missing $v"; done
+          if [ "$PUBLISH_ENABLED" = "true" ] && [ "$DRY_RUN" != "true" ]; then for v in META_PAGE_TOKEN META_PAGE_ID; do [ -z "${!v}" ] && missing="$missing $v"; done; fi
+          if [ -n "$missing" ]; then echo "::error::Brak sekretów:$missing"; exit 1; fi
+          echo "PUBLISH_ENABLED=$PUBLISH_ENABLED DRY_RUN=$DRY_RUN DIGEST_KIND=$DIGEST_KIND DIGEST_AS_OF=${DIGEST_AS_OF:-teraz}"
+
+      - name: Przegląd (okno + idempotencja w kodzie)
+        run: node pipeline/digest.js
+
+      - name: Grafiki, tekst i raport (artefakt)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaszubski-radar-przeglad-${{ github.run_id }}
+          path: output/
+          retention-days: 30
+          if-no-files-found: ignore

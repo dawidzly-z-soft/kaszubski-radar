@@ -80,6 +80,39 @@ class SupabaseDb {
     const { count, error } = await this.sb.from('publications').select('id', { count: 'exact', head: true }).in('status', ['published', 'queued']).gte('created_at', iso);
     if (error) throw new Error('Supabase (publications.count): ' + error.message); return count || 0;
   }
+
+  // ---- przeglądy (sql/006_digests.sql) ----
+  /** Wydarzenia z zakresu dat do przeglądu (filtrowanie statusu i oceny robi src/digest.js). */
+  async eventsBetween(from, to) {
+    const out = [];
+    for (let off = 0; ; off += 1000) {
+      const rows = await this.q(this.sb.from('events').select(EVENT_COLS).gte('start_date', from).lte('start_date', to).order('start_date').order('id').range(off, off + 999), 'events.between');
+      out.push(...rows); if (rows.length < 1000) break;
+    }
+    return out;
+  }
+  /** true, gdy tabela digests istnieje (inaczej: migracja sql/006_digests.sql nie była uruchomiona). */
+  async digestsReady() { const { error } = await this.sb.from('digests').select('id').limit(1); if (!error) return true; if (/digests|schema cache|does not exist|relation/i.test(error.message)) return false; throw new Error('Supabase (digests.ready): ' + error.message); }
+  async getDigest(kind, periodKey) { const { data, error } = await this.sb.from('digests').select('*').eq('kind', kind).eq('period_key', periodKey).maybeSingle(); if (error) throw new Error('Supabase (digests.get): ' + error.message); return data; }
+  /** Zajmuje okres: INSERT (UNIQUE kind+period_key). Zwraca wiersz albo null, gdy okres jest już zajęty (inny przebieg / już opublikowany). */
+  async claimDigest(row) {
+    const { data, error } = await this.sb.from('digests').insert({ ...row, status: 'publishing', attempts: 1 }).select('*').single();
+    if (!error) return data;
+    if (error.code === '23505') return null;
+    throw new Error('Supabase (digests.insert): ' + error.message);
+  }
+  /** Ponowna próba po nieudanej (status failed → publishing); warunek w UPDATE = tylko jeden przebieg wygra. */
+  async reclaimDigest(id, patch) {
+    const { data, error } = await this.sb.from('digests').update({ ...patch, status: 'publishing' }).eq('id', id).eq('status', 'failed').select('*');
+    if (error) throw new Error('Supabase (digests.reclaim): ' + error.message);
+    return data && data[0] || null;
+  }
+  async updateDigest(id, patch) { await this.q(this.sb.from('digests').update(patch).eq('id', id), 'digests.update'); }
+  /** Ile przeglądów dziś zajęło miejsce w limicie dobowym (published + publishing). */
+  async digestsSince(iso) {
+    const { count, error } = await this.sb.from('digests').select('id', { count: 'exact', head: true }).in('status', ['published', 'publishing']).gte('created_at', iso);
+    if (error) { if (/digests|schema cache|does not exist|relation/i.test(error.message)) return 0; throw new Error('Supabase (digests.count): ' + error.message); } return count || 0;
+  }
   async insertError(row) { await this.q(this.sb.from('errors').insert(row), 'errors.insert'); }
   async insertUsage(row) { await this.q(this.sb.from('api_usage').insert(row), 'api_usage.insert'); }
   /** Suma kosztów z api_usage od początku miesiąca (stronicowanie po 1000 wierszy; agregaty PostgREST są domyślnie wyłączone). */
@@ -143,6 +176,14 @@ class MemoryDb {
   async upsertPublication(row) { const i = this.pubs.findIndex(p => p.event_id === row.event_id && p.kind === row.kind); const r = { id: i >= 0 ? this.pubs[i].id : this.pubs.length + 1, ...row }; if (i >= 0) this.pubs[i] = r; else this.pubs.push(r); return r; }
   async countPublishedSince() { return 0; }
   async publishedSince(iso) { return this.pubs.filter(p => p.kind === 'main' && ['published', 'queued', 'publishing'].includes(p.status) && (!iso || (p.published_at && p.published_at >= iso) || (p.scheduled_for && p.scheduled_for >= iso))).map(p => { const e = this.events.find(x => x.id === p.event_id) || {}; return { category: e.category, town: e.town || '', kashubian_score: e.kashubian_score || 0 }; }); }
+  // ---- przeglądy ----
+  async eventsBetween(from, to) { return this.events.filter(e => e.start_date >= from && e.start_date <= to); }
+  async digestsReady() { return true; }
+  async getDigest(kind, key) { return (this.digests = this.digests || []).find(d => d.kind === kind && d.period_key === key) || null; }
+  async claimDigest(row) { this.digests = this.digests || []; if (this.digests.some(d => d.kind === row.kind && d.period_key === row.period_key)) return null; const d = { id: this.digests.length + 1, created_at: new Date().toISOString(), ...row, status: 'publishing', attempts: 1 }; this.digests.push(d); return d; }
+  async reclaimDigest(id, patch) { const d = (this.digests || []).find(x => x.id === id); if (!d || d.status !== 'failed') return null; Object.assign(d, patch, { status: 'publishing' }); return d; }
+  async updateDigest(id, patch) { Object.assign((this.digests || []).find(x => x.id === id) || {}, patch); }
+  async digestsSince(iso) { return (this.digests || []).filter(d => ['published', 'publishing'].includes(d.status) && (!iso || d.created_at >= iso)).length; }
   async insertError(row) { this.errors.push(row); }
   async insertUsage(row) { this.usage.push(row); }
   async monthSpent() { return 0; }

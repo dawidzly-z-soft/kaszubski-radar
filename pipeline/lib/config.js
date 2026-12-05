@@ -15,7 +15,7 @@ function localSecret(name) {
 }
 
 function parseArgs(argv) {
-  const a = { dryRun: false, noDb: false, limit: undefined, maxGrok: undefined, discover: undefined, sourcesFile: undefined, out: undefined, ids: undefined };
+  const a = { dryRun: false, noDb: false, limit: undefined, maxGrok: undefined, discover: undefined, sourcesFile: undefined, out: undefined, ids: undefined, kind: undefined, asOf: undefined };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i]; const v = () => argv[++i];
     if (k === '--dry-run') a.dryRun = true;
@@ -29,6 +29,8 @@ function parseArgs(argv) {
     else if (k === '--sources-file') a.sourcesFile = v();
     else if (k === '--ids') a.ids = v().split(',').map(s => s.trim()).filter(Boolean);
     else if (k === '--out') a.out = v();
+    else if (k === '--kind') a.kind = v();           // przeglądy: auto | weekend | month
+    else if (k === '--as-of') a.asOf = v();          // przeglądy, TYLKO dry-run: udawana chwila (YYYY-MM-DDTHH:MM, czas warszawski)
     else if (k === '--help' || k === '-h') a.help = true;
     else throw new Error('Nieznana opcja: ' + k);
   }
@@ -98,6 +100,15 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     // --- Supabase (REST / PostgREST, klucz service_role) ---
     supabaseUrl: env.SUPABASE_URL || (local ? 'https://vsiqmzguqyzbedoopbnu.supabase.co' : undefined),
     supabaseKey: pick('SUPABASE_SERVICE_KEY', 'supabase_service_key'),
+
+    // --- przeglądy (karuzele: Weekend na Kaszubach, Kalendarz miesiąca) ---
+    digestKind: args.kind || env.DIGEST_KIND || 'auto',
+    digestAsOf: args.asOf || (env.DIGEST_AS_OF && env.DIGEST_AS_OF.trim()) || undefined,
+    digestWeekendMax: num(env.DIGEST_WEEKEND_MAX, 8),
+    digestWeekendMinKashubian: num(env.DIGEST_WEEKEND_MIN_KASHUBIAN, 1),   // weekend bez choćby 1 wydarzenia kaszubskiego nie wychodzi
+    digestMonthMax: num(env.DIGEST_MONTH_MAX, 14),
+    digestMonthMinItems: num(env.DIGEST_MONTH_MIN_ITEMS, 3),
+    digestPin: bool(env.DIGEST_PIN, true),                                 // próba przypięcia kalendarza (Graph może odmówić)
 
     // --- limity ---
     maxSources: num(args.limit ?? env.MAX_SOURCES, 50),            // rotacja: ~16 kaszubskich + ~24 pozostałe; pozostałe ≈ raz na tydzień, kaszubskie częściej

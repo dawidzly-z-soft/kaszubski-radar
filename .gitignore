@@ -12,3 +12,6 @@ banner/output/
 *.zip
 *.log
 .DS_Store
+
+# podgląd robiony lokalnie (nie do repozytorium)
+podglad/

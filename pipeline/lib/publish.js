@@ -140,7 +140,8 @@ async function runPublishing(ctx) {
     nonAll.filter(e => !tooEarlyRaw.includes(e)).sort((a, b) => a.start_date.localeCompare(b.start_date)),
     ctx, publishedEvents.concat(kasQueue));
   const tooEarly = await dropPublishedDuplicates(tooEarlyRaw, ctx, publishedEvents.concat(kasQueue, nonQueue));
-  const room = Math.max(0, cfg.maxPostsPerDay - already);
+  const digestsToday = await db.digestsSince(startOfDay).catch(() => 0);   // przeglądy (weekend / kalendarz) liczą się do 12 postów na dobę, ale nie do minimum 3
+  const room = Math.max(0, cfg.maxPostsPerDay - already - digestsToday);
   const kasCap = Math.min(room, Math.max(cfg.maxPostsPerRun, quota.target));
   const limits = { maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown, catCount, townCount, uncappedCategories: ['kaszuby'] };
   let picked = kasQueue.slice(0, kasCap).map((e, i) => ({ ...e, publish_at_local: `${String(8 + Math.floor(i * 1.5)).padStart(2, '0')}:${i % 2 ? '30' : '00'}` }));

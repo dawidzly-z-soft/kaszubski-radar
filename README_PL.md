@@ -184,3 +184,25 @@ node pipeline/index.js --dry-run --no-db --ids SRC-069,SRC-096 --max-grok 3 --no
 ```
 
 Lokalny `--dry-run` / `--no-db` czyta klucz xAI z `.secrets/xai_api_key`, jeśli nie ma go w zmiennych środowiskowych. Wyniki trafiają do `output/`.
+
+## Przeglądy: „Weekend na Kaszubach” i „Kalendarz miesiąca”
+
+Dwie karuzele (kilka zdjęć w jednym poście na Stronie), osobny workflow `.github/workflows/digest.yml` (job `przeglad`, osobna grupa `kaszubski-radar-digest`, więc nie koliduje z przebiegiem dziennym).
+
+| | Weekend na Kaszubach | Kalendarz miesiąca |
+|---|---|---|
+| Kiedy | **czwartek ~18:00** (okno 17:30–23:59) | **1. dnia miesiąca ~09:00** (okno 08:30–23:59) |
+| Zakres | piątek–niedziela tego tygodnia | cały miesiąc (1.–ost.) |
+| Wydarzenia | `verified/published/reminded`, ocena kaszubskości 3→2→1, potem data; maks. 8; gdy < 4 kaszubskich – dopełnienie najlepszymi z oceną 0 w osobnej sekcji „Poza kaszubskim kręgiem”; bez kaszubskich weekend nie wychodzi | tylko ocena ≥ 1, maks. 14, min. 3 (`DIGEST_MONTH_MIN_ITEMS`); kropki w kalendarzu dla wszystkich dni z kaszubskimi wydarzeniami |
+| Przypięcie | – | próba `is_pinned=true` przez Graph (wynik w `digests.pinned` / `pin_note`); gdy Meta odmówi – przypnij ręcznie |
+
+Zasady: nic nie jest dopisywane (godzin, miejsc ani biletów nie zgadujemy), duplikaty usuwa ten sam bezpiecznik co przy postach (`findPublishedDuplicate`), tekst z szablonu po polsku (Grok najwyżej 1 tanie wywołanie ≈ 0,002 USD do skrócenia zbyt długich tytułów; wynik przyjmowany tylko, gdy nie dodaje słów ani liczb), ostatnia linia = linia wsparcia, `#kaszubskiradar`, CTA 👉. Przegląd liczy się jako 1 z 12 postów na dobę (zmniejsza „miejsce” kolejnych przebiegów), ale nie blokuje zwykłych postów i nie wlicza się do minimum 3 dziennie.
+
+**Idempotencja:** tabela `digests` (`sql/006_digests.sql`, **uruchom raz w Supabase → SQL Editor**), `UNIQUE (kind, period_key)`: ten sam weekend / miesiąc nigdy nie wyjdzie dwa razy, nawet przy wielu uruchomieniach. Wpis `failed` (jednoznaczny błąd Graph) wolno ponowić (do 3 prób); wpis `publishing` bez wyniku (np. timeout po wysłaniu) NIE jest ponawiany automatycznie – sprawdź Stronę i popraw wiersz ręcznie. Bez tabeli przebieg produkcyjny kończy się błędem i nic nie publikuje.
+
+**Uruchamianie (bezpieczne o dowolnej porze):** `workflow_dispatch` z `kind=auto`, `dry_run=false`. Poza oknem lub po publikacji przebieg kończy się bez działania. Rutyna zapasowa:
+`gh workflow run digest.yml -f kind=auto -f dry_run=false` (albo `POST /repos/dawidzly-z-soft/kaszubski-radar/actions/workflows/digest.yml/dispatches` z `{"ref":"main","inputs":{"kind":"auto","dry_run":"false"}}`) – w czwartki ok. 18:15 i 20:15 oraz 1. dnia miesiąca ok. 09:15 i 13:15. Natywny cron w workflow to robi też sam (gdy GitHub go odpali).
+
+**Test bez publikacji:** `node pipeline/digest.js --dry-run --as-of 2026-12-10T18:00` (weekend 11–13.12) lub `--as-of 2027-01-01T09:00` (styczeń 2027); w Actions: `dry_run=true`, `as_of=…`. Wyniki: `output/digest/<rodzaj>-<okres>/` (PNG, `post.txt`, `spec.json`) i `output/digest-report.json`. `--as-of` działa tylko w dry-run.
+
+**Grafiki:** `digest/render.py` (Python + Pillow, czcionki DejaVu z `apt fonts-dejavu-core`), logo `assets/logo-radar.png` (jedyny plik graficzny w repozytorium; bez sekretów). Zmienne: `DIGEST_WEEKEND_MAX`, `DIGEST_MONTH_MAX`, `DIGEST_MONTH_MIN_ITEMS`, `DIGEST_WEEKEND_MIN_KASHUBIAN`, `DIGEST_PIN`.
