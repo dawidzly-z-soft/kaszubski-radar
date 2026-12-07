@@ -1,0 +1,28 @@
+name: Kaszubski Radar – sonda źródeł (diagnostyka, bez Groka i bez publikacji)
+
+# Tylko zwykłe żądania GET do publicznych stron, z dwoma zestawami nagłówków (UA bota i UA przeglądarki).
+# Nie wywołuje Groka, nie zapisuje do bazy, nic nie publikuje. Lista adresów: tools/probe-urls.txt.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sonda:
+    name: sonda
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sonda
+        run: node tools/probe-sources.mjs | tee probe-result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sonda-zrodel-${{ github.run_id }}
+          path: probe-result.txt
