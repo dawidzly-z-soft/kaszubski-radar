@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
       - name: Sonda
-        run: node tools/probe-sources.mjs | tee probe-result.txt
+        run: set -o pipefail; node tools/probe-sources.mjs | tee probe-result.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
