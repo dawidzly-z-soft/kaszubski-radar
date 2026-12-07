@@ -24,17 +24,17 @@
   "subregion": "Województwo",
   "typ": "turystyka",
   "kategorie": "turystyka,festyny,kultura",
-  "url": "https://pomorskie.travel",
+  "url": "https://pomorskie.travel/pomorskie/wydarzenia/",
   "final_url": "https://pomorskie.travel/",
   "http_status": 200,
   "zweryfikowane": "TAK – HTTP 200 (sprawdzone 29.11.2026)",
-  "rss": "https://pomorskie.travel/feed/",
+  "rss": "",
   "ical": "nie",
   "wordpress": "tak",
-  "metoda_pobierania": "RSS",
+  "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": "",
+  "uwagi": "naprawa 07.12.2026: kanał /feed/ jest pusty (140 znaków); lista wydarzeń jest na /pomorskie/wydarzenia/",
   "kaszubskie": "nie"
  },
  {
@@ -52,8 +52,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "aktywne": "nie",
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora | naprawa 07.12.2026: nieaktywne – Cloudflare 403 „Just a moment” z serwerów GitHub Actions",
   "kaszubskie": "nie"
  },
  {
@@ -90,8 +90,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "aktywne": "nie",
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora | naprawa 07.12.2026: nieaktywne – strona renderowana przez JS (0 znaków tekstu), brak RSS",
   "kaszubskie": "nie"
  },
  {
@@ -432,8 +432,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "aktywne": "nie",
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne | naprawa 07.12.2026: nieaktywne – Cloudflare 403 „Just a moment” z serwerów GitHub Actions",
   "kaszubskie": "nie"
  },
  {
@@ -869,8 +869,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "aktywne": "nie",
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora | naprawa 07.12.2026: nieaktywne – Cloudflare 403 „Just a moment” z serwerów GitHub Actions",
   "kaszubskie": "nie"
  },
  {
@@ -1111,13 +1111,13 @@
   "final_url": "https://operalesna.pl/",
   "http_status": 200,
   "zweryfikowane": "TAK – HTTP 200 (sprawdzone 29.11.2026)",
-  "rss": "https://operalesna.pl/strona-glowna/feed/",
+  "rss": "https://operalesna.pl/feed/",
   "ical": "nie",
   "wordpress": "tak",
   "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": "",
+  "uwagi": "naprawa 07.12.2026: stary kanał /strona-glowna/feed/ to kanał komentarzy (pusty); właściwy kanał wpisów: /feed/",
   "kaszubskie": "nie"
  },
  {
@@ -1192,8 +1192,8 @@
   "wordpress": "tak",
   "metoda_pobierania": "RSS",
   "priorytet": 1,
-  "aktywne": "tak",
-  "uwagi": "",
+  "aktywne": "nie",
+  "uwagi": "naprawa 07.12.2026: nieaktywne – weryfikacja antybotowa „JDM Shield” (HTTP 202) z serwerów GitHub Actions",
   "kaszubskie": "nie"
  },
  {
@@ -1477,8 +1477,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "RSS",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "aktywne": "nie",
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora | naprawa 07.12.2026: nieaktywne – Cloudflare 403 „Just a moment” z serwerów GitHub Actions",
   "kaszubskie": "nie"
  },
  {
@@ -2674,8 +2674,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
-  "aktywne": "tak",
-  "uwagi": "",
+  "aktywne": "nie",
+  "uwagi": "naprawa 07.12.2026: nieaktywne – domena to parking z przekierowaniem JS na kociewie.travel; wydarzenia Kociewia są w SRC-199 i SRC-200",
   "kaszubskie": "nie"
  },
  {
@@ -2969,17 +2969,17 @@
   "subregion": "Żuławy",
   "typ": "instytucja kultury",
   "kategorie": "kultura,sport",
-  "url": "https://ckis.pruszcz-gdanski.pl",
+  "url": "https://ckis-pruszcz.pl/",
   "final_url": "https://ckis.pruszcz-gdanski.pl/",
   "http_status": 200,
   "zweryfikowane": "TAK – HTTP 200 (sprawdzone 29.11.2026)",
-  "rss": "",
+  "rss": "https://ckis-pruszcz.pl/feed/",
   "ical": "nie",
   "wordpress": "nie",
-  "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
+  "metoda_pobierania": "RSS",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": "",
+  "uwagi": "naprawa 07.12.2026: stary adres ckis.pruszcz-gdanski.pl ma certyfikat innej domeny (www.qb-mobile.com); nowa oficjalna strona ckis-pruszcz.pl",
   "kaszubskie": "nie"
  },
  {
@@ -2997,8 +2997,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
-  "aktywne": "tak",
-  "uwagi": "",
+  "aktywne": "nie",
+  "uwagi": "naprawa 07.12.2026: nieaktywne – serwer nie dosyła certyfikatu pośredniego (błąd TLS), a po naprawie TLS strona pokazuje weryfikację antybotową",
   "kaszubskie": "nie"
  },
  {
@@ -3415,8 +3415,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "RSS",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "aktywne": "nie",
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora | naprawa 07.12.2026: nieaktywne – Cloudflare 403 „Just a moment” z serwerów GitHub Actions",
   "kaszubskie": "nie"
  },
  {
@@ -3539,17 +3539,17 @@
   "subregion": "Pomorze Środkowe",
   "typ": "instytucja kultury",
   "kategorie": "kultura",
-  "url": "https://sok.slupsk.pl",
+  "url": "https://www.sok.slupsk.pl/index.php/kalendarium",
   "final_url": "https://sok.slupsk.pl/",
   "http_status": 200,
   "zweryfikowane": "TAK – HTTP 200 (sprawdzone 29.11.2026)",
-  "rss": "http://testag23pt.sok.slupsk.pl/index.php?format=feed&type=rss",
+  "rss": "",
   "ical": "nie",
   "wordpress": "tak",
-  "metoda_pobierania": "RSS",
+  "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": "",
+  "uwagi": "naprawa 07.12.2026: kanał RSS wskazywał na nieistniejącą subdomenę testową testag23pt.sok.slupsk.pl (ENOTFOUND); kalendarz wydarzeń jest na www.sok.slupsk.pl/index.php/kalendarium",
   "kaszubskie": "nie"
  },
  {
@@ -3624,8 +3624,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora",
+  "aktywne": "nie",
+  "uwagi": "źródło pomocnicze – wymaga potwierdzenia u organizatora | naprawa 07.12.2026: nieaktywne – Cloudflare 403 „Just a moment” z serwerów GitHub Actions",
   "kaszubskie": "nie"
  },
  {
@@ -3691,7 +3691,7 @@
   "subregion": "Pomorze Środkowe",
   "typ": "turystyka",
   "kategorie": "turystyka,nauka",
-  "url": "https://slowinskipn.pl",
+  "url": "https://spn.gov.pl/kalendarium",
   "final_url": "https://spn.gov.pl",
   "http_status": 200,
   "zweryfikowane": "TAK – HTTP 200 (sprawdzone 29.11.2026)",
@@ -3701,7 +3701,7 @@
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": "",
+  "uwagi": "naprawa 07.12.2026: slowinskipn.pl ma certyfikat *.nazwa.pl (niezgodna nazwa); oficjalna strona parku to spn.gov.pl",
   "kaszubskie": "nie"
  },
  {
@@ -3852,8 +3852,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
-  "aktywne": "tak",
-  "uwagi": "",
+  "aktywne": "nie",
+  "uwagi": "naprawa 07.12.2026: nieaktywne – Cloudflare 403 „Just a moment” z serwerów GitHub Actions",
   "kaszubskie": "nie"
  },
  {

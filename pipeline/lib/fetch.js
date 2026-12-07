@@ -60,12 +60,44 @@ function slimText(text, limit) {
   return out.slice(0, limit);
 }
 
+
+/**
+ * Nagłówki zwykłej przeglądarki (SS-20). Część serwerów (WAF) odrzuca klientów bez typowych nagłówków Accept.
+ * To nie jest obchodzenie zabezpieczeń: nie rozwiązujemy captchy ani wyzwań JS – jeśli serwer zwróci stronę
+ * weryfikacji, źródło jest oznaczane jako zablokowane (patrz isChallengePage).
+ */
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+function requestHeaders(cfg) {
+  if (cfg && cfg.browserHeaders === false) return { 'User-Agent': cfg.userAgent, 'Accept-Language': 'pl,en;q=0.5', Accept: 'text/html,application/xhtml+xml,application/rss+xml,application/json;q=0.9,*/*;q=0.8' };
+  return {
+    'User-Agent': BROWSER_UA,
+    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,application/rss+xml;q=0.8,application/json;q=0.7,*/*;q=0.5',
+    'Accept-Language': 'pl-PL,pl;q=0.9,en-US;q=0.8,en;q=0.7',
+    'Upgrade-Insecure-Requests': '1',
+  };
+}
+
+/**
+ * Strona weryfikacji antybotowej (Cloudflare „Just a moment…”, „Proszę czekać…”, „One moment, please…”, JDM Shield).
+ * Rozpoznajemy po tytule / charakterystycznym skrypcie – NIE po słowie „captcha” (występuje w zwykłych formularzach).
+ */
+function isChallengePage(body, status) {
+  if (!body) return false;
+  const head = String(body).slice(0, 20000);
+  const title = ((head.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || '').trim();
+  if (/^(just a moment|one moment, please|proszę czekać|please wait|attention required)/i.test(title)) return true;
+  if (/weryfikacja bezpiecze/i.test(title)) return true;
+  if (/cf-chl-|challenge-platform|cf_chl_opt|_cf_chl/.test(head) && String(body).length < 60000) return true;
+  if (status === 202 && /jdm|shield|weryfikacja/i.test(head)) return true;
+  return false;
+}
+
 async function fetchText(url, cfg, extraHeaders = {}, attempt = 1) {
   let res;
   try {
     res = await fetch(url, {
     redirect: 'follow',
-    headers: { 'User-Agent': cfg.userAgent, 'Accept-Language': 'pl,en;q=0.5', Accept: 'text/html,application/xhtml+xml,application/rss+xml,application/json;q=0.9,*/*;q=0.8', ...extraHeaders },
+    headers: { ...requestHeaders(cfg), ...extraHeaders },
     signal: AbortSignal.timeout(cfg.fetchTimeoutMs),
     });
   } catch (e) {
@@ -134,6 +166,7 @@ async function fetchSource(src, cfg) {
     if (src.last_modified) headers['If-Modified-Since'] = src.last_modified;
     const r = await fetchText(url, cfg, headers);
     if (r.status === 304) return { ok: true, status: 304, unchanged: true, url };
+    if (isChallengePage(r.body, r.status)) return { ok: false, status: r.status, url, error: `HTTP ${r.status} – strona weryfikacji antybotowej (blokada dla serwerów; nie obchodzimy jej)` };
     if (r.status < 200 || r.status >= 400 || !r.body) return { ok: false, status: r.status, url, error: 'HTTP ' + r.status };
     const text = slimText(htmlToText(r.body, r.finalUrl), cfg.pageTextLimit);
     if (text.length < 200) return { ok: false, status: r.status, url, error: 'za mało treści (' + text.length + ' znaków) – strona renderowana JS lub blokada' };
@@ -143,4 +176,4 @@ async function fetchSource(src, cfg) {
   }
 }
 
-module.exports = { fetchSource, fetchText, htmlToText, slimText, sha256 };
+module.exports = { fetchSource, fetchText, htmlToText, slimText, sha256, isChallengePage, requestHeaders };
