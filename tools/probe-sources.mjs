@@ -1,6 +1,6 @@
 // Sonda źródeł: dla każdego URL próbuje kilku wariantów nagłówków (bez łamania zabezpieczeń – tylko zwykłe żądania GET).
 import fs from 'node:fs';
-const urls = fs.readFileSync(new URL('./urls.txt', import.meta.url), 'utf8').split('\n').map(s => s.trim()).filter(Boolean);
+const urls = fs.readFileSync(new URL('./probe-urls.txt', import.meta.url), 'utf8').split('\n').map(s => s.trim()).filter(Boolean);
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const variants = {
   bot: { 'User-Agent': 'KaszubskiRadarBot/0.2 (+https://www.facebook.com/profile.php?id=61597095029750)', 'Accept-Language': 'pl,en;q=0.5', Accept: 'text/html,application/xhtml+xml,application/rss+xml,application/json;q=0.9,*/*;q=0.8' },
