@@ -227,7 +227,10 @@ async function runPublishing(ctx) {
       }
     }
     if (problems.length) { stats.compose_rejected.push({ title: ev.title, problems }); await recordError(ctx, 'compose', `„${ev.title}”: ${problems.join('; ')}`, { event_id: ev.id }); continue; }
-    const message = composePost({ ...ev, start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null }, copy, kind);
+    // ta sama treść kontekstu co w walidacji wyżej (inaczej composePost odrzucał tekst, który przeszedł walidację, i wywracał cały przebieg)
+    let message;
+    try { message = composePost({ ...vctx, start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null }, copy, kind); }
+    catch (e) { stats.compose_rejected.push({ title: ev.title, problems: [e.message] }); await recordError(ctx, 'compose', `„${ev.title}”: ${e.message}`, { event_id: ev.id }); continue; }
     let banner;
     try {
       const file = path.join(bannerDir, `${today}-${ev.id.slice(0, 8)}-${kind}.png`);

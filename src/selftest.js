@@ -220,4 +220,13 @@ ok('z jednego miejsca tylko najwyższa ocena kaszubskości; niekaszubskie z NCK 
   assert.deepStrictEqual(reserve.map(e => e.id).sort(), ['N1', 'N2']);
   assert.ok(lead[0].start_date <= lead[1].start_date, 'w grupie wiodącej bliższe terminy pierwsze');
 });
+ok('motyw kaszubski tylko w kontekście źródła: walidacja i composePost dają ten sam wynik', () => {
+  const e = { id: 'C1', title: 'Koncert kolęd', town: 'Wejherowo', start_date: '2026-12-20', category: 'muzyka', tickets_info: 'Informacja o biletach u organizatora' };
+  const c = { title: 'Koncert kolęd w Wejherowie', description: 'Kolędy polskie i kaszubskie w wykonaniu chóru.' };
+  assert.ok(validateCopy(c, e).length, 'bez kontekstu tekst ma być odrzucony');
+  assert.throws(() => composePost(e, c), /COPY_INVALID/);
+  const withCtx = { ...e, context: 'W programie kolędy kaszubskie.' };
+  assert.deepStrictEqual(validateCopy(c, withCtx), []);
+  assert.ok(composePost(withCtx, c).includes('kaszubskie'));
+});
 console.log(`\n${n} testów OK`);
