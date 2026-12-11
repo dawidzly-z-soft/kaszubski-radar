@@ -13,6 +13,8 @@ const { kashubianScore } = require('../../src/kashubian');
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 const LOCKED = new Set(['published', 'reminded', 'cancelled', 'past']); // tych statusów nie zmieniamy automatycznie
 
+/** Czy adres wygląda na kanał (RSS/Atom/JSON API), a nie stronę dla ludzi? */
+function isFeedUrl(u) { return /(\.xml|\.rss|\.atom)(\?|$)|\/(feed|rss)(\/|\?|$)|\/api\/|[?&]feed=/i.test(String(u || '')); }
 function cleanUrl(u, base) {
   if (!u) return null;
   try { const x = new URL(u, base); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; }
@@ -24,6 +26,8 @@ function normalizeExtracted(e, ctx) {
   for (const k of Object.keys(f)) if (typeof f[k] === 'string') { f[k] = f[k].trim(); if (!f[k] || /^(null|brak|n\/a|-)$/i.test(f[k])) f[k] = null; }
   f.category = CATEGORIES.includes(f.category) ? f.category : 'inne';
   f.official_url = cleanUrl(f.official_url, ctx.sourceUrl) || ctx.sourceUrl;
+  // SS-21: gdy model nie podał linku do wpisu i zostałby adres kanału RSS/API (XML/JSON), post dostaje stronę źródła zamiast kanału
+  if (f.official_url === ctx.sourceUrl && ctx.source && ctx.source.url && isFeedUrl(f.official_url)) f.official_url = ctx.source.url;
   if (f.start_time && /^\d:\d\d$/.test(f.start_time)) f.start_time = '0' + f.start_time;
   if (f.end_date && (!isDate(f.end_date) || f.end_date < f.start_date)) f.end_date = null;
   if (f.end_date === f.start_date) f.end_date = null;
@@ -123,4 +127,4 @@ async function processObservation(raw, ctx) {
   return { action: 'new', status: row.status, event: saved };
 }
 
-module.exports = { processObservation, normalizeExtracted, snippetAround, cleanUrl };
+module.exports = { isFeedUrl, processObservation, normalizeExtracted, snippetAround, cleanUrl };

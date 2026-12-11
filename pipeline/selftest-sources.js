@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { isChallengePage, requestHeaders } = require('./lib/fetch');
 const { catalogToSources } = require('./lib/db');
+const { isFeedUrl } = require('./lib/events');
 
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('✔', name); };
 
@@ -48,5 +49,9 @@ ok('SS-21: nowe źródła kaszubskie w katalogu (ZKP API komunikaty/aktualności
   assert.strictEqual(by['SRC-201'].fetch_method, 'html', 'Kaszuby24: kalendarz wydarzeń zamiast wiadomości'); assert.strictEqual(by['SRC-240'].fetch_method, 'rss');
   assert.strictEqual(by['SRC-109'].active, true, 'Studzienice przywrócone');
   assert.ok(cat.filter(x => x.kashubian && x.active).length >= 48, 'co najmniej 48 aktywnych źródeł kaszubskich');
+});
+ok('SS-21: adres kanału RSS/API nie jest linkiem posta (wraca strona źródła), zwykłe strony tak', () => {
+  for (const u of ['https://krokowa.pl/rss/aktualnosci_pl.xml', 'https://zkprumia.pl/feed/', 'https://x.pl/?feed=rss2', 'https://api.kaszubi.osadmin.pl/api/portal/event/list']) assert.ok(isFeedUrl(u), u);
+  for (const u of ['https://krokowa.pl/aktualnosci/337-jarmark.html', 'https://kaszubi.pl/events/view/roza', 'https://gok.luzino.eu/koncert-noworoczny/']) assert.ok(!isFeedUrl(u), u);
 });
 console.log('sources selftest OK –', n, 'testów');

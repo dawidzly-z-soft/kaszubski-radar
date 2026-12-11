@@ -122,7 +122,9 @@ ok('ocena kaszubskości: dowód w tekście wymagany dla ≥2', () => {
   assert.strictEqual(kashubianScore({ title: 'Walne zebranie sprawozdawcze', town: 'Gdynia' }, 0, { source: zkp }).score, 2);
   assert.strictEqual(kashubianScore({ title: 'Walne zebranie sprawozdawcze', town: 'Gdynia' }, 2, { source: zkp }).score, 3);
   assert.strictEqual(kashubianScore({ title: 'Koncert', town: 'Gdańsk' }, 3, { source: { name: 'Opera Leśna', url: 'https://operalesna.pl' } }).score, 1, 'model bez dowodu: maks. 1');
-  assert.strictEqual(kashubianScore({ title: 'Koncert', town: 'Gdańsk' }, 0, { source: { name: 'Gmina Cewice', url: 'https://cewice.pl', kashubian: true } }).score, 1);
+  assert.strictEqual(kashubianScore({ title: 'Koncert', town: 'Luzino' }, 0, { source: { name: 'Gmina Cewice', url: 'https://cewice.pl', kashubian: true } }).score, 1);
+  assert.strictEqual(kashubianScore({ title: 'Zimowiska Level Up', town: 'Biały Dunajec' }, 0, { source: { name: 'Gmina Studzienice', url: 'https://studzienice.pl', kashubian: true } }).score, 0, 'źródło kaszubskie, ale miejsce daleko od Kaszub → bez premii');
+  assert.strictEqual(kashubianScore({ title: 'Jarmark', town: '' }, 0, { source: { name: 'Gmina Cewice', url: 'https://cewice.pl', kashubian: true } }).score, 1, 'brak miejsca → premia ze źródła');
   assert.ok(isCoreSource({ url: 'https://www.muzeum-kaszubskie.pl/x' }) && isCoreSource({ name: 'Instytut Kaszubski' }) && !isCoreSource({ name: 'Filharmonia Kaszubska', url: 'https://wck.org.pl' }));
   assert.strictEqual(kashubianScore({ title: 'Warsztaty', venue: 'Muzeum Kaszubskie', town: 'Kartuzy' }).score, 2);
   assert.strictEqual(kashubianScore({ title: 'Koncert noworoczny', venue: 'Filharmonia Kaszubska', town: 'Wejherowo' }, 3).score, 1);

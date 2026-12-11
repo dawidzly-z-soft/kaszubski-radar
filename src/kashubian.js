@@ -78,7 +78,7 @@ function kashubianScore(e, modelScore = null, opts = {}) {
   if (isCoreSource(opts.source)) {
     if (kw < 2) { kw = 2; why.push('źródło: kaszubska organizacja/instytucja'); }
     if (kw === 2 && m0 !== null && m0 >= 2) { kw = 3; why.push('źródło kaszubskie + ocena modelu'); }
-  } else if (opts.source && opts.source.kashubian && kw < 1) { kw = 1; why.push('źródło z obszaru Kaszub'); }
+  } else if (opts.source && opts.source.kashubian && kw < 1 && (inTown || !town)) { kw = 1; why.push('źródło z obszaru Kaszub'); }
   let score = kw;
   const m = Number.isInteger(modelScore) ? Math.max(0, Math.min(3, modelScore)) : null;
   if (m !== null) {
