@@ -11,7 +11,7 @@ const { pickForToday, reminderDecision, dailyQuota, evidenceFound } = require('.
 const { composePost, validateCopy, fallbackCopy, hashtags, ticketsLimited } = require('../../src/compose');
 const { generateBanner } = require('../../banner/generate-banner');
 const { SYS_COPY_BATCH, COPY_SCHEMA } = require('./prompts');
-const { fetchText, htmlToText } = require('./fetch');
+const { fetchPage, htmlToText } = require('./fetch');
 const { todayWarsaw } = require('./db');
 const { recordError } = require('./collect');
 const { log } = require('./log');
@@ -58,7 +58,7 @@ function warsawTime(date, hhmm) {
 /** Ponowne sprawdzenie źródła przed przypomnieniem: strona dostępna, data nadal w tekście, brak informacji o odwołaniu. */
 async function recheckSource(ev, cfg) {
   try {
-    const r = await fetchText(ev.official_url, cfg);
+    const r = await fetchPage(ev.official_url, cfg);
     if (r.status >= 400) return { ok: false, soft: r.status >= 500 || r.status === 403 || r.status === 429, reason: 'strona źródła: HTTP ' + r.status };
     const text = htmlToText(r.body, r.finalUrl);
     const dateQuote = ev.verification && ev.verification.evidence && ev.verification.evidence.date;
@@ -91,7 +91,7 @@ async function writeCopies(ctx, items) {
   await Promise.all(items.map(async ({ ev }) => {
     if (!ev.official_url) return;
     try {
-      const r = await fetchText(ev.official_url, ctx.cfg);
+      const r = await fetchPage(ev.official_url, ctx.cfg);
       if (r.status < 400) { const s = snippetAround(htmlToText(r.body, r.finalUrl), ev.title); if (s) ctx.snippets.set(ev.id, s); }
     } catch { /* zostaje kontekst z ekstrakcji */ }
   }));

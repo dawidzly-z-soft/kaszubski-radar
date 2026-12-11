@@ -1,6 +1,6 @@
 'use strict';
 /** Zbieranie: (1) źródła z bazy – pobranie + ekstrakcja Grokiem tylko dla zmienionych treści; (2) odkrywanie Grok web_search. */
-const { fetchSource, fetchText, htmlToText } = require('./fetch');
+const { fetchSource, fetchPage, htmlToText } = require('./fetch');
 const { SYS_EXTRACT, SYS_DISCOVER, EXTRACT_SCHEMA } = require('./prompts');
 const { processObservation } = require('./events');
 const { todayWarsaw } = require('./db');
@@ -92,7 +92,7 @@ async function discover(ctx, subregions) {
       const url = e.official_url;
       try {
         if (!url) throw new Error('brak official_url');
-        const r = await fetchText(url, cfg);
+        const r = await fetchPage(url, cfg);
         if (r.status >= 400 || !r.body) throw new Error('HTTP ' + r.status);
         return { text: htmlToText(r.body, r.finalUrl).slice(0, cfg.pageTextLimit), finalUrl: r.finalUrl };
       } catch (err) { stats.discovery_unverifiable++; return { text: '', finalUrl: url, error: err.message }; }

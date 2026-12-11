@@ -131,26 +131,61 @@ async function tryWordPress(src, cfg) {
 
 /** Pobiera źródło wg fetch_method. Wynik: { ok, status, text, hash, etag, lastModified, url, error } */
 /**
- * Zrzeszenie Kaszubsko-Pomorskie: kaszubi.pl to aplikacja JS, ale ma publiczne API JSON z listą wydarzeń
- * (to samo, z którego korzysta strona). Budujemy z niego zwykły tekst (tytuł, miejsce, data, opis, link do podstrony).
+ * Zrzeszenie Kaszubsko-Pomorskie: kaszubi.pl to aplikacja JS, ale ma publiczne API JSON (to samo, z którego korzysta strona):
+ *   • /event/list           – kalendarz wydarzeń ZKP (data wydarzenia w polu date),
+ *   • /message/list/1       – komunikaty oddziałów terenowych (ok. 70 oddziałów; zaproszenia, relacje; date = data publikacji),
+ *   • /news/list            – aktualności centrali.
+ * Z listy budujemy zwykły tekst (tytuł, oddział, miejsce, opis, link do podstrony). Strona widoku ma adres /events|messages|news/view/<klucz>
+ * (UWAGA: sam klucz, bez numeru – wcześniejszy adres z numerem odsyłał do listy).
  */
+const ZKP_KINDS = { event: { web: 'events', api: 'event' }, message: { web: 'messages', api: 'message' }, news: { web: 'news', api: 'news' } };
+const ZKP_API = 'https://api.kaszubi.osadmin.pl/api/portal';
+function zkpKind(apiUrl) { return /\/message\//.test(apiUrl) ? 'message' : /\/news\//.test(apiUrl) ? 'news' : 'event'; }
+function zkpWebUrl(kind, it) { return `https://kaszubi.pl/${ZKP_KINDS[kind].web}/view/${it.key || it.id}`; }
+function zkpItemBody(it, url) {
+  return htmlToText(String(it.content || ''), url).replace(/\[https?:[^\]]+\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 1500);
+}
+/** Strona widoku ZKP (kaszubi.pl/events|messages|news/view/<klucz>) jest renderowana w JS – tekst bierzemy z API. Zwraca { status, body, finalUrl } albo null. */
+async function fetchZkpPage(url, cfg) {
+  const m = /^https?:\/\/(?:www\.)?kaszubi\.pl\/(events|messages|news)\/view\/(?:\d+\/)?([^/?#]+)/i.exec(url || '');
+  if (!m) return null;
+  const kind = Object.keys(ZKP_KINDS).find(k => ZKP_KINDS[k].web === m[1].toLowerCase());
+  const r = await fetchText(`${ZKP_API}/${ZKP_KINDS[kind].api}/view/${m[2]}`, cfg, { Accept: 'application/json' });
+  if (r.status >= 400 || !r.body) return { status: r.status || 502, body: '', finalUrl: url };
+  let it; try { it = JSON.parse(r.body); } catch { return { status: 502, body: '', finalUrl: url }; }
+  const webUrl = zkpWebUrl(kind, it);
+  const body = `<h1>${it.title || ''}</h1><p>${it.shortDescription || ''}</p>${it.place ? `<p>Miejsce: ${it.place}</p>` : ''}${it.content || ''}`;
+  return { status: 200, body, finalUrl: webUrl };
+}
+/** Pobranie strony wydarzenia: zwykły GET, a dla kaszubi.pl – przez API. */
+async function fetchPage(url, cfg, extraHeaders) {
+  const z = await fetchZkpPage(url, cfg);
+  return z || await fetchText(url, cfg, extraHeaders);
+}
+
 async function fetchZkpApi(src, cfg) {
-  const api = src.rss_url || 'https://api.kaszubi.osadmin.pl/api/portal/event/list';
+  const api = src.rss_url || `${ZKP_API}/event/list`;
+  const kind = zkpKind(api);
   const r = await fetchText(api, cfg, { Accept: 'application/json' });
   if (r.status >= 400 || !r.body) return { ok: false, status: r.status, url: api, error: 'HTTP ' + r.status };
   let items; try { items = JSON.parse(r.body); } catch { return { ok: false, status: r.status, url: api, error: 'API: niepoprawny JSON' }; }
   if (!Array.isArray(items)) items = Object.values(items).find(Array.isArray) || [];
-  const minDate = new Date(Date.now() - 2 * 864e5);
-  const upcoming = items.filter(it => it && it.isActive !== false && it.title && (!it.date || new Date(it.date) >= minDate));
+  // wydarzenia: data = termin (bierzemy od 2 dni wstecz); komunikaty/aktualności: data = publikacja (zaproszenia z ostatnich 45 dni)
+  const minDate = new Date(Date.now() - (kind === 'event' ? 2 : 45) * 864e5);
+  const dateOf = it => new Date(kind === 'event' ? it.date : (it.publicationDate || it.date));
+  const upcoming = items.filter(it => it && it.isActive !== false && it.title && (!dateOf(it).getTime() || dateOf(it) >= minDate));
+  const label = { event: 'kalendarz wydarzeń', message: 'komunikat oddziału terenowego', news: 'aktualności' }[kind];
   const blocks = upcoming.map(it => {
-    const url = `https://kaszubi.pl/events/view/${it.id}/${it.key || ''}`;
-    const body = htmlToText(String(it.content || ''), url).replace(/\[https?:[^\]]+\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 1500);
-    return [`### ${it.title}`, `Link: ${url}`, it.place ? `Miejsce: ${it.place}` : '', `Źródło: kalendarz wydarzeń Zrzeszenia Kaszubsko-Pomorskiego (kaszubi.pl) – organizatora podawaj tylko, jeśli opis go wymienia`,
+    const url = zkpWebUrl(kind, it);
+    const body = zkpItemBody(it, url);
+    const part = it.part && it.part.name;
+    return [`### ${it.title}`, `Link: ${url}`, part ? `Oddział ZKP: ${part}` : '', it.place ? `Miejsce: ${it.place}` : '',
+      `Źródło: ${label} Zrzeszenia Kaszubsko-Pomorskiego (kaszubi.pl)${kind === 'event' ? ' – organizatora podawaj tylko, jeśli opis go wymienia' : (part ? ` – oddział ${part} jest organizatorem tylko, jeśli opis tak mówi` : '')}${kind === 'event' ? '' : `; data publikacji: ${String(it.publicationDate || it.date || '').slice(0, 10)}`}`,
       (it.shortDescription || '').replace(/\s+/g, ' ').trim(), body].filter(Boolean).join('\n');
   });
   const text = blocks.join('\n\n').slice(0, cfg.pageTextLimit || 8000);
   if (!blocks.length) return { ok: true, status: 304, unchanged: true, url: api }; // brak nadchodzących – nic do ekstrakcji
-  return { ok: true, status: 200, text, hash: sha256(text), url: 'https://kaszubi.pl/events/list' };
+  return { ok: true, status: 200, text, hash: sha256(text), url: 'https://kaszubi.pl/' + ZKP_KINDS[kind].web + '/list' };
 }
 
 async function fetchSource(src, cfg) {
@@ -176,4 +211,4 @@ async function fetchSource(src, cfg) {
   }
 }
 
-module.exports = { fetchSource, fetchText, htmlToText, slimText, sha256, isChallengePage, requestHeaders };
+module.exports = { fetchSource, fetchText, fetchPage, fetchZkpPage, htmlToText, slimText, sha256, isChallengePage, requestHeaders };
