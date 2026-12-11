@@ -1,0 +1,37 @@
+name: Kaszubski Radar – podsumowanie dnia (tylko odczyt)
+
+# Raport dzienny (ok. 21:30): ile postów wyszło dziś względem minimum 12 (bez górnego limitu), kolejka, błędy, koszt miesiąca.
+# Tylko odczyt z bazy – niczego nie publikuje i nie woła Groka. Wynik: log zadania + „Job summary” (zakładka Summary przebiegu).
+# Cron liczony w UTC: 20:20 UTC = 21:20 zimą (CET); latem (CEST) = 22:20 – wtedy przestaw na 19:20.
+
+on:
+  schedule:
+    - cron: '20 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaszubski-radar-podsumowanie
+  cancel-in-progress: false
+
+jobs:
+  podsumowanie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Europe/Warsaw
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      MIN_POSTS_PER_DAY: ${{ vars.MIN_POSTS_PER_DAY || '12' }}
+      MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '5' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Podsumowanie dnia
+        run: node pipeline/daily-summary.js | tee summary.md >> "$GITHUB_STEP_SUMMARY"; cat summary.md

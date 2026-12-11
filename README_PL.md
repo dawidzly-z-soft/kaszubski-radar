@@ -170,7 +170,7 @@ Założenia:
 
 W pierwszym tygodniu żadne źródło nie ma jeszcze zapisanego hasha, więc koszty są bliżej scenariusza pesymistycznego.
 
-Przy 40 źródłach dziennie koszt zależy od tego, ile stron się zmieniło (niezmienione nie idą do Groka). Realnie ok. 12–18 ekstrakcji/dzień → ok. 2,5–3,3 USD/mies. (ekstrakcja + teksty postów z 4 przebiegów + cotygodniowe wyszukiwanie). Pesymistycznie (więcej zmian) ok. 4,5–4,8 USD/mies. Twardy limit 5 USD zostaje.
+**Pomiar z 01–11.12.2026 (tabela `api_usage`, razem z przebiegami testowymi):** 2,87 USD w 11 dni (≈ 0,26 USD dziennie), z czego ekstrakcja 640 wywołań po średnio **0,0038 USD**, teksty postów 59 wywołań po 0,0025 USD, web_search 2 × 0,13 USD. Przy ~275 źródłach w katalogu (230 aktywnych, 83 kaszubskie) rotacja (`MAX_SOURCES=60`, limit `MAX_GROK_CALLS=55`) będzie codziennie dobijać do limitu wywołań, czyli **≈ 0,21 USD dziennie na ekstrakcję + ≈ 0,03 USD na teksty (14 slotów publikacji, Grok tylko gdy jest co pisać) + ≈ 0,02 USD dziennie web_search (raz w tygodniu) ≈ 0,25 USD dziennie ≈ 7,5 USD/mies.** Realnie niższy koszt dają strony bez zmian (hash), więc rozsądny przedział to **5,5–7,5 USD/mies.** Twardy limit 5 USD (`MONTHLY_BUDGET_USD`) w takim tempie **zacznie dławić ekstrakcję ok. 20–22 dnia miesiąca** (przydział dzienny = pozostały budżet / pozostałe dni ×2) – to decyzja właściciela, czy podnieść limit (np. do 8 USD); kod sam go nie podnosi. Gdy limit zacznie blokować, raport dzienny pokaże to w sekcji „Budżet”.
 
 ## Godzina uruchomienia
 
@@ -208,3 +208,10 @@ Zasady: nic nie jest dopisywane (godzin, miejsc ani biletów nie zgadujemy), dup
 **Test bez publikacji:** `node pipeline/digest.js --dry-run --as-of 2026-12-10T18:00` (weekend 11–13.12) lub `--as-of 2027-01-01T09:00` (styczeń 2027); w Actions: `dry_run=true`, `as_of=…`. Wyniki: `output/digest/<rodzaj>-<okres>/` (PNG, `post.txt`, `spec.json`) i `output/digest-report.json`. `--as-of` działa tylko w dry-run.
 
 **Grafiki:** `digest/render.py` (Python + Pillow, czcionki DejaVu z `apt fonts-dejavu-core`), logo `assets/logo-radar.png` (jedyny plik graficzny w repozytorium; bez sekretów). Zmienne: `DIGEST_WEEKEND_MAX`, `DIGEST_MONTH_MAX`, `DIGEST_MONTH_MIN_ITEMS`, `DIGEST_WEEKEND_MIN_KASHUBIAN`, `DIGEST_PIN`.
+
+## Raport dzienny (ok. 21:30) i zapasowy wyzwalacz publikacji
+
+**Raport dzienny:** `node pipeline/daily-summary.js` (tylko odczyt z bazy) – ile postów wyszło dziś (główne / przypomnienia / przeglądy) względem minimum `MIN_POSTS_PER_DAY` = 12 (bez górnego limitu), kolejka (kaszubskie / pozostałe), błędy dnia, koszt miesiąca z 5 USD. W Actions: workflow `podsumowanie.yml` (cron `20 20 * * *` = 21:20 zimą; ręcznie `gh workflow run podsumowanie.yml`), wynik w logu i w „Job summary”. Uruchomiony po ostatnim slocie (21:00) pokazuje, czy minimum zostało dotrzymane.
+
+**Zapasowy wyzwalacz (rutyna):** natywny cron GitHuba bywa zawodny, więc rutyna powinna co godzinę wysyłać `gh workflow run daily.yml -f mode=publish -f dry_run=false` (albo `POST /repos/dawidzly-z-soft/kaszubski-radar/actions/workflows/daily.yml/dispatches` z `{"ref":"main","inputs":{"mode":"publish","dry_run":"false"}}`) o **08:10, 09:10 … 21:10** (14 uruchomień; każde bezpieczne, bo `concurrency` pilnuje jednego przebiegu naraz, a slot, który już się odbył, nie dokłada nic ponad tempo) oraz o **06:10** z `mode=collect` (zbieranie). Wcześniej rutyna uzupełniała 4 sloty (08, 12, 16, 19); teraz sloty są co godzinę, a tempo dogania zaległości samo – wystarczy, że w ciągu doby przejdzie dowolny przebieg po pominiętym slocie (ostatni slot dobiera cały brak do 12). Latem (CEST) przesuń godziny rutyny i crony `daily.yml` / `podsumowanie.yml` o godzinę (okno publikacji 07:30–22:30 czasu warszawskiego zostaje).
+
