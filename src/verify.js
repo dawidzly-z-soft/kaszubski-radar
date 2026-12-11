@@ -89,39 +89,50 @@ function verifyEvent(event, observations = [], sourceTexts = {}, opts = {}) {
   return { status, reasons, fields: f, confidence: Number(Math.min(confidence, 1).toFixed(2)) };
 }
 
-/** Logika przypomnień: dokładnie 2 dni przed wydarzeniem, tylko raz, tylko gdy nadal aktualne. */
 /**
  * Przypomnienia:
- *   • każde opublikowane wydarzenie: przypomnienie końcowe ('reminder') 2 dni przed (okno: 2–1 dzień przed, gdyby cron opuścił dzień),
+ *   • każde opublikowane wydarzenie (ocena 1–3): przypomnienie końcowe ('reminder') 2 dni przed; zgubiony slot nadrabiamy 1 dzień przed i w dniu wydarzenia (o ile się nie odbyło),
  *   • wydarzenia typowo kaszubskie (kashubian_score ≥ earlyMinScore, domyślnie 3): dodatkowo wczesne ('reminder_early') 7 dni przed
  *     (okno: 7–5 dni przed).
- * Zawsze: najwyżej jedno przypomnienie danego rodzaju, odstęp min. 3 dni od poprzedniego posta o tym wydarzeniu
- * (post główny lub wczesne przypomnienie), status u organizatora = scheduled; przed publikacją kod ponownie sprawdza źródło.
+ * Zawsze: najwyżej jedno przypomnienie danego rodzaju, nie w tym samym dniu co poprzedni post o tym wydarzeniu
+ * (post główny lub wczesne przypomnienie; PRZYPOMNIENIA NIE PODLEGAJĄ limitom 3/przebieg i 12/dobę), status u organizatora = scheduled; przed publikacją kod ponownie sprawdza źródło.
  * Zwraca { remind, kind, reason }.
  */
 const daysDiff = (a, b) => Math.round((new Date(a + 'T12:00:00Z') - new Date(b + 'T12:00:00Z')) / 864e5);
+/** Post główny „obowiązuje”, gdy opublikowany albo zaplanowany na termin, który już minął. */
+function mainDone(p, nowMs) {
+  if (p.kind !== 'main') return false;
+  if (p.status === 'published') return true;
+  return p.status === 'queued' && p.scheduled_for && new Date(p.scheduled_for).getTime() <= nowMs;
+}
+const postDay = p => String(p.published_at || p.scheduled_for || '').slice(0, 10);
 function reminderDecision(event, publications, opts = {}) {
   const today = opts.today || todayWarsaw();
-  const earlyMinScore = opts.earlyMinScore ?? 3, earlyDays = opts.earlyDays ?? 7, finalDays = opts.finalDays ?? 2, minGap = opts.minGapDays ?? 3;
+  const nowMs = opts.nowMs ?? Date.now();
+  // Przypomnienia mają wychodzić ZAWSZE (decyzja właściciela 11.12.2026): okno końcowe obejmuje też dzień przed i dzień wydarzenia
+  // (nadrabianie zgubionego slotu, o ile wydarzenie się jeszcze nie odbyło); odstęp od poprzedniego posta = tylko „nie tego samego dnia”.
+  const earlyMinScore = opts.earlyMinScore ?? 3, earlyDays = opts.earlyDays ?? 7, finalDays = opts.finalDays ?? 2, minGap = opts.minGapDays ?? 1;
+  const earlyCatchUp = opts.earlyCatchUpDays ?? 2;                    // wczesne: okno 7..5 dni przed
   const sent = k => publications.find(p => p.kind === k && ['published', 'queued', 'publishing'].includes(p.status));
-  const main = publications.find(p => p.kind === 'main' && p.status === 'published');
+  const main = publications.find(p => mainDone(p, nowMs));
   if (!main) return { remind: false, kind: null, reason: 'brak opublikowanego posta głównego' };
   if (event.event_status_src && event.event_status_src !== 'scheduled') return { remind: false, kind: null, reason: 'status u organizatora: ' + event.event_status_src };
   if (sent('reminder')) return { remind: false, kind: null, reason: 'przypomnienie już wysłane' };
   const left = daysDiff(event.start_date, today);                     // ile dni do wydarzenia
+  if (left < 0) return { remind: false, kind: null, reason: 'wydarzenie już się odbyło' };
   const early = sent('reminder_early');
-  const lastPost = [main, early].filter(Boolean).map(p => String(p.published_at || '').slice(0, 10)).filter(Boolean).sort().pop();
+  const lastPost = [main, early].filter(Boolean).map(postDay).filter(Boolean).sort().pop();
   const gapOk = !lastPost || daysDiff(today, lastPost) >= minGap;
   const isTop = (event.kashubian_score || 0) >= earlyMinScore;
-  // przypomnienie końcowe: 2 dni przed (okno 2..1)
-  if (left <= finalDays && left >= 1) {
-    if (!gapOk) return { remind: false, kind: 'reminder', reason: `poprzedni post o tym wydarzeniu zbyt świeży (< ${minGap} dni) – pomijamy przypomnienie` };
-    return { remind: true, kind: 'reminder', reason: `przypomnienie końcowe (${finalDays} dni przed); wymagana ponowna weryfikacja źródła` };
+  // przypomnienie końcowe: 2 dni przed; jeśli slot się zgubił – nadrabiamy 1 dzień przed i w dniu wydarzenia
+  if (left <= finalDays && left >= 0) {
+    if (!gapOk) return { remind: false, kind: 'reminder', daysLeft: left, reason: `poprzedni post o tym wydarzeniu wyszedł dziś – przypomnienie w następnym dniu${left > 0 ? '' : ' (już po terminie)'}` };
+    return { remind: true, kind: 'reminder', daysLeft: left, reason: `przypomnienie końcowe (${left === finalDays ? finalDays + ' dni przed' : 'nadrabianie: ' + left + ' dni przed'}); wymagana ponowna weryfikacja źródła` };
   }
-  // wczesne przypomnienie: tylko typowo kaszubskie, 7 dni przed (okno 7..finalDays+minGap, żeby zostawić odstęp do końcowego)
-  if (isTop && !early && left <= earlyDays && left >= finalDays + minGap) {
-    if (!gapOk) return { remind: false, kind: 'reminder_early', reason: `post główny zbyt świeży (< ${minGap} dni) – pomijamy wczesne przypomnienie` };
-    return { remind: true, kind: 'reminder_early', reason: `wczesne przypomnienie (${earlyDays} dni przed, wydarzenie typowo kaszubskie); wymagana ponowna weryfikacja źródła` };
+  // wczesne przypomnienie: tylko typowo kaszubskie, 7 dni przed (okno 7..5, nadrabianie zgubionego slotu)
+  if (isTop && !early && left <= earlyDays && left >= earlyDays - earlyCatchUp) {
+    if (!gapOk) return { remind: false, kind: 'reminder_early', daysLeft: left, reason: 'post główny wyszedł dziś – wczesne przypomnienie w następnym dniu' };
+    return { remind: true, kind: 'reminder_early', daysLeft: left, reason: `wczesne przypomnienie (${left} dni przed, wydarzenie typowo kaszubskie); wymagana ponowna weryfikacja źródła` };
   }
   const next = isTop && !early && left > earlyDays ? `wczesne za ${left - earlyDays} dni` : `końcowe za ${Math.max(0, left - finalDays)} dni`;
   return { remind: false, kind: null, reason: `jeszcze nie pora (do wydarzenia ${left} dni; ${next})` };

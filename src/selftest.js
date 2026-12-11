@@ -53,6 +53,20 @@ ok('przypomnienie dokładnie 2 dni przed', () => assert.strictEqual(reminderDeci
 ok('brak przypomnienia w inny dzień', () => assert.strictEqual(reminderDecision(ev, pubs, { today: '2026-12-10' }).remind, false));
 ok('brak drugiego przypomnienia', () => assert.strictEqual(reminderDecision(ev, [...pubs, { kind: 'reminder', status: 'published' }], { today: '2026-12-11' }).remind, false));
 
+ok('przypomnienia nadrabiane: 1 dzień przed i w dniu wydarzenia; po wydarzeniu nie; zaplanowany główny (queued) też liczy się po terminie', () => {
+  const e = { start_date: '2026-12-14', kashubian_score: 1, event_status_src: 'scheduled' };
+  const main = { kind: 'main', status: 'published', published_at: '2026-12-01T15:00:00Z' };
+  const d1 = reminderDecision(e, [main], { today: '2026-12-13' });
+  assert.deepStrictEqual([d1.remind, d1.kind, d1.daysLeft], [true, 'reminder', 1]);
+  const d0 = reminderDecision(e, [main], { today: '2026-12-14' });
+  assert.deepStrictEqual([d0.remind, d0.kind, d0.daysLeft], [true, 'reminder', 0]);
+  assert.strictEqual(reminderDecision(e, [main], { today: '2026-12-15' }).remind, false, 'po wydarzeniu');
+  assert.strictEqual(reminderDecision({ ...e, event_status_src: 'cancelled' }, [main], { today: '2026-12-13' }).remind, false, 'odwołane – nigdy');
+  const queued = { kind: 'main', status: 'queued', scheduled_for: '2026-12-02T08:00:00Z' };
+  assert.strictEqual(reminderDecision(e, [queued], { today: '2026-12-12', nowMs: Date.parse('2026-12-12T08:00:00Z') }).remind, true);
+  const future = { kind: 'main', status: 'queued', scheduled_for: '2026-12-20T08:00:00Z' };
+  assert.strictEqual(reminderDecision(e, [future], { today: '2026-12-12', nowMs: Date.parse('2026-12-12T08:00:00Z') }).remind, false);
+});
 ok('różnorodność: max 2 na kategorię', () => {
   const many = Array.from({ length: 10 }, (_, i) => ({ title: 'K' + i, category: 'muzyka', town: 'T' + i, start_date: '2026-12-1' + (i % 9), importance: 2 }))
     .concat([{ title: 'S', category: 'sport', town: 'X', start_date: '2026-12-12', importance: 2 }]);
@@ -112,7 +126,7 @@ ok('kolejka: najpierw kaszubskie (score), kategoria „kaszuby” bez limitu 2/d
   const { picked } = pickForToday(q.filter(e => e.kashubian_score >= 2), { maxTotal: 3, uncappedCategories: ['kaszuby'] });
   assert.deepStrictEqual(picked.map(e => e.id), ['E2', 'E3', 'E4']);
 });
-ok('2 przypomnienia dla score 3: wczesne 7 dni przed, końcowe 2 dni przed, odstęp ≥ 3 dni, bez duplikatów', () => {
+ok('2 przypomnienia dla score 3: wczesne 7 dni przed, końcowe 2 dni przed, bez duplikatów', () => {
   const top = { start_date: '2026-12-14', kashubian_score: 3, event_status_src: 'scheduled' };
   const main = { kind: 'main', status: 'published', published_at: '2026-12-01T15:00:00Z' };
   const d1 = reminderDecision(top, [main], { today: '2026-12-07' });
@@ -127,7 +141,10 @@ ok('2 przypomnienia dla score 3: wczesne 7 dni przed, końcowe 2 dni przed, odst
   const fin = { kind: 'reminder', status: 'published', published_at: '2026-12-12T08:00:00Z' };
   assert.strictEqual(reminderDecision(top, [main, early, fin], { today: '2026-12-13' }).remind, false, 'końcowe tylko raz');
   const lateEarly = { kind: 'reminder_early', status: 'published', published_at: '2026-12-10T08:00:00Z' };
-  assert.strictEqual(reminderDecision(top, [main, lateEarly], { today: '2026-12-12' }).remind, false, 'odstęp < 3 dni od wczesnego');
+  assert.strictEqual(reminderDecision(top, [main, lateEarly], { today: '2026-12-12' }).remind, true, 'przypomnienie końcowe wychodzi mimo świeżego wczesnego (nie tego samego dnia)');
+  const sameDay = { kind: 'reminder_early', status: 'published', published_at: '2026-12-12T07:00:00Z' };
+  assert.strictEqual(reminderDecision(top, [main, sameDay], { today: '2026-12-12' }).remind, false, 'nie dwa posty tego samego dnia');
+  assert.strictEqual(reminderDecision(top, [main, sameDay], { today: '2026-12-13' }).daysLeft, 1, '…ale następnego dnia nadrabiamy (jutro)');
 });
 ok('score < 3: tylko jedno przypomnienie (2 dni przed); świeży post główny blokuje wczesne', () => {
   const ev2 = { start_date: '2026-12-14', kashubian_score: 2, event_status_src: 'scheduled' };
@@ -136,8 +153,11 @@ ok('score < 3: tylko jedno przypomnienie (2 dni przed); świeży post główny b
   assert.strictEqual(reminderDecision(ev2, [main], { today: '2026-12-12' }).kind, 'reminder');
   const top = { ...ev2, kashubian_score: 3 };
   const fresh = { kind: 'main', status: 'published', published_at: '2026-12-06T10:00:00Z' };
-  assert.strictEqual(reminderDecision(top, [fresh], { today: '2026-12-07' }).remind, false, 'główny 1 dzień temu');
+  assert.strictEqual(reminderDecision(top, [fresh], { today: '2026-12-07' }).remind, true, 'główny 1 dzień temu – przypomnienie i tak wychodzi');
+  const today0 = { kind: 'main', status: 'published', published_at: '2026-12-07T10:00:00Z' };
+  assert.strictEqual(reminderDecision(top, [today0], { today: '2026-12-07' }).remind, false, 'główny dziś – wczesne dopiero jutro');
   assert.strictEqual(reminderDecision(top, [fresh], { today: '2026-12-09' }).kind, 'reminder_early', '3 dni po głównym, nadal w oknie');
+  assert.strictEqual(reminderDecision(top, [fresh], { today: '2026-12-10' }).remind, false, '4 dni przed – po oknie wczesnego, przed końcowym');
 });
 ok('nagłówek wczesnego przypomnienia + stopka cuplink jako ostatnia linia', () => {
   const { SUPPORT_LINE } = require('./compose');

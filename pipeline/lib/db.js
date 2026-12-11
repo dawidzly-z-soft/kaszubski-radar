@@ -58,8 +58,14 @@ class SupabaseDb {
   async listEventSources(eventId) { return await this.q(this.sb.from('event_sources').select('source_id,source_url,extracted,is_official').eq('event_id', eventId), 'event_sources.select'); }
 
   async publishQueue(limit = 50) { return await this.q(this.sb.from('v_publish_queue').select(EVENT_COLS).order('kashubian_score', { ascending: false }).order('importance').order('start_date').limit(limit), 'v_publish_queue'); }
-  async remindersDue() { return await this.q(this.sb.from('v_reminders_due').select(EVENT_COLS), 'v_reminders_due'); }
-  async getPublications(eventId) { return await this.q(this.sb.from('publications').select('id,event_id,kind,status,published_at,fb_post_id').eq('event_id', eventId), 'publications.select'); }
+  /** Kandydaci na przypomnienie: bezpośrednio z tabeli events (bez widoku v_reminders_due, który pomijał dzień wydarzenia):
+   *  opublikowane, w oknie [dziś, dziś+7], bez przypomnienia końcowego. Rodzaj i termin rozstrzyga src/verify.js (reminderDecision). */
+  async remindersDue() {
+    const t = todayWarsaw();
+    return await this.q(this.sb.from('events').select(EVENT_COLS).in('status', ['published', 'reminded']).is('reminder_published_at', null)
+      .gte('start_date', t).lte('start_date', shiftDate(t, 7)).order('start_date'), 'events.remindersDue');
+  }
+  async getPublications(eventId) { return await this.q(this.sb.from('publications').select('id,event_id,kind,status,published_at,scheduled_for,fb_post_id').eq('event_id', eventId), 'publications.select'); }
   /** Wydarzenia z już opublikowanym, kolejkującym się lub właśnie wysyłanym postem głównym (bezpiecznik duplikatów). */
   async publishedForDedupe() {
     const pubs = await this.q(this.sb.from('publications').select('event_id').eq('kind', 'main').in('status', ['published', 'queued', 'publishing']), 'publications.dedupe');
@@ -169,7 +175,7 @@ class MemoryDb {
   }
   async remindersDue() {
     const t = todayWarsaw(), t7 = shiftDate(t, 7);
-    return this.events.filter(e => ['published', 'reminded'].includes(e.status) && !e.reminder_published_at && (e.event_status_src || 'scheduled') === 'scheduled' && e.start_date > t && e.start_date <= t7);
+    return this.events.filter(e => ['published', 'reminded'].includes(e.status) && !e.reminder_published_at && e.start_date >= t && e.start_date <= t7);
   }
   async getPublications(id) { return this.pubs.filter(p => p.event_id === id); }
   async publishedForDedupe() { const ids = new Set(this.pubs.filter(p => p.kind === 'main' && ['published', 'queued', 'publishing'].includes(p.status)).map(p => p.event_id)); return this.events.filter(e => ids.has(e.id)); }

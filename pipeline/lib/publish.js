@@ -59,14 +59,14 @@ function warsawTime(date, hhmm) {
 async function recheckSource(ev, cfg) {
   try {
     const r = await fetchText(ev.official_url, cfg);
-    if (r.status >= 400) return { ok: false, reason: 'strona źródła: HTTP ' + r.status };
+    if (r.status >= 400) return { ok: false, soft: r.status >= 500 || r.status === 403 || r.status === 429, reason: 'strona źródła: HTTP ' + r.status };
     const text = htmlToText(r.body, r.finalUrl);
     const dateQuote = ev.verification && ev.verification.evidence && ev.verification.evidence.date;
     if (dateQuote && !evidenceFound(dateQuote, text)) return { ok: false, reason: 'data nie występuje już na stronie źródła' };
     const i = text.toLowerCase().indexOf(String(ev.title).toLowerCase().slice(0, 25));
     if (i >= 0 && CANCEL_RE.test(text.slice(Math.max(0, i - 300), i + 600))) return { ok: false, reason: 'na stronie pojawiła się informacja o odwołaniu/przełożeniu' };
     return { ok: true };
-  } catch (e) { return { ok: false, reason: 'nie udało się pobrać źródła: ' + e.message }; }
+  } catch (e) { return { ok: false, soft: true, reason: 'nie udało się pobrać źródła: ' + e.message }; }   // problem sieciowy ≠ dowód odwołania
 }
 
 /** Publikacja zdjęcia z opisem na Stronie. Token w treści POST (nie w URL), więc nie trafia do logów. */
@@ -95,8 +95,8 @@ async function writeCopies(ctx, items) {
       if (r.status < 400) { const s = snippetAround(htmlToText(r.body, r.finalUrl), ev.title); if (s) ctx.snippets.set(ev.id, s); }
     } catch { /* zostaje kontekst z ekstrakcji */ }
   }));
-  const payload = items.map(({ ev, kind }) => ({
-    id: `${ev.id}:${kind}`, kind, title: ev.title, event_type: ev.event_type, category: ev.category, town: ev.town, venue: ev.venue,
+  const payload = items.map(({ ev, kind, daysLeft }) => ({
+    id: `${ev.id}:${kind}`, kind, days_left: kind === 'main' ? undefined : daysLeft, title: ev.title, event_type: ev.event_type, category: ev.category, town: ev.town, venue: ev.venue,
     organizer: ev.organizer, tickets_limited: ticketsLimited(ev), context: (ctx.snippets && ctx.snippets.get(ev.id)) || null,
   }));
   const r = await ctx.grok.call({ purpose: 'compose', schema: COPY_SCHEMA, schemaName: 'posts', system: SYS_COPY_BATCH, user: JSON.stringify(payload, null, 1) });
@@ -104,14 +104,15 @@ async function writeCopies(ctx, items) {
   return out;
 }
 
-async function runPublishing(ctx) {
+async function runPublishing(ctx, opts = {}) {
   const { db, cfg, stats, run } = ctx;
+  const remindersOnly = !!opts.remindersOnly;   // np. gdy budżet Groka wyczerpany: nowe zapowiedzi stoją, przypomnienia nadal wychodzą (tekst awaryjny)
   const today = todayWarsaw();
   const bannerDir = path.join(cfg.outDir, 'banners');
   fs.mkdirSync(bannerDir, { recursive: true });
 
   // 1. kolejka główna z limitem dziennym i różnorodnością
-  let queue = await db.publishQueue(200);
+  let queue = remindersOnly ? [] : await db.publishQueue(200);
   stats.queue_size = queue.length;
   const startOfDay = warsawTime(today, '00:00').toISOString();
   const todays = await db.publishedSince(startOfDay); // [{category, town}] postów głównych opublikowanych/zaplanowanych dziś
@@ -174,7 +175,7 @@ async function runPublishing(ctx) {
   stats.queue_non_kashubian = nonQueue.length + tooEarly.length;
   stats.published_today_before = already;
   stats.quota = quota;
-  if (!picked.length && already < cfg.minPostsPerDay && !kasQueue.length && !nonQueue.length && !tooEarly.length)
+  if (!remindersOnly && !picked.length && already < cfg.minPostsPerDay && !kasQueue.length && !nonQueue.length && !tooEarly.length)
     await recordError(ctx, 'publish', `UWAGA: brak zweryfikowanych wydarzeń w kolejce – dziś ${already} z minimum ${cfg.minPostsPerDay} (nic nie wymyślamy; sprawdź wstrzymane w raporcie).`);
   if (!picked.length)
     log.info(`Brak postów głównych w tym przebiegu (dziś ${already}/${cfg.minPostsPerDay}, kolejka ${queue.length}, horyzont(0)+${tooEarly.length}, slot ${hourWarsaw}:00 target ${quota.target}).`);
@@ -182,24 +183,45 @@ async function runPublishing(ctx) {
   stats.deferred = deferred;
   const items = picked.map(ev => ({ ev, kind: 'main', slot: ev.publish_at_local }));
 
-  // 2. przypomnienia: końcowe 2 dni przed (wszystkie) + wczesne 7 dni przed (typowo kaszubskie); po ponownym sprawdzeniu źródła
+  // 2. przypomnienia: końcowe (2 dni przed; zgubiony slot nadrabiamy 1 dzień przed i w dniu wydarzenia) + wczesne 7 dni przed (typowo kaszubskie).
+  //    NIE podlegają limitom 3/przebieg ani 12/dobę (decyzja właściciela 11.12.2026: „przypomnienie musi być”) – limity dotyczą tylko nowych zapowiedzi.
+  //    Przed wysyłką: ponowne sprawdzenie źródła (odwołanie / zniknięcie daty blokuje; chwilowa awaria sieci – ponawiamy w kolejnym przebiegu,
+  //    a w ostatnim możliwym terminie (≤ 1 dzień przed) wysyłamy na podstawie wcześniej zweryfikowanych faktów).
   for (const ev of await db.remindersDue()) {
     const pubs = await db.getPublications(ev.id);
     const d = reminderDecision(ev, pubs, { today, earlyMinScore: cfg.earlyReminderMinScore, earlyDays: cfg.earlyReminderDays });
     if (!d.remind) { stats.reminderLog.push({ title: ev.title, result: d.reason }); continue; }
     const chk = await recheckSource(ev, cfg);
-    if (!chk.ok) { stats.reminderLog.push({ title: ev.title, result: 'wstrzymane: ' + chk.reason }); await db.updateEvent(ev.id, { verification: { ...(ev.verification || {}), reminder_hold: chk.reason } }); continue; }
-    items.push({ ev, kind: d.kind, slot: '09:15' });
+    if (!chk.ok) {
+      const lastChance = d.kind === 'reminder' && d.daysLeft <= 1;
+      if (chk.soft && lastChance) stats.reminderLog.push({ title: ev.title, result: `źródło chwilowo niedostępne (${chk.reason}) – ostatni termin, wysyłam na podstawie zweryfikowanych faktów` });
+      else {
+        stats.reminderLog.push({ title: ev.title, result: 'wstrzymane: ' + chk.reason + (chk.soft ? ' (ponowię w następnym przebiegu)' : '') });
+        await db.updateEvent(ev.id, { verification: { ...(ev.verification || {}), reminder_hold: chk.reason } }).catch(() => {});
+        continue;
+      }
+    }
+    items.push({ ev, kind: d.kind, slot: '09:15', daysLeft: d.daysLeft });
   }
+  stats.reminders_due = items.filter(i => i.kind !== 'main').length;
   if (!items.length) { log.info('Kolejka publikacji pusta.'); return; }
 
-  // 3. teksty (1 wywołanie Groka)
+  // 3. teksty (1 wywołanie Groka). Gdy Grok zawiedzie lub budżet wyczerpany: przypomnienia dostają tekst awaryjny z samych faktów
+  //    (posty główne czekają do następnego przebiegu).
   let copies = new Map();
-  try { copies = await writeCopies(ctx, items); }
-  catch (e) { await recordError(ctx, 'compose', 'Grok (tekst postów): ' + e.message); return; }
+  if (remindersOnly) copies = new Map();
+  else {
+    try { copies = await writeCopies(ctx, items); }
+    catch (e) {
+      await recordError(ctx, 'compose', 'Grok (tekst postów): ' + e.message);
+      if (!items.some(i => i.kind !== 'main')) return;
+      log.warn('Grok niedostępny – wysyłam tylko przypomnienia z tekstem awaryjnym.');
+      for (let i = items.length - 1; i >= 0; i--) if (items[i].kind === 'main') items.splice(i, 1);
+    }
+  }
 
   // 4. dla każdego: walidacja tekstu → treść posta → baner → publikacja / „would publish”
-  for (const { ev, kind, slot } of items) {
+  for (const { ev, kind, slot, daysLeft } of items) {
     if (kind === 'main') {
       const again = findPublishedDuplicate(ev, await db.publishedForDedupe());
       if (again) {
@@ -229,7 +251,7 @@ async function runPublishing(ctx) {
     if (problems.length) { stats.compose_rejected.push({ title: ev.title, problems }); await recordError(ctx, 'compose', `„${ev.title}”: ${problems.join('; ')}`, { event_id: ev.id }); continue; }
     // ta sama treść kontekstu co w walidacji wyżej (inaczej composePost odrzucał tekst, który przeszedł walidację, i wywracał cały przebieg)
     let message;
-    try { message = composePost({ ...vctx, start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null }, copy, kind); }
+    try { message = composePost({ ...vctx, start_time: ev.start_time ? String(ev.start_time).slice(0, 5) : null }, copy, kind, daysLeft); }
     catch (e) { stats.compose_rejected.push({ title: ev.title, problems: [e.message] }); await recordError(ctx, 'compose', `„${ev.title}”: ${e.message}`, { event_id: ev.id }); continue; }
     let banner;
     try {

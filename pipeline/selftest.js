@@ -123,5 +123,59 @@ const { redact, setSecrets } = require('./lib/log');
     assert.ok(stats4.publish_duplicates.some(d => /Jarmark Bożonarodzeniowy$/.test(d.title)), 'duplikat odnotowany w statystykach');
     assert.strictEqual(db4.events.find(e => e.id === 'bbbbbbbb-0000-0000-0000-000000000002').status, 'verified', 'w dry-run nie zmieniamy statusu na rejected');
   }
+  // Przypomnienia BEZ limitów: dobowy limit postów wyczerpany, Grok niedostępny, zgubiony slot (nadrabianie), tryb remindersOnly
+  {
+    const cfgL = loadConfig(['--dry-run', '--no-db', '--out', out], { MAX_POSTS_PER_DAY: '1', MAX_POSTS_PER_RUN: '1' });
+    const t = todayWarsaw();
+    const mkDb = () => {
+      const dbR = new MemoryDb(cfgL);
+      const base = { category: 'kaszuby', town: 'Kartuzy', venue: 'Muzeum Kaszubskie', importance: 2, event_status_src: 'scheduled', official_url: 'https://example.org/e', tickets_info: 'Wstęp wolny', start_time: '18:00' };
+      const ids = ['33333333-0000-0000-0000-000000000001', '33333333-0000-0000-0000-000000000002', '33333333-0000-0000-0000-000000000003', '33333333-0000-0000-0000-000000000004'];
+      dbR.events.push({ ...base, id: ids[0], title: 'Wieczór kaszubski', status: 'published', start_date: shiftDate(t, 2), kashubian_score: 2 });      // 2 dni przed → końcowe
+      dbR.events.push({ ...base, id: ids[1], title: 'Zgubiony slot jutro', status: 'published', start_date: shiftDate(t, 1), kashubian_score: 1, town: 'Puck' }); // nadrabianie: jutro
+      dbR.events.push({ ...base, id: ids[2], title: 'Dzisiejszy koncert', status: 'published', start_date: t, kashubian_score: 1, town: 'Wejherowo' });         // nadrabianie: dziś
+      dbR.events.push({ ...base, id: ids[3], title: 'Nowa zapowiedź', status: 'verified', start_date: shiftDate(t, 20), kashubian_score: 3, town: 'Bytów' });
+      for (const id of ids.slice(0, 3)) dbR.pubs.push({ event_id: id, kind: 'main', status: 'published', published_at: shiftDate(t, -10) + 'T10:00:00Z' });
+      // jeden post główny już wyszedł dziś → limit dobowy (1) wyczerpany dla nowych zapowiedzi
+      dbR.events.push({ ...base, id: '33333333-0000-0000-0000-000000000009', title: 'Już dziś opublikowane', status: 'published', start_date: shiftDate(t, 30), kashubian_score: 3, town: 'Chojnice' });
+      dbR.pubs.push({ event_id: '33333333-0000-0000-0000-000000000009', kind: 'main', status: 'published', published_at: new Date().toISOString() });
+      return dbR;
+    };
+    const mkStats = () => ({ found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 });
+    const okPage = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html><body>Wieczór kaszubski Zgubiony slot jutro Dzisiejszy koncert</body></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
+    const brokenGrok = { calls: 0, remaining: () => 9, call: async () => { throw new Error('Grok niedostępny (test)'); } };
+    // a) Grok pada, limit dobowy wyczerpany – przypomnienia i tak wychodzą (tekst awaryjny), nowa zapowiedź nie
+    for (const mode of [{}, { remindersOnly: true }]) {
+      const dbR = mkDb(), st = mkStats(), runR = await dbR.startRun({ trigger: 'manual', dry_run: true });
+      global.fetch = okPage;
+      await runPublishing({ cfg: cfgL, db: dbR, run: runR, stats: st, grok: brokenGrok, snippets: new Map(), reserve: 0, errors: [] }, mode);
+      global.fetch = origFetch;
+      const rem = st.wouldPublish.filter(w => w.kind === 'reminder').map(w => w.title).sort();
+      assert.deepStrictEqual(rem, ['Dzisiejszy koncert', 'Wieczór kaszubski', 'Zgubiony slot jutro'], `3 przypomnienia mimo limitu i awarii Groka (${JSON.stringify(mode)}): ` + JSON.stringify(st.reminderLog));
+      assert.ok(!st.wouldPublish.some(w => w.kind === 'main'), 'nowe zapowiedzi stoją (limit dobowy / brak Groka)');
+      const byTitle = Object.fromEntries(st.wouldPublish.map(w => [w.title, w.message]));
+      assert.ok(byTitle['Wieczór kaszubski'].startsWith('To już pojutrze!'));
+      assert.ok(byTitle['Zgubiony slot jutro'].startsWith('To już jutro!'));
+      assert.ok(byTitle['Dzisiejszy koncert'].startsWith('To już dziś!'));
+      assert.ok(Object.values(byTitle).every(m => m.includes('Informacja o biletach') || m.includes('Wstęp wolny')) && Object.values(byTitle).every(m => m.trim().endsWith('https://cuplink.to/dawidzly')));
+    }
+    // b) źródło chwilowo niedostępne: wcześniejszy termin wstrzymany (ponowienie), ostatni termin (≤ 1 dzień) wysyłany
+    {
+      const dbR = mkDb(), st = mkStats(), runR = await dbR.startRun({ trigger: 'manual', dry_run: true });
+      global.fetch = async () => new Response('Service Unavailable', { status: 503 });
+      await runPublishing({ cfg: cfgL, db: dbR, run: runR, stats: st, grok: brokenGrok, snippets: new Map(), reserve: 0 }, { remindersOnly: true });
+      global.fetch = origFetch;
+      const rem = st.wouldPublish.filter(w => w.kind === 'reminder').map(w => w.title).sort();
+      assert.deepStrictEqual(rem, ['Dzisiejszy koncert', 'Zgubiony slot jutro'], 'przy awarii źródła: 2 dni przed czeka, ≤ 1 dzień przed wychodzi: ' + JSON.stringify(st.reminderLog));
+    }
+    // c) odwołanie na stronie źródła blokuje przypomnienie zawsze
+    {
+      const dbR = mkDb(), st = mkStats(), runR = await dbR.startRun({ trigger: 'manual', dry_run: true });
+      global.fetch = async () => new Response('<html><body>Dzisiejszy koncert – WYDARZENIE ODWOŁANE</body></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+      await runPublishing({ cfg: cfgL, db: dbR, run: runR, stats: st, grok: brokenGrok, snippets: new Map(), reserve: 0 }, { remindersOnly: true });
+      global.fetch = origFetch;
+      assert.ok(!st.wouldPublish.some(w => w.title === 'Dzisiejszy koncert'), 'odwołane wydarzenie bez przypomnienia');
+    }
+  }
   console.log('pipeline selftest OK – baner:', stats.wouldPublish[0].banner);
 })().catch(e => { console.error(e); process.exit(1); });

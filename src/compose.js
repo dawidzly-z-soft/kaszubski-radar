@@ -27,15 +27,21 @@ function ticketsLimited(e) {
   return /limit|ograniczon|ostatnie miejsc|mało bilet|niewielka liczba|pula bilet|kończ[ąa] się bilet|wyczerp/i.test(t);
 }
 
+/** Fraza pilności zależna od liczby dni do wydarzenia (przypomnienia: 7 → „za tydzień”, 2 → „pojutrze”, 1 → „jutro”, 0 → „dziś”). */
+function urgencyPhrase(kind, daysLeft) {
+  if (kind === 'reminder_early') return daysLeft == null || daysLeft >= 7 ? 'za tydzień' : `za ${daysLeft} dni`;
+  if (kind === 'reminder') return daysLeft === 0 ? 'to już dziś' : daysLeft === 1 ? 'to już jutro' : 'to już pojutrze';
+  return '';
+}
+
 /** Domyślne CTA (gdy Grok nie zwróci albo tekst nie przejdzie). Bez engagement baitu. */
-function defaultCta(kind, e) {
+function defaultCta(kind, e, daysLeft) {
   if (ticketsLimited(e)) {
-    if (kind === 'reminder') return '👉 Zabezpiecz bilety, zanim się skończą — to już pojutrze';
-    if (kind === 'reminder_early') return '👉 Zabezpiecz bilety, zanim się skończą — za tydzień';
+    if (kind !== 'main') return `👉 Zabezpiecz bilety, zanim się skończą — ${urgencyPhrase(kind, daysLeft)}`;
     return '👉 Zabezpiecz bilety, zanim się skończą';
   }
-  if (kind === 'reminder') return '👉 Weź bliskich — to już pojutrze';
-  if (kind === 'reminder_early') return '👉 Zapisz datę — za tydzień';
+  if (kind === 'reminder') return `👉 Weź bliskich — ${urgencyPhrase(kind, daysLeft)}`;
+  if (kind === 'reminder_early') return `👉 Zapisz datę — ${urgencyPhrase(kind, daysLeft)}`;
   return '👉 Zapisz datę';
 }
 
@@ -91,21 +97,21 @@ function kashubianWordsOutsideFacts(text, e) {
   return (text.match(/[\p{L}-]+/gu) || []).filter(w => KASHUBIAN_LETTERS.test(w) && !facts.includes(w.toLowerCase()));
 }
 
-function hookLine(copy, kind) {
+function hookLine(copy, kind, daysLeft) {
   // Zdejmij pilność dopisaną przez model (np. „To już jutro!”) – system stawia właściwą dla rodzaju posta.
-  let hook = (copy.title || '').trim().replace(/^(to już\s+)?(pojutrze|jutro|za tydzień|za dwa dni|za 2 dni|za 7 dni|za siedem dni)[!.,:]?\s*/i, '');
-  if (kind === 'reminder') hook = 'To już pojutrze! ' + hook;
-  if (kind === 'reminder_early') hook = 'Za tydzień! ' + hook;
+  let hook = (copy.title || '').trim().replace(/^(to już\s+)?(pojutrze|jutro|dzi[śs]|za tydzień|za dwa dni|za 2 dni|za [2-7] dni|za siedem dni)[!.,:]?\s*/i, '');
+  if (kind !== 'main') { const u = urgencyPhrase(kind, daysLeft); hook = u.charAt(0).toUpperCase() + u.slice(1) + '! ' + hook; }
   return hook;
 }
 
-function ctaLine(copy, kind, e) {
+function ctaLine(copy, kind, e, daysLeft) {
   let cta = (copy.cta || '').trim().replace(/^👉\s*/, '');
-  if (!cta) return defaultCta(kind, e);
-  if (kind === 'reminder' && !/pojutrze|za dwa dni|za 2 dni/i.test(cta))
-    cta = cta.replace(/[.!]?$/, '') + ' — to już pojutrze';
-  if (kind === 'reminder_early' && !/za tydzień/i.test(cta))
-    cta = cta.replace(/[.!]?$/, '') + ' — za tydzień';
+  if (!cta) return defaultCta(kind, e, daysLeft);
+  if (kind !== 'main') {
+    // CTA od modelu może mieć inną (błędną) pilność – zdejmujemy ją i stawiamy właściwą dla liczby dni
+    cta = cta.replace(/\s*[—–-]\s*(to już\s+)?(pojutrze|jutro|dzi[śs]|za tydzień|za dwa dni|za \d+ dni)\s*[.!]?$/i, '').replace(/[.!]?$/, '');
+    cta += ' — ' + urgencyPhrase(kind, daysLeft);
+  }
   return '👉 ' + cta;
 }
 
@@ -116,13 +122,13 @@ function dateTimeLine(e) {
   return s;
 }
 
-function composePost(e, copy, kind = 'main') {
+function composePost(e, copy, kind = 'main', daysLeft = null) {
   const problems = validateCopy(copy, e);
   if (problems.length) { const err = new Error('COPY_INVALID: ' + problems.join('; ')); err.code = 'COPY_INVALID'; throw err; }
   const tickets = e.tickets_info || TICKETS_DEFAULT;
   const priceShown = e.price_text && !plain(tickets).includes(plain(e.price_text)); // bez powtórzeń typu „wolny – wolny, zapisy”
   const lines = [];
-  lines.push(hookLine(copy, kind));
+  lines.push(hookLine(copy, kind, daysLeft));
   lines.push('');
   lines.push(dateTimeLine(e));
   lines.push(`📍 ${[e.venue, e.town].filter(Boolean).join(', ')}`);
@@ -131,11 +137,11 @@ function composePost(e, copy, kind = 'main') {
   lines.push('');
   lines.push(copy.description.trim());
   lines.push('');
-  lines.push(ctaLine(copy, kind, e));
+  lines.push(ctaLine(copy, kind, e, daysLeft));
   lines.push('');
   lines.push(hashtags(e).join(' '));
   lines.push(SUPPORT_LINE);
   return lines.join('\n');
 }
 
-module.exports = { composePost, hashtags, datePl, validateCopy, SUPPORT_LINE, kashubianWordsOutsideFacts, ticketsLimited, defaultCta, fallbackCopy };
+module.exports = { composePost, hashtags, datePl, validateCopy, SUPPORT_LINE, kashubianWordsOutsideFacts, ticketsLimited, defaultCta, fallbackCopy, urgencyPhrase };
