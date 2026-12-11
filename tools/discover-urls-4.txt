@@ -1,0 +1,30 @@
+# SS-22 runda 4: biletyna.pl – strony miast kaszubskich (bilety), kilka dodatkowych
+https://biletyna.pl/Kartuzy | biletyna Kartuzy
+https://biletyna.pl/Wejherowo | biletyna Wejherowo
+https://biletyna.pl/Koscierzyna | biletyna Koscierzyna
+https://biletyna.pl/Puck | biletyna Puck
+https://biletyna.pl/Bytow | biletyna Bytow
+https://biletyna.pl/Lebork | biletyna Lebork
+https://biletyna.pl/Reda | biletyna Reda
+https://biletyna.pl/Rumia | biletyna Rumia
+https://biletyna.pl/Wladyslawowo | biletyna Wladyslawowo
+https://biletyna.pl/Sierakowice | biletyna Sierakowice
+https://biletyna.pl/Brusy | biletyna Brusy
+https://biletyna.pl/Kolbudy | biletyna Kolbudy
+https://biletyna.pl/Chojnice | biletyna Chojnice
+https://biletyna.pl/Miastko | biletyna Miastko
+https://biletyna.pl/Luzino | biletyna Luzino
+https://biletyna.pl/Gdynia | biletyna Gdynia
+https://biletyna.pl/Sierakowice/Osrodek-Kultury-w-Sierakowicach | biletyna CK Sierakowice
+https://zkpwejherowo.pl/ | ZKP Wejherowo
+https://pnbt.gov.pl/ | PN Bory Tucholskie
+https://www.kaszebsko.com/ | Kaszebsko.com
+https://www.szymbark.pl/ | Szymbark
+https://www.leczyce.pl/ | Łęczyce
+https://www.cewice.pl/ | Cewice
+https://www.karsin.pl/ | Karsin
+https://www.starakiszewa.pl/ | Stara Kiszewa
+https://skarbnicakaszubska.pl/ | Skarbnica Kaszubska
+http://www.powiat.bytow.pl/pl/ | Powiat bytowski http
+https://www.mck.reda.pl/ | MCK Reda
+https://fabrykakultury.reda.pl/ | Fabryka Kultury Reda
