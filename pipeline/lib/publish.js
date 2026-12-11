@@ -9,7 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { pickForToday, reminderDecision, dailyQuota, evidenceFound } = require('../../src/verify');
 const { composePost, validateCopy, fallbackCopy, hashtags, ticketsLimited } = require('../../src/compose');
-const { generateBanner } = require('../../banner/generate-banner');
+const { generateEventGraphic } = require('../../banner/event-card');
 const { SYS_COPY_BATCH, COPY_SCHEMA } = require('./prompts');
 const { fetchPage, htmlToText } = require('./fetch');
 const { todayWarsaw } = require('./db');
@@ -256,7 +256,7 @@ async function runPublishing(ctx, opts = {}) {
     let banner;
     try {
       const file = path.join(bannerDir, `${today}-${ev.id.slice(0, 8)}-${kind}.png`);
-      banner = await generateBanner(ev, file, { theme: cfg.bannerTheme });
+      banner = await generateEventGraphic(ev, file, { kind, daysLeft, theme: cfg.bannerTheme });
       if (banner.placeholder) throw new Error('użyto symbolu PLACEHOLDER – blokada publikacji');
     } catch (e) { await recordError(ctx, 'banner', `„${ev.title}”: ${e.message}`, { event_id: ev.id }); continue; }
     const sha = crypto.createHash('sha256').update(fs.readFileSync(banner.file)).digest('hex');

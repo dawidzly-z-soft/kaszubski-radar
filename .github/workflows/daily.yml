@@ -94,8 +94,16 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Czcionki do banera (DejaVu Sans)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core >/dev/null
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Czcionki (DejaVu Serif/Sans) i Pillow do grafik wydarzeń
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core >/dev/null
+          python -m pip install --quiet pillow
+          fc-list | grep -q "DejaVuSerif-Bold.ttf" && fc-list | grep -q "DejaVuSans-Bold.ttf" || { echo "::error::Brak czcionek DejaVu Serif/Sans"; exit 1; }
+          python -c "import PIL; print('Pillow', PIL.__version__)"
 
       - name: Instalacja zależności
         run: npm ci --no-audit --no-fund
