@@ -116,6 +116,14 @@ ok('bot nie pisze po kaszubsku: brak „Zapraszómë”, walidator odrzuca kaszu
 ok('ocena kaszubskości: dowód w tekście wymagany dla ≥2', () => {
   const { kashubianScore } = require('./kashubian');
   assert.strictEqual(kashubianScore({ title: 'XXV Kaszëbsczé Diktando', town: 'Brusy' }).score, 3);
+  // BOOST ze źródła: kaszubska instytucja jako źródło ⇒ ≥ 2 (3 gdy model też ≥ 2); zwykłe źródło bez dowodu nie podnosi oceny
+  const { isCoreSource } = require('./kashubian');
+  const zkp = { name: 'ZKP – komunikaty oddziałów', url: 'https://kaszubi.pl/messages/list' };
+  assert.strictEqual(kashubianScore({ title: 'Walne zebranie sprawozdawcze', town: 'Gdynia' }, 0, { source: zkp }).score, 2);
+  assert.strictEqual(kashubianScore({ title: 'Walne zebranie sprawozdawcze', town: 'Gdynia' }, 2, { source: zkp }).score, 3);
+  assert.strictEqual(kashubianScore({ title: 'Koncert', town: 'Gdańsk' }, 3, { source: { name: 'Opera Leśna', url: 'https://operalesna.pl' } }).score, 1, 'model bez dowodu: maks. 1');
+  assert.strictEqual(kashubianScore({ title: 'Koncert', town: 'Gdańsk' }, 0, { source: { name: 'Gmina Cewice', url: 'https://cewice.pl', kashubian: true } }).score, 1);
+  assert.ok(isCoreSource({ url: 'https://www.muzeum-kaszubskie.pl/x' }) && isCoreSource({ name: 'Instytut Kaszubski' }) && !isCoreSource({ name: 'Filharmonia Kaszubska', url: 'https://wck.org.pl' }));
   assert.strictEqual(kashubianScore({ title: 'Warsztaty', venue: 'Muzeum Kaszubskie', town: 'Kartuzy' }).score, 2);
   assert.strictEqual(kashubianScore({ title: 'Koncert noworoczny', venue: 'Filharmonia Kaszubska', town: 'Wejherowo' }, 3).score, 1);
   assert.strictEqual(kashubianScore({ title: 'Gala', town: 'Gdańsk' }, 3).score, 1);

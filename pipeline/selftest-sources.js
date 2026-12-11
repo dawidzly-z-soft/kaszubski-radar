@@ -41,4 +41,12 @@ ok('katalog: brak zdublowanych adresów url wśród aktywnych', () => {
   const seen = new Map();
   for (const s of cat.filter(x => x.active)) { assert.ok(!seen.has(s.url), `${s.id} i ${seen.get(s.url)}: ${s.url}`); seen.set(s.url, s.id); }
 });
+ok('SS-21: nowe źródła kaszubskie w katalogu (ZKP API komunikaty/aktualności, oddział Rumia, KFK, muzea, ośrodki kultury) są aktywne i oznaczone jako kaszubskie', () => {
+  for (const id of ['SRC-228', 'SRC-229', 'SRC-230', 'SRC-231', 'SRC-232', 'SRC-233', 'SRC-234', 'SRC-235', 'SRC-236', 'SRC-237', 'SRC-238', 'SRC-239']) { assert.ok(by[id], id); assert.strictEqual(by[id].active, true, id); assert.strictEqual(by[id].kashubian, true, id); }
+  assert.strictEqual(by['SRC-228'].fetch_method, 'zkp_api'); assert.ok(/\/message\/list\/1$/.test(by['SRC-228'].rss_url));
+  assert.strictEqual(by['SRC-229'].fetch_method, 'zkp_api'); assert.ok(/\/news\/list$/.test(by['SRC-229'].rss_url));
+  assert.strictEqual(by['SRC-201'].fetch_method, 'html', 'Kaszuby24: kalendarz wydarzeń zamiast wiadomości'); assert.strictEqual(by['SRC-240'].fetch_method, 'rss');
+  assert.strictEqual(by['SRC-109'].active, true, 'Studzienice przywrócone');
+  assert.ok(cat.filter(x => x.kashubian && x.active).length >= 48, 'co najmniej 48 aktywnych źródeł kaszubskich');
+});
 console.log('sources selftest OK –', n, 'testów');

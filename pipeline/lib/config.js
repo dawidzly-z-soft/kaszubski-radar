@@ -84,7 +84,7 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
       'folklor kaszubski: zespoły regionalne, kolędy i kolędnicy kaszubscy, gawędy, festiwale folkloru, wëdarzenia w gminach kaszubskich',
       'konkursy szkolne i recytatorskie po kaszubsku: Rodnô Mòwa, Méster Bëlnégò Czëtaniô, Tatczëzna, Kaszëbsczé Diktando – eliminacje powiatowe, finały i gale (daty i miejsca)',
     ].join('|')).split('|').map(s => s.trim()).filter(Boolean),
-    kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.5),   // część dziennej rotacji dla źródeł kaszubskich (reszta – cykl tygodniowy pozostałych)
+    kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.75),   // część dziennej rotacji dla źródeł kaszubskich (reszta – cykl tygodniowy pozostałych)
     kashubianRecheckHours: num(env.KASHUBIAN_RECHECK_HOURS, 36),  // źródła kaszubskie co ~1,5 dnia (częściej niż reszta, nie wszystkie codziennie)
     kashubianMinScore: num(env.KASHUBIAN_MIN_SCORE, 1),            // od tej oceny kaszubskości: publikacja od razu (bez horyzontu 30 dni, bez limitów miejscowości/kategorii)
     maxLeadDays: num(env.MAX_LEAD_DAYS, 270),                      // wydarzenia dalej niż tyle dni czekają (zabezpieczenie przed błędnie odczytanym rokiem); dotyczy też ocen ≥ 1
@@ -111,7 +111,7 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     digestPin: bool(env.DIGEST_PIN, true),                                 // próba przypięcia kalendarza (Graph może odmówić)
 
     // --- limity ---
-    maxSources: num(args.limit ?? env.MAX_SOURCES, 50),            // rotacja: ~16 kaszubskich + ~24 pozostałe; pozostałe ≈ raz na tydzień, kaszubskie częściej
+    maxSources: num(args.limit ?? env.MAX_SOURCES, 60),            // rotacja: ~45 kaszubskich + ~15 pozostałych (SS-21: kaszubskie mają pierwszeństwo); pozostałe ≈ raz na tydzień, kaszubskie częściej
     maxPostsPerDay: num(env.MAX_POSTS_PER_DAY, 12),
     maxPostsPerRun: num(env.MAX_POSTS_PER_RUN, 3),            // maks. postów głównych na przebieg publikujący (kaszubskie 3→2→1 idą od razu, do tego limitu)
     maxPerCategory: num(env.MAX_PER_CATEGORY, 2),

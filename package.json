@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node pipeline/index.js",
     "dry-run": "node pipeline/index.js --dry-run --no-db --limit 5 --max-grok 5 --discover-max 1",
-    "test": "node src/selftest.js && node pipeline/selftest.js && node pipeline/selftest-digest.js && node pipeline/selftest-sources.js",
+    "test": "node src/selftest.js && node pipeline/selftest.js && node pipeline/selftest-digest.js && node pipeline/selftest-sources.js && node pipeline/selftest-zkp.js",
     "digest": "node pipeline/digest.js",
     "digest:dry": "node pipeline/digest.js --dry-run",
     "banner:all": "node banner/render-all.js cream",

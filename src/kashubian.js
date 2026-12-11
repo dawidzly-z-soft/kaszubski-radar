@@ -41,8 +41,22 @@ const TOWNS = ['kartuzy', 'koscierzyna', 'wejherowo', 'puck', 'bytow', 'brusy', 
 
 const has = (res, s) => res.some(r => r.test(s));
 
+// Źródła „rdzeniowe”: organizacje i instytucje kaszubskie (ZKP i oddziały, Instytut Kaszubski, KUL, Radio Kaszëbë, RJK, muzea kaszubskie…).
+// Wydarzenie z takiego źródła ma ocenę ≥ 2 nawet bez słowa „kaszubski” w tytule (to ten sam dowód co „kaszubska instytucja”).
+const CORE_HOSTS = ['kaszubi.pl', 'kul.org.pl', 'instytutkaszubski.pl', 'radiokaszebe.pl', 'rjk.org.pl', 'muzeum-kaszubskie.pl', 'muzeum-wdzydze.gda.pl',
+  'muzeum.wejherowo.pl', 'muzeumpuck.pl', 'muzeumbytow.pl', 'skarbnicakaszubska.pl', 'kaszubskieforumkultury.pl', 'zkprumia.pl', 'zkpwejherowo.pl', 'zkppuck.pl',
+  'muzeumziemikoscierskiej.com.pl', 'cepr.pl'];
+const CORE_NAME = /zrzeszeni\w* kaszubsko|\bzk-?p\b|instytut kaszubski|kaszubski uniwersytet|radio kasz|rada j[eę]zyka kaszubskiego|muzeum kaszubskie|kaszubski park etnograficzny|muzeum zachodniokaszubskie|muzeum ziemi puckiej|muzeum pi[sś]miennictwa i muzyki kaszubsko|kaszubskie forum kultury|muzeum hymnu|muzeum ziemi kościerskiej/i;
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } }
+/** Czy źródło to kaszubska organizacja/instytucja (rdzeń profilu)? */
+function isCoreSource(src) {
+  if (!src) return false;
+  const h = hostOf(src.url);
+  return (!!h && CORE_HOSTS.some(c => h === c || h.endsWith('.' + c))) || CORE_NAME.test(String(src.name || ''));
+}
+
 /** @returns {{score:number, reason:string}} */
-function kashubianScore(e, modelScore = null) {
+function kashubianScore(e, modelScore = null, opts = {}) {
   const core = plain([e.title, e.event_type, e.organizer].filter(Boolean).join(' | ')).replace(NOISE, ' ');
   const place = plain([e.venue, e.town].filter(Boolean).join(' | ')).replace(NOISE, ' ');
   const ctx = plain(e.context || '').replace(NOISE, ' ');
@@ -59,6 +73,12 @@ function kashubianScore(e, modelScore = null) {
   else if (has(REGION, core)) { kw = 2; why.push('„kaszubski” w tytule'); }
   else if (inTown && has(FOLK, core + ' ' + ctx)) { kw = 2; why.push('folklor na Kaszubach'); }
   else if (inTown || has(REGION, ctx + ' ' + place)) { kw = 1; why.push('teren Kaszub'); }
+  // BOOST ze źródła (tylko z dowodem: kaszubska instytucja jako źródło / źródło oznaczone jako kaszubskie w katalogu)
+  const m0 = Number.isInteger(modelScore) ? Math.max(0, Math.min(3, modelScore)) : null;
+  if (isCoreSource(opts.source)) {
+    if (kw < 2) { kw = 2; why.push('źródło: kaszubska organizacja/instytucja'); }
+    if (kw === 2 && m0 !== null && m0 >= 2) { kw = 3; why.push('źródło kaszubskie + ocena modelu'); }
+  } else if (opts.source && opts.source.kashubian && kw < 1) { kw = 1; why.push('źródło z obszaru Kaszub'); }
   let score = kw;
   const m = Number.isInteger(modelScore) ? Math.max(0, Math.min(3, modelScore)) : null;
   if (m !== null) {
@@ -69,4 +89,4 @@ function kashubianScore(e, modelScore = null) {
   return { score, reason: why.join('; ') || 'brak związku z Kaszubami' };
 }
 
-module.exports = { kashubianScore, TOWNS };
+module.exports = { kashubianScore, isCoreSource, TOWNS };

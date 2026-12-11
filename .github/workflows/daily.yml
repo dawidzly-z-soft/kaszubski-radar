@@ -34,6 +34,10 @@ on:
         description: 'Limit wywołań Grok w tym przebiegu (puste = domyślnie 55)'
         required: false
         default: ''
+      source_ids:
+        description: 'Tylko te źródła (np. SRC-228,SRC-229); puste = zwykła rotacja. Z tą opcją bez odkrywania (web_search).'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -62,7 +66,7 @@ jobs:
       PUBLISH_ONLY: ${{ (github.event_name == 'schedule' && github.event.schedule != '0 5 * * *') || inputs.mode == 'publish' }}
       MAX_POSTS_PER_RUN: ${{ ((github.event_name == 'schedule' && github.event.schedule == '0 5 * * *') || inputs.mode == 'collect') && '0' || (inputs.max_posts || vars.MAX_POSTS_PER_RUN || '3') }}
       XAI_MODEL: ${{ vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
-      MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '50' }}
+      MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '60' }}
       MAX_GROK_CALLS: ${{ inputs.max_grok_calls || vars.MAX_GROK_CALLS || '55' }}
       MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '5' }}
       MAX_POSTS_PER_DAY: ${{ vars.MAX_POSTS_PER_DAY || '12' }}
@@ -75,7 +79,7 @@ jobs:
       # profil kaszubski (opis w README_PL → „Profil kaszubski”)
       MIN_POSTS_PER_DAY: ${{ vars.MIN_POSTS_PER_DAY || '3' }}
       MAX_NON_KASHUBIAN_EXTRA: ${{ vars.MAX_NON_KASHUBIAN_EXTRA || '1' }}
-      KASHUBIAN_SOURCE_SHARE: ${{ vars.KASHUBIAN_SOURCE_SHARE || '0.5' }}
+      KASHUBIAN_SOURCE_SHARE: ${{ vars.KASHUBIAN_SOURCE_SHARE || '0.75' }}
       KASHUBIAN_RECHECK_HOURS: ${{ vars.KASHUBIAN_RECHECK_HOURS || '36' }}
       DISCOVERY_TOPICS: ${{ vars.DISCOVERY_TOPICS }}
       # wydarzenia z oceną ≥ EARLY_REMINDER_MIN_SCORE: publikacja bez limitu wyprzedzenia + 2 przypomnienia (7 i 2 dni przed)
@@ -108,7 +112,10 @@ jobs:
           echo "PUBLISH_ENABLED=$PUBLISH_ENABLED DRY_RUN=$DRY_RUN"
 
       - name: Dzienny przebieg
-        run: node pipeline/index.js
+        env:
+          SOURCE_IDS: ${{ inputs.source_ids }}
+        run: |
+          if [ -n "$SOURCE_IDS" ]; then node pipeline/index.js --ids "$SOURCE_IDS" --no-discover; else node pipeline/index.js; fi
 
       - name: Raport i banery (artefakt)
         if: always()

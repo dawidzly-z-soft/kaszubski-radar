@@ -29,7 +29,7 @@ function normalizeExtracted(e, ctx) {
   if (f.end_date === f.start_date) f.end_date = null;
   f.subregion = ctx.subregion || null;
   f.evidence = f.evidence || {};
-  const ks = kashubianScore({ ...f, context: snippetAround(ctx.sourceText, f.title) }, Number.isInteger(e.kashubian_score) ? e.kashubian_score : null);
+  const ks = kashubianScore({ ...f, context: snippetAround(ctx.sourceText, f.title) }, Number.isInteger(e.kashubian_score) ? e.kashubian_score : null, { source: ctx.source });
   f.kashubian_score = ks.score; f.kashubian_reason = ks.reason;
   return f;
 }
