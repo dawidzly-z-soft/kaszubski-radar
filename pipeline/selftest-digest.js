@@ -175,10 +175,10 @@ const ev = (id, o) => ({ id, status: 'verified', event_status_src: 'scheduled', 
     const f2 = mkFetch(); const r2 = await runDigests({ cfg: mkCfg({}, '2026-12-10T20:00'), db }, f2);
     assert.strictEqual(r2[0].status, 'skipped'); assert.strictEqual(f2.calls.length, 0);
   });
-  await ok('limit dobowy: przy 12 postach dziś przegląd czeka (bez zajęcia okresu)', async () => {
-    const db = mkDb(pool); db.countPublishedSince = async () => 12;
+  await ok('brak górnego limitu dobowego (11.12.2026): przegląd wychodzi także przy 12+ postach dziś', async () => {
+    const db = mkDb(pool); db.countPublishedSince = async () => 15;
     const f = mkFetch(); const r = await runDigests({ cfg: mkCfg(), db }, f);
-    assert.strictEqual(r[0].status, 'skipped'); assert.ok(/limit/.test(r[0].reason)); assert.strictEqual(f.calls.length, 0);
+    assert.strictEqual(r[0].status, 'published'); assert.ok(f.calls.length > 0);
   });
   await ok('dry-run (canPublish=false): renderuje, nie wywołuje Graph, nie zapisuje wpisu', async () => {
     const db = mkDb(pool), f = mkFetch();
