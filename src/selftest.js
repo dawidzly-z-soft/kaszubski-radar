@@ -91,6 +91,13 @@ ok('post bez godziny nie zawiera godziny; układ CTA i #kaszubskiradar', () => {
   assert.ok(L[L.length - 2].startsWith('#kaszubskiradar'));
   console.log('\n--- przykładowy post ---\n' + p + '\n-----------------------');
 });
+ok('„kup bilet” z listy biletowej nie jest informacją o biletach: biletyna → „Bilety online: biletyna.pl”, inaczej tekst domyślny', () => {
+  const base = { ...ev, tickets_info: 'kup bilet', price_text: null };
+  const a = composePost({ ...base, official_url: 'https://biletyna.pl/koncert/X' }, { title: 'T', description: 'Koncert w Kartuzach.' });
+  assert.ok(a.includes('🎟️ Bilety online: biletyna.pl'), a);
+  const b = composePost({ ...base, official_url: 'https://example.pl/x' }, { title: 'T', description: 'Koncert w Kartuzach.' });
+  assert.ok(b.includes('🎟️ Informacja o biletach u organizatora') && !/kup bilet/i.test(b), b);
+});
 ok('opis z godziną od modelu → odrzucony', () => assert.throws(() => composePost(ev, { title: 'T', description: 'Start o 17:00' }), /COPY_INVALID/));
 ok('engagement bait → odrzucony', () => assert(validateCopy({ title: 'Koncert', description: 'Udostępnij znajomym, którzy lubią jazz.' }, { title: 'Koncert' }).some(p => /bait/.test(p))));
 ok('„X zaprasza” bez organizatora → odrzucony', () => assert(validateCopy({ title: 'Gala', description: 'Nadbałtyckie Centrum Kultury zaprasza na galę.' }, { title: 'Gala', organizer: null }).length > 0));

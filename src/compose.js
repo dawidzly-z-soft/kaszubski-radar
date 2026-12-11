@@ -125,7 +125,9 @@ function dateTimeLine(e) {
 function composePost(e, copy, kind = 'main', daysLeft = null) {
   const problems = validateCopy(copy, e);
   if (problems.length) { const err = new Error('COPY_INVALID: ' + problems.join('; ')); err.code = 'COPY_INVALID'; throw err; }
-  const tickets = e.tickets_info || TICKETS_DEFAULT;
+  // przyciski typu „kup bilet” (listy w serwisach biletowych) nie są informacją o biletach: przy linku do biletyny – „Bilety online: biletyna.pl”, w innym razie tekst domyślny
+  let tickets = e.tickets_info || TICKETS_DEFAULT;
+  if (/^\s*(kup bilety?|bilety|kup teraz)\s*[.!]?\s*$/i.test(tickets)) tickets = /^https?:\/\/(www\.)?biletyna\.pl\//i.test(e.official_url || '') ? 'Bilety online: biletyna.pl' : TICKETS_DEFAULT;
   const priceShown = e.price_text && !plain(tickets).includes(plain(e.price_text)); // bez powtórzeń typu „wolny – wolny, zapisy”
   const lines = [];
   lines.push(hookLine(copy, kind, daysLeft));
