@@ -1,0 +1,32 @@
+name: Kaszubski Radar – odkrywanie źródeł (diagnostyka, bez Groka i bez publikacji)
+
+# Zwykłe żądania GET do publicznych stron: sprawdza dostępność, kanał RSS, WordPress REST i liczy nadchodzące daty w tekście.
+# Nie wywołuje Groka, nie zapisuje do bazy, nic nie publikuje. Lista: tools/discover-urls.txt (albo inny plik z wejścia „list”).
+
+on:
+  workflow_dispatch:
+    inputs:
+      list:
+        description: 'Plik z listą adresów w repo'
+        default: tools/discover-urls.txt
+
+permissions:
+  contents: read
+
+jobs:
+  odkrywanie:
+    name: odkrywanie
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Odkrywanie
+        run: set -o pipefail; node tools/discover-sources.mjs "${{ inputs.list }}" | tee discover-result.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: odkrywanie-zrodel-${{ github.run_id }}
+          path: discover-result.jsonl

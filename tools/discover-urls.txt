@@ -1,0 +1,172 @@
+# ZKP i organizacje kaszubskie
+https://www.zkppuck.pl/ | ZKP Puck
+https://zkpwejherowo.pl/ | ZKP Wejherowo
+https://kaszubskieforumkultury.pl/ | Kaszubskie Forum Kultury
+https://skarbnicakaszubska.pl/ | Skarbnica Kaszubska
+https://kaszubi.pl/ | ZKP portal
+https://pomerania.kaszubi.pl/ | Pomerania
+https://www.kaszubi.pl/o/gdynia | ZKP Gdynia
+https://kaszubskapozytywka.pl/ | Kaszubska Pozytywka
+https://wyzwaniekaszubskie.pl/ | test
+https://kaszubskiejutro.pl/ | test
+https://zkp.koscierzyna.pl/ | ZKP Kościerzyna
+https://zkpkoscierzyna.pl/ | ZKP Kościerzyna 2
+https://zkpkartuzy.pl/ | ZKP Kartuzy
+https://zkp-kartuzy.pl/ | ZKP Kartuzy 2
+https://zkpbytow.pl/ | ZKP Bytów
+https://zkpchojnice.pl/ | ZKP Chojnice
+https://zkpgdansk.pl/ | ZKP Gdańsk
+https://zkpgdynia.pl/ | ZKP Gdynia
+https://zkplebork.pl/ | ZKP Lębork
+https://zkpslupsk.pl/ | ZKP Słupsk
+https://zkprumia.pl/ | ZKP Rumia
+https://zkpreda.pl/ | ZKP Reda
+https://zkpluzino.pl/ | ZKP Luzino
+https://zkpbrusy.pl/ | ZKP Brusy
+https://zkp.brusy.pl/ | ZKP Brusy 2
+https://zkpwladyslawowo.pl/ | ZKP Władysławowo
+https://zkpjastarnia.pl/ | ZKP Jastarnia
+https://zkpsierakowice.pl/ | ZKP Sierakowice
+https://zkpsomonino.pl/ | ZKP Somonino
+https://zkpczersk.pl/ | ZKP Czersk
+https://zkpmiastko.pl/ | ZKP Miastko
+# Muzea
+https://mng.gda.pl/oddzialy/muzeum-hymnu-narodowego | Muzeum Hymnu Narodowego (Będomin)
+https://mng.gda.pl/wydarzenia | MNG wydarzenia
+https://muzeumziemikoscierskiej.com.pl/ | Muzeum Ziemi Kościerskiej
+https://muzeumziemikoscierskiej.com.pl/aktualnosci/ | Muzeum Ziemi Kościerskiej – aktualności
+https://www.muzeum-kaszubskie.pl/artykuly/aktualnosci | Muzeum Kaszubskie
+https://www.muzeum-kaszubskie.pl/ | Muzeum Kaszubskie start
+https://muzeum-wdzydze.gda.pl/ | Wdzydze start
+https://muzeum-wdzydze.gda.pl/imprezy.html | Wdzydze imprezy
+https://muzeum.wejherowo.pl/ | MPiMKP start
+https://muzeum.wejherowo.pl/feed/ | MPiMKP feed
+https://muzeumpuck.pl/ | Muzeum Puck
+https://muzeumbytow.pl/ | Muzeum Bytów
+https://www.muzeum.lebork.pl/ | Muzeum Lębork
+https://muzeumslowinskie.pl/ | test
+https://muzeum.slupsk.pl/ | Muzeum Pomorza Środkowego
+https://muzeumchojnice.pl/ | Muzeum Chojnice
+https://www.muzeum.chojnice.pl/ | Muzeum Chojnice 2
+https://muzeumgdynia.pl/ | Muzeum Miasta Gdyni
+https://cepr.pl/ | CEPR Szymbark
+https://www.szymbark.pl/ | Szymbark
+https://muzeumwsloninskiej.pl/ | test
+https://www.muzeum.krokowa.pl/ | Muzeum Krokowa
+https://muzeum.krokowa.pl/ | Muzeum Krokowa 2
+https://kaszubskiestowarzyszenie.pl/ | test
+# Instytucje kaszubskie
+https://instytutkaszubski.pl/ | Instytut Kaszubski
+https://instytutkaszubski.pl/feed/ | Instytut Kaszubski feed
+https://kul.org.pl/ | KUL
+https://kul.org.pl/feed/ | KUL feed
+https://radiokaszebe.pl/ | Radio Kaszëbë
+https://radiokaszebe.pl/feed/ | Radio Kaszëbë feed
+https://rjk.org.pl/ | RJK
+https://naszekaszuby.info/ | Nasze Kaszuby
+https://kaszuby24.pl/wydarzenia/ | Kaszuby24 wydarzenia
+https://kaszuby.pl/wydarzenia | Kaszuby.pl
+https://www.gazetakaszubska.org/ | Gazeta Kaszubska
+https://wydawnictworegion.pl/ | Region
+https://kaszubskiemiejsca.pl/ | test
+https://dzienniknaszkaszub.pl/ | test
+https://kaszuby.travel/ | Kaszuby travel
+https://kaszubskiebogactwa.pl/ | test
+https://www.kaszubskipk.pl/ | KPK
+https://www.wdzydzkipk.pl/ | WPK
+https://lgdkaszubska.pl/ | LGD Kaszubska
+https://www.kaszubskaszkola.pl/ | test
+# Ośrodki kultury w gminach kaszubskich
+https://www.somoninogok.pl/asp/kalendarz-imprez,51,,1 | GOK Somonino
+https://gcksir.szemud.pl/ | GCKSiR Szemud
+https://ckib.naszgok.pl/ | CKiB Gniewino
+https://cewice.naszgok.pl/ | GCK Cewice
+https://gokchoczewo.naszgok.pl/ | GOK Choczewo
+https://goksterzyca.pl/ | test
+https://gok.stezyca.pl/ | GOK Stężyca
+https://gokstezyca.pl/ | GOK Stężyca 2
+https://gok.przodkowo.pl/ | GOK Przodkowo
+https://gokprzodkowo.pl/ | GOK Przodkowo 2
+https://gokluzino.pl/ | GOK Luzino
+https://gok.luzino.pl/ | GOK Luzino 2
+https://gokkrokowa.pl/ | GOK Krokowa
+https://gokleczyce.pl/ | GOK Łęczyce
+https://gok.leczyce.pl/ | GOK Łęczyce 2
+https://gok.lipusz.pl/ | GOK Lipusz
+https://goklipusz.pl/ | GOK Lipusz 2
+https://gok.parchowo.pl/ | GOK Parchowo
+https://gok-dziemiany.pl/ | GOK Dziemiany
+https://gok.dziemiany.pl/ | GOK Dziemiany 2
+https://gokbrusy.pl/ | GOK Brusy
+https://ckbrusy.pl/ | CK Brusy
+https://gok.karsin.pl/ | GOK Karsin
+https://gokkarsin.pl/ | GOK Karsin 2
+https://gok.starakiszewa.pl/ | GOK Stara Kiszewa
+https://gok.liniewo.pl/ | GOK Liniewo
+https://goknowakarczma.pl/ | GOK Nowa Karczma
+https://gok.kolbudy.pl/ | GOK Kolbudy
+https://goksopot.pl/ | test
+https://gok.linia.pl/ | GOK Linia
+https://goklinia.pl/ | GOK Linia 2
+https://gok.cewice.pl/ | GOK Cewice
+https://gok.gniewino.pl/ | GOK Gniewino
+https://gok.choczewo.pl/ | GOK Choczewo
+https://gokstudzienice.pl/ | GOK Studzienice
+https://gokchmielno.pl/ | GOK Chmielno
+https://gok.suleczyno.pl/ | GOK Sulęczyno
+https://gokkartuzy.pl/ | test
+https://mdk-puck.pl/ | MDK Puck
+https://mdk.puck.pl/ | MDK Puck 2
+https://ckgp.pl/ | test
+https://cki.jastarnia.pl/ | CKiI Jastarnia
+https://ckijastarnia.pl/ | CK Jastarnia
+https://ckhel.pl/ | CK Hel
+https://nck.hel.pl/ | NCK Hel
+https://ok.wladyslawowo.pl/ | OK Władysławowo
+https://ckwladyslawowo.pl/ | CK Władysławowo
+https://rdk.rumia.pl/ | RDK Rumia
+https://rdkrumia.pl/ | RDK Rumia 2
+https://rck.reda.pl/ | RCK Reda
+https://rck-reda.pl/ | RCK Reda 2
+https://mok.reda.pl/ | MOK Reda
+https://mdk.wejherowo.pl/ | test
+https://kcwejherowo.pl/ | test
+https://ldk.lebork.pl/ | Lęborski Dom Kultury
+https://ldklebork.pl/ | LDK
+https://cdk.chojnice.pl/ | CDK Chojnice
+https://chojnickidomkultury.pl/ | CDK 2
+https://cdk-chojnice.pl/ | CDK 3
+https://ckibczersk.pl/ | CKiB Czersk
+https://ckib.czersk.pl/ | CKiB Czersk 2
+https://mok.miastko.pl/ | MOK Miastko
+https://mokmiastko.pl/ | MOK Miastko 2
+https://gok.kartuzy.pl/ | test
+https://kck.kartuzy.pl/ | KCK
+# Gminy/powiaty kaszubskie
+https://www.powiatwejherowski.pl/ | Powiat Wejherowski
+https://www.powiat.kartuzy.pl/ | Powiat Kartuski
+https://www.powiat.chojnice.pl/ | Powiat Chojnicki
+https://www.powiat.bytow.pl/ | Powiat Bytowski
+https://www.gmina.hel.pl/ | Hel
+https://www.gminajastarnia.pl/ | Jastarnia
+https://www.gminalinia.pl/ | Linia
+https://www.studzienice.pl/ | Studzienice
+https://www.krokowa.pl/ | Krokowa
+https://www.gniewino.pl/ | Gniewino
+https://www.choczewo.pl/ | Choczewo
+https://www.leczyce.pl/ | Łęczyce
+https://www.cewice.pl/ | Cewice
+https://www.lipusz.pl/ | Lipusz
+https://www.karsin.pl/ | Karsin
+https://www.gminaczersk.pl/ | Czersk
+https://www.gminakolbudy.pl/ | Kolbudy
+https://www.nowakarczma.pl/ | Nowa Karczma
+https://koscierzyna.pl/ | Gmina Kościerzyna
+https://www.rumia.eu/ | Rumia
+https://www.reda.pl/ | Reda
+https://www.gminaluzino.pl/ | Luzino
+https://www.wejherowo.pl/ | Wejherowo
+https://www.chojnice.pl/ | Chojnice
+https://www.bytow.pl/ | Bytów
+https://www.miastko.pl/ | Miastko
+https://www.lebork.pl/ | Lębork
