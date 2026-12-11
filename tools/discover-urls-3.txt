@@ -1,0 +1,88 @@
+# SS-22 runda 3: kaszubskie gminy, ośrodki kultury, biblioteki, parafie/sanktuaria, portale lokalne
+https://www.somoninogok.pl/asp/kalendarz-imprez,51,,1 | GOK Somonino kalendarz
+https://www.somoninogok.pl/ | GOK Somonino
+https://liczasiekartuzy.pl/ | Liczą się Kartuzy
+https://kartuzy.info/ | Kartuzy.info
+https://kartuzy.info/rss | Kartuzy.info rss
+https://gwe24.pl/ | GWE24 (Reda/Wejherowo)
+https://gwe24.pl/wydarzenia | GWE24 wydarzenia
+https://www.parafiaswarzewo.com.pl/ | Parafia Swarzewo
+https://www.parafiaswarzewo.pl/ | Parafia Swarzewo pl
+https://gokibchoczewo.lib.mol.pl/ | GOK Choczewo
+https://www.choczewo.pl/ | Gmina Choczewo
+https://www.reda.pl/ | Reda
+https://fabrykakultury.reda.pl/ | Fabryka Kultury Reda
+https://www.gminawejherowo.pl/ | Gmina Wejherowo
+https://bickgw.pl/ | Biblioteka i Centrum Kultury Gminy Wejherowo
+https://www.kolbudy.pl/ | Gmina Kolbudy
+https://www.przywidz.pl/ | Gmina Przywidz
+https://www.cewice.pl/ | Gmina Cewice
+https://www.wicko.pl/ | Gmina Wicko
+https://www.nowawieslborska.pl/ | Nowa Wieś Lęborska
+https://www.starakiszewa.pl/ | Stara Kiszewa
+https://www.borzytuchom.pl/ | Borzytuchom
+https://www.czarnadabrowka.pl/ | Czarna Dąbrówka
+https://www.liniewo.pl/ | Liniewo
+https://www.karsin.pl/ | Karsin
+https://www.konarzyny.pl/ | Konarzyny
+https://www.gminaczersk.pl/ | Czersk
+https://www.sianowo.pl/ | Sianowo
+https://www.sanktuariumsianowo.pl/ | Sanktuarium Sianowo
+https://www.bibliotekakoscierzyna.pl/ | Biblioteka Kościerzyna
+https://www.biblioteka.zukowo.pl/ | Biblioteka Żukowo
+https://www.bibliotekareda.pl/ | Biblioteka Reda
+https://biblioteka.sierakowice.pl/ | Biblioteka Sierakowice
+https://www.gokprzodkowo.pl/ | GOK Przodkowo
+https://przodkowo.pl/wydarzenia | Przodkowo wydarzenia
+https://www.gok.stezyca.pl/ | GOK Stężyca
+https://gokibchmielno.pl/ | GOK Chmielno
+https://naszgok.pl/ | naszgok
+https://www.ckis.szemud.pl/ | CKiS Szemud
+https://gckis.szemud.pl/ | GCKiS Szemud
+https://www.gminalinia.pl/wydarzenia | Linia wydarzenia
+https://www.gokleczyce.pl/ | GOK Łęczyce
+https://www.leczyce.pl/ | Gmina Łęczyce
+https://www.krokowa.pl/ | Krokowa
+https://ckis.krokowa.pl/ | CKiS Krokowa
+https://www.gok.gniewino.pl/ | GOK Gniewino
+https://www.kosakowo.pl/ | Kosakowo
+https://gokkosakowo.pl/ | GOK Kosakowo
+https://www.ckis.wladyslawowo.pl/ | CKiS Władysławowo
+https://www.mok.wladyslawowo.pl/ | MOK Władysławowo
+https://mck.reda.pl/ | MCK Reda
+https://www.dkgdynia.pl/ | Dom Kultury Gdynia
+https://zkp.gdynia.pl/ | ZKP Gdynia
+https://zkpgdansk.pl/ | ZKP Gdańsk
+https://zkpkoscierzyna.pl/ | ZKP Kościerzyna
+https://zkpbytow.pl/ | ZKP Bytów
+https://zkpkartuzy.pl/ | ZKP Kartuzy
+https://www.kaszubi.eu/ | kaszubi.eu
+https://pomerania.org.pl/ | Pomerania
+https://skarbnicakaszubska.pl/ | Skarbnica Kaszubska
+https://www.kaszubskaorkiestra.pl/ | orkiestra
+https://zespolkaszuby.pl/ | Zespół Kaszuby
+https://rzpit-kaszuby.pl/ | RZPiT Kaszuby
+https://www.kaszubiaki.pl/ | kaszubiaki
+https://www.lgd-kaszubskadroga.pl/ | LGD
+https://lgdkaszubska.pl/aktualnosci | LGD kaszubska aktualności
+https://lgd-partnerstwo.pl/ | LGD partnerstwo
+https://koscierzyna.naszemiasto.pl/ | Kościerzyna naszemiasto
+https://kartuzy.naszemiasto.pl/ | Kartuzy naszemiasto
+https://reda.naszemiasto.pl/ | Reda naszemiasto
+https://puck.naszemiasto.pl/ | Puck naszemiasto
+https://bytow.naszemiasto.pl/ | Bytów naszemiasto
+https://gazetakartuska.pl/ | Gazeta Kartuska
+https://www.wejherowo.pl/kalendarz | Wejherowo kalendarz
+https://www.bytow.pl/ | Bytów portal
+https://www.bytowinfo.pl/ | Bytów info
+https://www.kaszubskie.pl/ | kaszubskie.pl
+https://www.kaszuby.net.pl/ | kaszuby.net.pl
+https://kaszubytv.pl/ | Kaszuby TV
+https://www.proanima.pl/wydarzenia | ProAnima
+https://www.jarmark-kaszubski.pl/ | jarmark
+https://www.cki.gdynia.pl/ | CKI
+https://pck.pl/ | PCK Puck
+https://muzeum-puck.pl/ | muzeum
+https://www.kck.kartuzy.pl/ | KCK
+https://ckgminapuck.pl/ | CK Gmina Puck
+https://www.gok.suleczyno.pl/ | GOK Sulęczyno

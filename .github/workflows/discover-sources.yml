@@ -9,6 +9,9 @@ on:
       list:
         description: 'Plik z listą adresów w repo'
         default: tools/discover-urls.txt
+      script:
+        description: 'Skrypt: tools/discover-sources.mjs (adresy) albo tools/repair-probe.mjs (hosty: warianty http/https, www, User-Agent, kanały)'
+        default: tools/discover-sources.mjs
 
 permissions:
   contents: read
@@ -24,7 +27,7 @@ jobs:
         with:
           node-version: 22
       - name: Odkrywanie
-        run: set -o pipefail; node tools/discover-sources.mjs "${{ inputs.list }}" | tee discover-result.jsonl
+        run: set -o pipefail; node "${{ inputs.script }}" "${{ inputs.list }}" | tee discover-result.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
