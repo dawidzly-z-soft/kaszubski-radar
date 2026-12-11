@@ -27,7 +27,7 @@ on:
         required: false
         default: ''
       max_sources:
-        description: 'Ile źródeł sprawdzić (puste = domyślnie 50)'
+        description: 'Ile źródeł sprawdzić (puste = domyślnie 60)'
         required: false
         default: ''
       max_grok_calls:
