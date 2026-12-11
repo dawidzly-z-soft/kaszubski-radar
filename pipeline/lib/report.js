@@ -25,12 +25,14 @@ function buildReport(ctx) {
     const q = stats.quota || {};
     L.push('', '## Minimum dzienne', '', `Posty dziś przed przebiegiem: **${stats.published_today_before ?? 0}** (z minimum **${stats.min_posts_per_day}**; bez górnego limitu) · slot ${q.slot ?? '?'}/${q.totalSlots ?? '?'} (tempo: do tej pory powinno być ${q.expected ?? '?'}) · w tym przebiegu zaplanowano ${stats.planned_this_run ?? 0} (przypomnienia ${stats.reminders_due ?? 0}).`);
     if (stats.outside_window) L.push('', '> Poza oknem publikacji (noc) – nic nie wyszło.');
-    if (stats.shortfall) L.push('', `> ⚠️ Do tempa minimum brakuje ${stats.shortfall} wydarzeń w kolejce (niczego nie wymyślamy).`);
+    if (stats.shortfall) L.push('', `> ⚠️ Do tempa minimum brakuje ${stats.shortfall} postów – za mało zweryfikowanych wydarzeń KASZUBSKICH (niekaszubskich nie dopełniamy, niczego nie wymyślamy).`);
+    L.push('', `Bramka kaszubska (publikujemy tylko ocenę ≥ 2): kolejka kaszubska ${stats.queue_kashubian ?? 0} · zablokowane niekaszubskie zweryfikowane ${stats.blocked_non_kashubian ?? 0} · przypomnienia pominięte jako niekaszubskie ${stats.reminders_blocked_non_kashubian ?? 0}.`);
     if (stats.postponed_by_time) L.push('', `> ${stats.postponed_by_time} post(ów) czeka na następny slot (budżet czasu przebiegu).`);
   }
   const B = stats.budget;
   if (B) {
     L.push('', '## Budżet', '', `Limit miesięczny: **${B.monthly} USD** · wydano w tym miesiącu przed przebiegiem: ${usd(B.spentBefore)} · ten przebieg: ${usd(u.cost)} · zostało: ${usd(B.monthly - B.spentBefore - u.cost)} · przydział na przebieg: ${usd(B.runAllowance)} (pozostały budżet / ${B.daysLeft} dni × 2)`);
+    if (B.spentBefore + u.cost >= 10) L.push('', `> ⚠️ Koszt miesiąca przekroczył 10 USD (limit ${B.monthly} USD) – sprawdź, czy tempo ekstrakcji jest uzasadnione.`);
     if (grok.stopReason) L.push('', `> ⚠️ **STOP BUDŻETOWY:** ${grok.stopReason}. Część pracy (ekstrakcja / teksty) pominięta – wywołania Groka wstrzymane.`);
   }
   L.push('', '## Zużycie API (xAI)', '', `Wywołania: **${grok.calls}** / limit ${cfg.maxGrokCalls} · tokeny wejście ${u.input} (cache ${u.cached}), wyjście ${u.output} · web_search: ${u.webSearch} · **koszt: ${usd(u.cost)}**`, '');

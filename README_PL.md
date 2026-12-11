@@ -62,6 +62,16 @@ Radar skupia się na kulturze Kaszubów jako mniejszości etnicznej (język kasz
 * **Teksty**: wyłącznie po polsku – bot nie pisze po kaszubsku (walidator odrzuca kaszubskie słowa spoza tytułu/nazw ze źródła). Układ posta (i przypomnień): haczyk, 📅 data i godzina, 📍 miejsce, 🎟️ bilety (gdy brak danych: „Informacja o biletach u organizatora”), 🔗 źródło, jedno zdanie dlaczego warto / dla kogo, CTA zaczynające się od 👉 (konkretne działanie, bez engagement baitu; „Zanim się skończą” tylko gdy źródło mówi o małej liczbie biletów). Hashtagi zaczynają się od `#kaszubskiradar`. Ostatnia linia zawsze brzmi dokładnie: „Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly”. Przypomnienia mają ten sam układ, ale pilniejszy haczyk i CTA („Za tydzień!”, „To już pojutrze!”).
 * Zdjęcie profilowe strony: `assets/profilowe-kaszubski-radar.png` (ustawiane ręcznie na Facebooku).
 
+### Bramka kaszubska (od 11.12.2026 21:43): publikujemy WYŁĄCZNIE wydarzenia kaszubskie
+
+Radar publikuje tylko wydarzenia z oceną `kashubian_score` ≥ 2 (`PUBLISH_MIN_KASHUBIAN_SCORE`, nie da się obniżyć poniżej 2), **w każdej kategorii i w każdym rodzaju posta**: posty główne, przypomnienia (także wczesne), przegląd weekendu i kalendarz miesiąca. Ocena 0–1 (w tym samo położenie w kaszubskiej miejscowości: kabaret, stand-up, koncert gwiazdy, spektakl objazdowy, jarmark „gminy”) zostaje w bazie bez zmian, ale nie jest publikowana; nic nie kasujemy. Bramka działa w kodzie w czterech miejscach (`runPublishing` – kolejka, przypomnienia i ostatnia kontrola przed wysyłką; `publish-one.js`; budowa przeglądów `src/digest.js`), a skrypt `pipeline/gate-kashubian.js` jednorazowo oznacza zapisane wydarzenia (`verification.publish_gate = skipped_not_kashubian`).
+
+**Definicja:** wydarzenie samo w sobie ma kaszubski element – język kaszubski, kultura i tradycja, sztuka ludowa (ceramika, haft, tabaka), kaszubscy artyści/zespoły/pisarze, pieśni i kolędy po kaszubsku, ZKP i oddziały, wydarzenia kulturalne kaszubskich muzeów i skansenów, edukacja kaszubska (np. ULKA, kursy języka), historia i dziedzictwo. **Ocena 2 z fragmentu strony źródła** (a nie z tytułu, organizatora czy miejsca) wymaga potwierdzenia przez model (prompt: ocena ≥ 2 = jawny wątek w tekście o tym wydarzeniu).
+
+**Minimum 12 dziennie nigdy nie jest dopełniane treścią niekaszubską.** Gdy wydarzeń kaszubskich jest mniej, wychodzi mniej postów (przypomnienia wydarzeń kaszubskich też się liczą). Raport przebiegu (sekcja „Minimum dzienne”) i raport dzienny (`daily-summary.js`, 21:20) wprost podają, że minimum nie zostało osiągnięte z braku wydarzeń kaszubskich oraz ile zweryfikowanych wydarzeń zablokowano jako niekaszubskie.
+
+**Źródła:** komercyjne serwisy biletowe (Biletyna, KupBilecik, eBilet, Going, strony biletowe) i kluby sportowe są wyłączone (prawie same wydarzenia niekaszubskie); rotacja źródeł daje kaszubskim 90% (`KASHUBIAN_SOURCE_SHARE=0.9`, `MAX_SOURCES=70`). Limit miesięczny `MONTHLY_BUDGET_USD` = 15 USD; raporty ostrzegają po przekroczeniu 10 USD.
+
 ### Wyprzedzenie i przypomnienia
 
 | Ocena | Post główny | Przypomnienia |

@@ -91,6 +91,23 @@ ok('post bez godziny nie zawiera godziny; układ CTA i #kaszubskiradar', () => {
   assert.ok(L[L.length - 2].startsWith('#kaszubskiradar'));
   console.log('\n--- przykładowy post ---\n' + p + '\n-----------------------');
 });
+ok('bramka kaszubska 11.12.2026: sama miejscowość na Kaszubach (kabaret, stand-up, koncert gwiazdy) = ocena < 2 = nie do publikacji', () => {
+  const { kashubianScore, isPublishable } = require('./kashubian');
+  for (const [title, town, venue] of [['Kabaret Neo-Nówka – nowy program', 'Kościerzyna', 'Kino Remus'], ['Stand-up: Kuba Wu', 'Rumia', 'Disco Shot\'s'], ['Koncert świąteczny z Alicją Węgorzewską', 'Rumia', 'Hala'], ['Spektakl „Seks dla Opornych”', 'Kartuzy', 'Kartuskie Centrum Kultury'], ['Jarmark Bożonarodzeniowy', 'Wejherowo', 'Plac Wejhera']]) {
+    const r = kashubianScore({ title, town, venue, context: 'Menu: Kaszuby · Wydarzenia w regionie kaszubskim' }, 0, { source: { kashubian: true, url: 'https://kaszuby24.pl' } });
+    assert.ok(!isPublishable({ kashubian_score: r.score }), `${title}: ${r.score} ${r.reason}`);
+  }
+});
+ok('ocena 2 z fragmentu źródła wymaga potwierdzenia modelu (≥ 2); jawny element kaszubski w tytule/miejscu działa bez modelu; ULKA = edukacja kaszubska', () => {
+  const { kashubianScore } = require('./kashubian');
+  const e = { title: 'Koncert kolęd', town: 'Kartuzy', venue: 'Kolegiata', context: 'W programie kolędy po kaszubsku w wykonaniu chóru.' };
+  assert.strictEqual(kashubianScore(e, 1).score, 1);          // model nie potwierdza → tylko wzmianka
+  assert.strictEqual(kashubianScore(e, null).score, 1);
+  assert.ok(kashubianScore(e, 2).score >= 2);                 // model potwierdza jawny wątek
+  assert.ok(kashubianScore({ title: 'Kolędy po kaszubsku w Kartuzach', town: 'Kartuzy' }, 0).score >= 3);
+  assert.ok(kashubianScore({ title: 'Stężyca: Podsumowanie kursu ULKA', town: 'Stężyca' }, 1).score >= 3);
+  assert.ok(kashubianScore({ title: 'Wystawa', town: 'Wdzydze Kiszewskie', venue: 'Kaszubski Park Etnograficzny' }, 0).score >= 2);
+});
 ok('„kup bilet” z listy biletowej nie jest informacją o biletach: biletyna → „Bilety online: biletyna.pl”, inaczej tekst domyślny', () => {
   const base = { ...ev, tickets_info: 'kup bilet', price_text: null };
   const a = composePost({ ...base, official_url: 'https://biletyna.pl/koncert/X' }, { title: 'T', description: 'Koncert w Kartuzach.' });

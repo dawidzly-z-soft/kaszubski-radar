@@ -3,8 +3,11 @@
  * Ocena „kaszubskości” wydarzenia (0–3). Kaszubski Radar skupia się na kulturze Kaszubów jako mniejszości etnicznej.
  *   3 – typowo kaszubskie: język kaszubski, folklor/zespół kaszubski, haft, tabaka, ZKP, Zjazd Kaszubów, msza po kaszubsku…
  *   2 – wyraźny wątek kaszubski (np. wydarzenie w kaszubskiej instytucji, kaszubski motyw w tytule/opisie)
- *   1 – teren Kaszub, ale bez kaszubskiej treści
+ *   1 – teren Kaszub, ale bez kaszubskiej treści (NIE jest publikowane – decyzja właściciela 11.12.2026)
  *   0 – brak związku
+ * PUBLIKACJA (11.12.2026): wyłącznie wydarzenia z oceną ≥ MIN_PUBLISH_SCORE (2), w każdej kategorii i rodzaju posta (post główny, przypomnienia, przeglądy).
+ * Sama miejscowość na Kaszubach (Kościerzyna, Kartuzy, Wejherowo…) bez kaszubskiego elementu NIE wystarcza. Ocena 2 z fragmentu źródła („kontekstu”) wymaga
+ * potwierdzenia przez model (ocena modelu ≥ 2) – sama wzmianka o Kaszubach obok tytułu (stopka, menu, nazwa portalu) nie wystarcza.
  * Zasada anty-halucynacyjna: ocena ≥ 2 wymaga dowodu w tekście (słowo-klucz w danych wydarzenia lub fragmencie źródła).
  * Ocena modelu może podnieść wynik tylko w granicach dowodu.
  */
@@ -17,13 +20,13 @@ const CULTURE = [
   /kaszubsk\w* (zespol|piesn|haft|tradycj|obrzed|literatur|poezj|koled|muzyk|tan|stroj|gawed|kultur|ksiazk|pisarz|tozsamosc|instrument|kapel)/,
   /(haft|kultur|tradycj|literatur|muzyk|piesn|koled|stroj|tozsamosc|poezj|ksiazk)\w* (\w+ )?kaszub/,
   // konkursy szkolne/recytatorskie kaszubskie (nazwy własne; po plain() znaki ë ò ô ù ã tracą diakrytyki)
-  /rodn\w* mow/, /tatczezn/, /mester belneg/, /czetani/, /kaszubsk\w* (konkurs|dyktand|recytac)/, /konkurs\w* \w*\s*(recytatorsk|czytelnicz|literatur)\w* \w*\s*(literatur\w* )?kaszub/,
+  /\bulka\b/, /rodn\w* mow/, /tatczezn/, /mester belneg/, /czetani/, /kaszubsk\w* (konkurs|dyktand|recytac)/, /konkurs\w* \w*\s*(recytatorsk|czytelnicz|literatur)\w* \w*\s*(literatur\w* )?kaszub/,
 ];
 // litery typowe dla pisowni kaszubskiej – tytuł/organizator napisany po kaszubsku (np. „Méster Bëlnégò Czëtaniô”, „Tatczëzna”)
 const KASH_LETTERS = /[ëËòÒôÔùÙãÃ]/;
 const REGION = [/kaszub/];
 // nazwy, w których „kaszubski” nie oznacza kultury kaszubskiej
-const NOISE = /filharmoni\w* kaszubsk\w*|kaszubsk\w* park\w* krajobrazow\w*|szwajcari\w* kaszubsk\w*|kaszubsk\w* marszrut\w*/g;
+const NOISE = /kino remus|filharmoni\w* kaszubsk\w*|kaszubsk\w* park\w* krajobrazow\w*|szwajcari\w* kaszubsk\w*|kaszubsk\w* marszrut\w*/g;
 // instytucje typowo kaszubskie (dają co najmniej 2, gdy są miejscem lub organizatorem)
 const INSTITUTIONS = [
   /muzeum kaszubskie/, /kaszubski park etnograficzny/, /muzeum[- ]wdzydze|wdzydz/, /muzeum pismiennictwa i muzyki kaszubsko/,
@@ -63,15 +66,19 @@ function kashubianScore(e, modelScore = null, opts = {}) {
   const town = plain(e.town || '');
   const inTown = TOWNS.some(t => town === t || town.startsWith(t + ' ') || place.includes(t));
   const inst = has(INSTITUTIONS, core + ' | ' + place);
+  const mConfirms = Number.isInteger(modelScore) && modelScore >= 2;   // model potwierdza kaszubski element (prompt: ocena ≥ 2 = jawny wątek w tekście o wydarzeniu)
   let kw = 0; const why = [];
   const rawCore = [e.title, e.organizer].filter(Boolean).join(' | ').replace(/filharmoni\w* kaszubsk\w*/gi, ' ');
   if (has(CULTURE, core)) { kw = 3; why.push('kultura/język kaszubski w tytule lub organizatorze'); }
   else if (KASH_LETTERS.test(rawCore)) { kw = 3; why.push('tytuł lub organizator zapisany po kaszubsku'); }
   else if (inst && has(CULTURE, ctx)) { kw = 3; why.push('kaszubska instytucja + kaszubska treść'); }
   else if (inst) { kw = 2; why.push('kaszubska instytucja'); }
-  else if (has(CULTURE, ctx) || has(CULTURE, place)) { kw = 2; why.push('kaszubska treść w opisie źródła'); }
+  else if (has(CULTURE, place)) { kw = 2; why.push('kaszubski element w miejscu wydarzenia'); }
+  else if (has(CULTURE, ctx) && mConfirms) { kw = 2; why.push('kaszubska treść w opisie źródła (potwierdzona przez model)'); }
   else if (has(REGION, core)) { kw = 2; why.push('„kaszubski” w tytule'); }
-  else if (inTown && has(FOLK, core + ' ' + ctx)) { kw = 2; why.push('folklor na Kaszubach'); }
+  else if (inTown && has(FOLK, core)) { kw = 2; why.push('folklor na Kaszubach'); }
+  else if (inTown && has(FOLK, ctx) && mConfirms) { kw = 2; why.push('folklor na Kaszubach (potwierdzony przez model)'); }
+  else if (has(CULTURE, ctx)) { kw = 1; why.push('wzmianka o Kaszubach przy wydarzeniu, bez potwierdzenia modelu'); }
   else if (inTown || has(REGION, ctx + ' ' + place)) { kw = 1; why.push('teren Kaszub'); }
   // BOOST ze źródła (tylko z dowodem: kaszubska instytucja jako źródło / źródło oznaczone jako kaszubskie w katalogu)
   const m0 = Number.isInteger(modelScore) ? Math.max(0, Math.min(3, modelScore)) : null;
@@ -89,4 +96,9 @@ function kashubianScore(e, modelScore = null, opts = {}) {
   return { score, reason: why.join('; ') || 'brak związku z Kaszubami' };
 }
 
-module.exports = { kashubianScore, isCoreSource, TOWNS };
+/** Najniższa ocena, od której wydarzenie wolno publikować (post główny, przypomnienie, przegląd). Decyzja właściciela 11.12.2026. */
+const MIN_PUBLISH_SCORE = 2;
+/** Czy wydarzenie wolno publikować (ocena kaszubskości ≥ min)? */
+function isPublishable(e, min = MIN_PUBLISH_SCORE) { return ((e && e.kashubian_score) || 0) >= min; }
+
+module.exports = { kashubianScore, isCoreSource, TOWNS, MIN_PUBLISH_SCORE, isPublishable };

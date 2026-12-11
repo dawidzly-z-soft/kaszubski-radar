@@ -19,6 +19,7 @@ const { shiftDate } = require('./db');
 const { plain } = require('../../src/normalize');
 const { snippetAround } = require('./events');
 const { findPublishedDuplicate } = require('../../src/dedupe');
+const { isPublishable } = require('../../src/kashubian');
 
 const CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie/i;
 
@@ -130,6 +131,11 @@ async function runPublishing(ctx, opts = {}) {
   //    wszystkich postów dziennie (główne + przypomnienia + przeglądy). Wydarzenia mocno kaszubskie (ocena ≥ 2) i przypomnienia wychodzą od razu
   //    (najbliższy slot, co godzinę), ocena 1 – równomiernie do końca dnia (nic nie zalega), a niekaszubskie z regionu tylko jako uzupełnienie tempa do minimum.
   let queue = remindersOnly ? [] : await db.publishQueue(400);
+  // BRAMKA KASZUBSKA (decyzja właściciela 11.12.2026): publikujemy WYŁĄCZNIE wydarzenia z oceną kaszubskości ≥ publishMinScore (2), w każdej kategorii.
+  // Pozostałe zostają w bazie bez zmian (nic nie kasujemy), tylko nie trafiają do publikacji – ani jako post główny, ani jako przypomnienie, ani w przeglądach.
+  const blockedNonKas = queue.filter(e => !isPublishable(e, cfg.publishMinScore));
+  queue = queue.filter(e => isPublishable(e, cfg.publishMinScore));
+  stats.blocked_non_kashubian = blockedNonKas.length;
   stats.queue_size = queue.length;
   const startOfDay = warsawTime(today, '00:00').toISOString();
   const todays = await db.publishedSince(startOfDay); // [{category, town}] postów głównych opublikowanych/zaplanowanych dziś
@@ -145,6 +151,7 @@ async function runPublishing(ctx, opts = {}) {
   //    a w ostatnim możliwym terminie (≤ 1 dzień przed) wysyłamy na podstawie wcześniej zweryfikowanych faktów).
   const reminderItems = [];
   for (const ev of await db.remindersDue()) {
+    if (!isPublishable(ev, cfg.publishMinScore)) { stats.reminderLog.push({ title: ev.title, result: `pominięte: niekaszubskie (ocena ${ev.kashubian_score || 0} < ${cfg.publishMinScore}) – przypomnienia tylko dla wydarzeń kaszubskich` }); stats.reminders_blocked_non_kashubian = (stats.reminders_blocked_non_kashubian || 0) + 1; continue; }
     const pubs = await db.getPublications(ev.id);
     const d = reminderDecision(ev, pubs, { today, earlyMinScore: cfg.earlyReminderMinScore, earlyDays: cfg.earlyReminderDays });
     if (!d.remind) { stats.reminderLog.push({ title: ev.title, result: d.reason }); continue; }
@@ -166,7 +173,7 @@ async function runPublishing(ctx, opts = {}) {
   // 3. tempo minimum: ile postów trzeba dołożyć w tym slocie (przypomnienia z tego przebiegu już się liczą)
   const quota = dailyQuota({ minutes: nowMin, already: postsToday + reminderItems.length, minPosts: cfg.minPostsPerDay, slotFrom: cfg.slotFrom, slotTo: cfg.slotTo, slotStep: cfg.slotStepMin });
   const horizon = shiftDate(today, cfg.publishHorizonDays);
-  const kasMin = cfg.kashubianMinScore || 1;                         // od tej oceny: publikacja od razu (bez horyzontu, bez limitów miejsca/kategorii)
+  const kasMin = Math.max(cfg.kashubianMinScore || 2, cfg.publishMinScore || 2);                         // od tej oceny: publikacja od razu (bez horyzontu, bez limitów miejsca/kategorii)
   const isKas = e => (e.kashubian_score || 0) >= kasMin;
   const leadLimit = shiftDate(today, cfg.maxLeadDays || 270);
   const publishedEvents = await db.publishedForDedupe();
@@ -189,7 +196,8 @@ async function runPublishing(ctx, opts = {}) {
   const limits = { maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown, catCount, townCount, uncappedCategories: ['kaszuby'] };
   const limits2 = { ...limits, catCount: { ...catCount }, townCount: { ...townCount } };
   for (const p of picked) { limits2.catCount[p.category] = (limits2.catCount[p.category] || 0) + 1; const k = plain(p.town); limits2.townCount[k] = (limits2.townCount[k] || 0) + 1; }
-  const nonWant = Math.max(0, quota.target - picked.length);   // uzupełnienie niekaszubskie tylko do tempa minimum
+  const nonWant = 0;   // 11.12.2026: minimum 12 postów NIGDY nie jest dopełniane treścią niekaszubską – gdy brak kaszubskich, wychodzi mniej
+  const kasShortfall = Math.max(0, quota.target - picked.length);
   if (nonWant > 0) {
     let more = pickForToday(nonQueue, { ...limits2, maxTotal: nonWant, keepOrder: true }).picked;
     // jeśli za mało (limity miejscowości/kategorii albo horyzont) – poluzuj, żeby dotrzymać minimum
@@ -212,12 +220,11 @@ async function runPublishing(ctx, opts = {}) {
   stats.main_today_before = already;
   stats.quota = quota;
   stats.min_posts_per_day = cfg.minPostsPerDay;
-  const shortfall = Math.max(0, nonWant - picked.filter(e => !isKas(e)).length);
+  const shortfall = kasShortfall;
   stats.shortfall = shortfall;
-  if (!remindersOnly && shortfall > 0 && !kasQueue.length && !nonQueue.length && !tooEarly.length)
-    await recordError(ctx, 'publish', `UWAGA: brak zweryfikowanych wydarzeń w kolejce – dziś ${postsToday} z minimum ${cfg.minPostsPerDay} postów (nic nie wymyślamy; sprawdź wstrzymane w raporcie).`);
-  else if (!remindersOnly && shortfall > 0)
-    log.warn(`Do tempa minimum brakuje ${shortfall} wydarzeń (limity miejsca/kategorii i duplikaty wykluczyły resztę kolejki).`);
+  stats.shortfall_reason = shortfall > 0 ? 'za mało wydarzeń kaszubskich (niekaszubskich nie dopełniamy)' : null;
+  if (!remindersOnly && shortfall > 0)
+    log.warn(`Do tempa minimum brakuje ${shortfall} postów: za mało zweryfikowanych wydarzeń kaszubskich (kolejka kaszubska ${kasQueue.length}, zablokowane niekaszubskie ${stats.blocked_non_kashubian}). Niekaszubskich nie dopełniamy.`);
   if (!picked.length)
     log.info(`Brak postów głównych w tym przebiegu (dziś ${postsToday}/${cfg.minPostsPerDay}, kolejka ${queue.length}, slot ${quota.slot}/${quota.totalSlots}, oczekiwane do tej pory ${quota.expected}).`);
   stats.deferred = queue.length - picked.length;
@@ -242,6 +249,8 @@ async function runPublishing(ctx, opts = {}) {
   const tStart = Date.now(); let sentReal = 0;
   // 4. dla każdego: walidacja tekstu → treść posta → baner → publikacja / „would publish”
   for (const { ev, kind, slot, daysLeft } of items) {
+    // ostatnia bramka kaszubska (11.12.2026) – niezależnie od wyboru wyżej: nic niekaszubskiego nie wychodzi
+    if (!isPublishable(ev, cfg.publishMinScore)) { stats.blocked_non_kashubian_at_send = (stats.blocked_non_kashubian_at_send || 0) + 1; log.warn(`Zablokowane (niekaszubskie, ocena ${ev.kashubian_score || 0}): „${ev.title}” [${kind}]`); continue; }
     if (kind === 'main') {
       const again = findPublishedDuplicate(ev, await db.publishedForDedupe());
       if (again) {

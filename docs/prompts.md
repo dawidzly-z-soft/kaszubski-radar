@@ -26,10 +26,14 @@ Zasady bezwzględne:
   jeśli w tekście jest tylko termin nadsyłania prac – nie zwracaj wydarzenia.
 - event_status_src: "cancelled" jeśli tekst mówi o odwołaniu/przełożeniu, inaczej "scheduled".
 - voivodeship: województwo, jeśli da się je jednoznacznie ustalić z tekstu lub nazwy miejscowości, inaczej null.
-- kashubian_score (0–3) – związek z kulturą Kaszubów jako mniejszości etnicznej, TYLKO na podstawie tekstu:
-  3 = typowo kaszubskie (język kaszubski, folklor/zespół kaszubski, haft, tabaka, ZKP, Zjazd Kaszubów, msza po kaszubsku, kaszubska literatura),
-  2 = wyraźny wątek kaszubski (kaszubska instytucja, kaszubski motyw w opisie), 1 = teren Kaszub bez kaszubskiej treści, 0 = brak związku.
-  System sprawdza ocenę słowami-kluczami; ocena ≥ 2 bez kaszubskich słów w tekście zostanie obniżona.
+- kashubian_score (0–3) – czy SAMO WYDARZENIE ma realny element kaszubski, TYLKO na podstawie tekstu (decyzja właściciela 11.12.2026: Radar publikuje wyłącznie wydarzenia kaszubskie, w każdej kategorii):
+  element kaszubski = język kaszubski, kultura i tradycja kaszubska, sztuka ludowa (ceramika, haft, tabaka itp.), kaszubscy artyści/zespoły/pisarze, pieśni i kolędy po kaszubsku, ZKP i jego oddziały,
+  wydarzenia kulturalne kaszubskich muzeów i skansenów, edukacja kaszubska (np. ULKA, kursy języka), historia i dziedzictwo Kaszub.
+  3 = typowo kaszubskie (element kaszubski jest głównym tematem wydarzenia),
+  2 = wyraźny, JAWNY wątek kaszubski w tekście o tym wydarzeniu (np. kolędy kaszubskie w programie, kaszubski zespół, kaszubska instytucja jako organizator),
+  1 = samo miejsce na Kaszubach (miejscowość, hala, ośrodek kultury) BEZ kaszubskiego elementu w treści wydarzenia – np. kabaret, stand-up, koncert gwiazdy, spektakl objazdowy, jarmark czy „weekend atrakcji” gminy,
+  0 = brak związku. Sama miejscowość, nazwa regionu w stopce/menu strony ani ogólny charakter źródła NIE dają oceny ≥ 2. Wątpliwości = niższa ocena.
+  System sprawdza ocenę słowami-kluczami; ocena ≥ 2 bez kaszubskich słów w tekście o tym wydarzeniu zostanie obniżona.
 Zwróć JSON zgodny ze schematem.
 ```
 User: `Źródło: {{SOURCE_NAME}} ({{SOURCE_URL}})\nDzisiaj: {{TODAY}}\n---\n{{PAGE_TEXT (max 30 000 znaków)}}`

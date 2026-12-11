@@ -25,14 +25,14 @@ const { redact, setSecrets } = require('./lib/log');
   const grok = { calls: 0, remaining: () => 9, call: async ({ user }) => { grok.calls++; const items = JSON.parse(user); return { data: { posts: items.map(i => ({ id: i.id, title: 'Koncert kolęd w Kartuzach', description: 'Wieczór kolęd w kolegiacie – wspólne śpiewanie dla całych rodzin.' })) } }; } };
   const ctx = { cfg, db, run, stats, grok, snippets: new Map(), reserve: 0 };
   const d = shiftDate(todayWarsaw(), 10);
-  const text = `Koncert kolęd – ${d} godz. 19:00, Kolegiata w Kartuzach, wstęp wolny`;
-  const ev = { title: 'Koncert kolęd', event_type: 'koncert', category: 'muzyka', start_date: d, start_time: '19:00', end_date: null, town: 'Kartuzy', venue: 'Kolegiata', organizer: null, tickets_info: null, price_text: null,
+  const text = `Koncert kolęd kaszubskich – ${d} godz. 19:00, Kolegiata w Kartuzach, wstęp wolny`;
+  const ev = { title: 'Koncert kolęd kaszubskich', event_type: 'koncert', category: 'muzyka', start_date: d, start_time: '19:00', end_date: null, town: 'Kartuzy', venue: 'Kolegiata', organizer: null, tickets_info: null, price_text: null,
     official_url: 'https://example.org/koncert', event_status_src: 'scheduled', voivodeship: 'pomorskie', powiat: 'kartuski', evidence: { date: d, time: '19:00', price: null } };
   const src = { id: 'SRC-T', is_official: true };
   const r1 = await processObservation(ev, { ...ctx, source: src, sourceUrl: 'https://example.org/koncert', sourceText: text });
   assert.strictEqual(r1.status, 'verified');
   assert.strictEqual(db.events[0].tickets_info, 'Informacja o biletach u organizatora', 'brak biletów → domyślny tekst');
-  const r2 = await processObservation({ ...ev, title: 'Koncert kolęd 2026' }, { ...ctx, source: { id: 'SRC-U', is_official: false }, sourceUrl: 'https://portal.example/k', sourceText: text });
+  const r2 = await processObservation({ ...ev, title: 'Koncert kolęd kaszubskich 2026' }, { ...ctx, source: { id: 'SRC-U', is_official: false }, sourceUrl: 'https://portal.example/k', sourceText: text });
   assert.ok(['merge', 'duplicate'].includes(r2.action), 'duplikat z innego źródła scalony');
   assert.strictEqual(db.events.length, 1);
   const r3 = await processObservation({ ...ev, title: 'Stary koncert', start_date: shiftDate(todayWarsaw(), -3) }, { ...ctx, source: src, sourceUrl: 'https://example.org/x', sourceText: text });
@@ -79,9 +79,9 @@ const { redact, setSecrets } = require('./lib/log');
     global.fetch = origFetch;
     const kinds = stats2.wouldPublish.map(w => `${w.kind}:${w.title}`);
     assert.ok(kinds.includes('main:Kolędy po kaszubsku'), 'score 3 publikowane 60 dni przed: ' + kinds);
-    assert.ok(kinds.some(k => k.includes('Jarmark')), 'score 1 publikowane od razu, także 60 dni przed (bez horyzontu 30 dni): ' + kinds);
-    assert.ok(!stats2.horizon_waived, 'score ≥ 1 nie korzysta z poluzowania horyzontu – nie ma horyzontu');
-    assert.strictEqual(stats2.queue_kashubian, 2);
+    assert.ok(!kinds.some(k => k.includes('Jarmark')), 'ocena 1 (sama miejscowość na Kaszubach, bez kaszubskiego elementu) NIE jest publikowana (decyzja 11.12.2026): ' + kinds);
+    assert.ok(!stats2.horizon_waived, 'brak poluzowania horyzontu – niekaszubskich nie dopełniamy');
+    assert.strictEqual(stats2.queue_kashubian, 1); assert.strictEqual(stats2.blocked_non_kashubian, 1);
     const early = stats2.wouldPublish.find(w => w.kind === 'reminder_early');
     assert.ok(early && early.message.startsWith('Za tydzień!') && early.message.includes('cuplink.to/dawidzly') && early.message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly'), 'wczesne przypomnienie 7 dni przed');
   }
@@ -98,18 +98,18 @@ const { redact, setSecrets } = require('./lib/log');
     await runPublishing({ cfg, db: db3, run: run3, stats: stats3, grok: grok3, snippets: new Map(), reserve: 0 });
     global.fetch = origFetch;
     const order = stats3.wouldPublish.filter(w => w.kind === 'main').map(w => w.title.replace(/^.*Wydarzenie /, ''));
-    assert.deepStrictEqual(order, ['4', '2', '3', '7', '1'], 'bez limitu 3 na przebieg: wszystkie oceny ≥ 2 (3: bliższa data pierwsza, potem 2) + 1 z ocen 1 (równomiernie do końca dnia): ' + order);
-    assert.ok(!order.includes('6') && !order.includes('5'), 'ocena 0 nie wchodzi, gdy tempo minimum dotrzymane; druga ocena 1 czeka na kolejny slot');
+    assert.deepStrictEqual(order, ['4', '2', '3', '7'], 'bez limitu 3 na przebieg: wszystkie oceny ≥ 2 (3: bliższa data pierwsza, potem 2); oceny 0–1 zablokowane: ' + order);
+    assert.ok(!order.includes('1') && !order.includes('5') && !order.includes('6'), 'oceny 0 i 1 nigdy nie wychodzą, także „do tempa minimum”'); assert.strictEqual(stats3.blocked_non_kashubian, 3); assert.strictEqual(stats3.shortfall, 0, 'tempo slotu 1/14 dotrzymane samymi kaszubskimi');
     assert.ok(stats3.wouldPublish.every(w => w.message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly')));
   }
   // Dry-run: jarmark z innego źródła (to samo miasto, data, godzina, podobny tytuł) nie idzie drugi raz
   {
     const db4 = new MemoryDb(cfg); const t = todayWarsaw();
     const day = shiftDate(t, 2);
-    db4.events.push({ id: 'aaaaaaaa-0000-0000-0000-000000000001', title: 'Jarmark Bożonarodzeniowy w Sierakowicach 2026', category: 'festyny', town: 'Sierakowice', venue: null, importance: 2, status: 'published', event_status_src: 'scheduled', official_url: 'https://na-kaszubach.com/eventy/jarmark', tickets_info: 'Wstęp wolny', start_time: '09:00:00', start_date: day, kashubian_score: 1 });
+    db4.events.push({ id: 'aaaaaaaa-0000-0000-0000-000000000001', title: 'Jarmark Bożonarodzeniowy w Sierakowicach 2026', category: 'festyny', town: 'Sierakowice', venue: null, importance: 2, status: 'published', event_status_src: 'scheduled', official_url: 'https://na-kaszubach.com/eventy/jarmark', tickets_info: 'Wstęp wolny', start_time: '09:00:00', start_date: day, kashubian_score: 2 });
     db4.pubs.push({ event_id: 'aaaaaaaa-0000-0000-0000-000000000001', kind: 'main', status: 'published', published_at: shiftDate(t, -1) + 'T13:00:00Z', fb_post_id: 'page_kept' });
-    db4.events.push({ id: 'bbbbbbbb-0000-0000-0000-000000000002', title: 'Jarmark Bożonarodzeniowy', category: 'festyny', town: 'Sierakowice', venue: 'rynek w Sierakowicach', importance: 2, status: 'verified', event_status_src: 'scheduled', official_url: 'https://ck.sierakowice.pl/jarmark', tickets_info: 'Wstęp wolny', start_time: '09:00', start_date: day, kashubian_score: 1 });
-    db4.events.push({ id: 'cccccccc-0000-0000-0000-000000000003', title: 'Koncert kolęd w kościele', category: 'muzyka', town: 'Sierakowice', venue: 'kościół', importance: 2, status: 'verified', event_status_src: 'scheduled', official_url: 'https://example.org/koledy', tickets_info: 'Wstęp wolny', start_time: '09:00', start_date: day, kashubian_score: 1 });
+    db4.events.push({ id: 'bbbbbbbb-0000-0000-0000-000000000002', title: 'Jarmark Bożonarodzeniowy', category: 'festyny', town: 'Sierakowice', venue: 'rynek w Sierakowicach', importance: 2, status: 'verified', event_status_src: 'scheduled', official_url: 'https://ck.sierakowice.pl/jarmark', tickets_info: 'Wstęp wolny', start_time: '09:00', start_date: day, kashubian_score: 2 });
+    db4.events.push({ id: 'cccccccc-0000-0000-0000-000000000003', title: 'Koncert kolęd w kościele', category: 'muzyka', town: 'Sierakowice', venue: 'kościół', importance: 2, status: 'verified', event_status_src: 'scheduled', official_url: 'https://example.org/koledy', tickets_info: 'Wstęp wolny', start_time: '09:00', start_date: day, kashubian_score: 2 });
     const stats4 = { found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 };
     const grok4 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: i.title, description: 'Wydarzenie dla mieszkańców regionu.', cta: '👉 Zapisz datę' })) } }) };
     const run4 = await db4.startRun({ trigger: 'manual', dry_run: true });
@@ -131,8 +131,8 @@ const { redact, setSecrets } = require('./lib/log');
       const base = { category: 'kaszuby', town: 'Kartuzy', venue: 'Muzeum Kaszubskie', importance: 2, event_status_src: 'scheduled', official_url: 'https://example.org/e', tickets_info: 'Wstęp wolny', start_time: '18:00' };
       const ids = ['33333333-0000-0000-0000-000000000001', '33333333-0000-0000-0000-000000000002', '33333333-0000-0000-0000-000000000003', '33333333-0000-0000-0000-000000000004'];
       dbR.events.push({ ...base, id: ids[0], title: 'Wieczór kaszubski', status: 'published', start_date: shiftDate(t, 2), kashubian_score: 2 });      // 2 dni przed → końcowe
-      dbR.events.push({ ...base, id: ids[1], title: 'Zgubiony slot jutro', status: 'published', start_date: shiftDate(t, 1), kashubian_score: 1, town: 'Puck' }); // nadrabianie: jutro
-      dbR.events.push({ ...base, id: ids[2], title: 'Dzisiejszy koncert', status: 'published', start_date: t, kashubian_score: 1, town: 'Wejherowo' });         // nadrabianie: dziś
+      dbR.events.push({ ...base, id: ids[1], title: 'Zgubiony slot jutro', status: 'published', start_date: shiftDate(t, 1), kashubian_score: 2, town: 'Puck' }); // nadrabianie: jutro
+      dbR.events.push({ ...base, id: ids[2], title: 'Dzisiejszy koncert', status: 'published', start_date: t, kashubian_score: 2, town: 'Wejherowo' });         // nadrabianie: dziś
       dbR.events.push({ ...base, id: ids[3], title: 'Nowa zapowiedź', status: 'verified', start_date: shiftDate(t, 20), kashubian_score: 3, town: 'Bytów' });
       for (const id of ids.slice(0, 3)) dbR.pubs.push({ event_id: id, kind: 'main', status: 'published', published_at: shiftDate(t, -10) + 'T10:00:00Z' });
       // jeden post główny już wyszedł dziś
@@ -192,31 +192,56 @@ const { redact, setSecrets } = require('./lib/log');
       const st = await run(cfgA, db);
       assert.strictEqual(st.wouldPublish.filter(w => w.kind === 'main').length, 8, 'wszystkie mocno kaszubskie od razu, bez górnego limitu');
     }
-    // b) ostatni slot (21:00), 3 posty dziś, w kolejce tylko niekaszubskie: dobijamy do 12 (9 postów), najbliższe daty pierwsze
+    // b) ostatni slot (21:00), 3 posty dziś, w kolejce tylko niekaszubskie (ocena 0–1): NIC nie wychodzi, minimum nie jest dopełniane; niedobór zgłoszony
     {
       const cfgB = loadConfig(['--dry-run', '--no-db', '--out', out], { NOW_MINUTES: String(21 * 60) });
       const db = new MemoryDb(cfgB);
-      for (let i = 1; i <= 20; i++) mkEv(db, i, 0, i);
-      for (const k of [1, 2, 3]) { const id = `55555555-0000-0000-0000-00000000000${k}`; db.events.push({ id, title: 'Wczesniejszy ' + k, category: 'inne', town: 'Inne' + k, venue: 'X', importance: 2, status: 'published', event_status_src: 'scheduled', official_url: 'https://example.org/w' + k, start_date: shiftDate(t, 10 + k), start_time: '10:00', kashubian_score: 0 });
+      for (let i = 1; i <= 20; i++) mkEv(db, i, i % 2, i);
+      for (const k of [1, 2, 3]) { const id = `55555555-0000-0000-0000-00000000000${k}`; db.events.push({ id, title: 'Wczesniejszy ' + k, category: 'inne', town: 'Inne' + k, venue: 'X', importance: 2, status: 'published', event_status_src: 'scheduled', official_url: 'https://example.org/w' + k, start_date: shiftDate(t, 10 + k), start_time: '10:00', kashubian_score: 2 });
         db.pubs.push({ event_id: id, kind: 'main', status: 'published', published_at: new Date().toISOString() }); }
       const st = await run(cfgB, db);
-      const mains = st.wouldPublish.filter(w => w.kind === 'main');
-      assert.strictEqual(mains.length, 9, 'ostatni slot dobija do minimum 12: ' + mains.length);
-      assert.strictEqual(st.published_today_before, 3);
+      assert.strictEqual(st.wouldPublish.length, 0, 'minimum 12 nie jest dopełniane niekaszubskimi: ' + st.wouldPublish.length);
+      assert.strictEqual(st.published_today_before, 3); assert.strictEqual(st.blocked_non_kashubian, 20); assert.strictEqual(st.shortfall, 9);
     }
-    // c) środek dnia (12:00, 0 postów): tylko tempo – 4 do tej pory, nie 12 naraz (rozłożone w czasie)
+    // b2) ostatni slot, 4 kaszubskie (ocena 2–3) + niekaszubskie: wychodzą tylko 4 kaszubskie (mniej niż brakuje do 12), reszta zablokowana
+    {
+      const cfgB2 = loadConfig(['--dry-run', '--no-db', '--out', out], { NOW_MINUTES: String(21 * 60) });
+      const db = new MemoryDb(cfgB2);
+      for (let i = 1; i <= 10; i++) mkEv(db, i, 0, i);
+      for (let i = 11; i <= 14; i++) mkEv(db, i, 2 + (i % 2), i);
+      const st = await run(cfgB2, db);
+      const mains = st.wouldPublish.filter(w => w.kind === 'main');
+      assert.strictEqual(mains.length, 4); assert.ok(mains.every(w => /Zdarzenie 1[1-4]$/.test(w.title.replace(/^Spotkanie /, ''))), mains.map(w => w.title).join(','));
+      assert.strictEqual(st.blocked_non_kashubian, 10); assert.strictEqual(st.shortfall, 8);
+    }
+    // c) środek dnia (12:00, 0 postów): kolejka z samymi ocenami 0–1 → nic nie wychodzi mimo tempa minimum
     {
       const cfgC = loadConfig(['--dry-run', '--no-db', '--out', out], { NOW_MINUTES: '720' });
-      const db = new MemoryDb(cfgC); for (let i = 1; i <= 20; i++) mkEv(db, i, 0, i);
+      const db = new MemoryDb(cfgC); for (let i = 1; i <= 20; i++) mkEv(db, i, i % 2, i);
       const st = await run(cfgC, db);
-      assert.strictEqual(st.wouldPublish.filter(w => w.kind === 'main').length, 5, 'tempo: do 12:00 powinno być 5 postów (slot 5/14), a nie 12 naraz');
+      assert.strictEqual(st.wouldPublish.filter(w => w.kind === 'main').length, 0, 'brak kaszubskich = brak postów (żadnego dopełniania)');
     }
-    // d) pusta kolejka: nic nie jest wymyślane, raport sygnalizuje brak do minimum
+    // d) pusta kolejka: nic nie jest wymyślane, niedobór do minimum zgłoszony w statystykach (raport dzienny)
     {
       const cfgD = loadConfig(['--dry-run', '--no-db', '--out', out], { NOW_MINUTES: String(21 * 60) });
       const db = new MemoryDb(cfgD); const st = await run(cfgD, db);
       assert.strictEqual(st.wouldPublish.length, 0); assert.ok(st.shortfall >= 12, 'niedobór zgłoszony: ' + st.shortfall);
-      assert.ok(db.errors.some(e => /brak zweryfikowanych wydarzeń/.test(e.message || JSON.stringify(e))), 'ostrzeżenie o braku wydarzeń');
+    }
+    // d2) przypomnienia: tylko dla wydarzeń kaszubskich – opublikowane wcześniej niekaszubskie (ocena 0–1) nie dostają przypomnienia
+    {
+      const cfgR = loadConfig(['--dry-run', '--no-db', '--out', out], { NOW_MINUTES: '480' });
+      const db = new MemoryDb(cfgR);
+      const idk = '66666666-0000-0000-0000-000000000001', id1 = '66666666-0000-0000-0000-000000000002', id0 = '66666666-0000-0000-0000-000000000003';
+      for (const [id, title, sc] of [[idk, 'Wieczór kaszubski', 2], [id1, 'Kabaret w Kościerzynie', 1], [id0, 'Stand-up w Gdyni', 0]]) {
+        db.events.push({ id, title, category: 'kaszuby', town: 'Kartuzy', venue: 'Muzeum Kaszubskie', importance: 2, status: 'published', event_status_src: 'scheduled', official_url: 'https://example.org/r', tickets_info: 'Wstęp wolny', start_time: '18:00', start_date: shiftDate(t, 2), kashubian_score: sc });
+        db.pubs.push({ event_id: id, kind: 'main', status: 'published', published_at: shiftDate(t, -10) + 'T10:00:00Z' });
+      }
+      const stR = mkStats(); const rr = await db.startRun({ trigger: 'manual', dry_run: true });
+      global.fetch = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html><body>Wieczór kaszubski Kabaret w Kościerzynie Stand-up w Gdyni</body></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
+      await runPublishing({ cfg: cfgR, db, run: rr, stats: stR, grok: { calls: 0, remaining: () => 9, call: async () => { throw new Error('bez Groka'); } }, snippets: new Map(), reserve: 0 }, { remindersOnly: true });
+      global.fetch = origFetch;
+      assert.deepStrictEqual(stR.wouldPublish.filter(w => w.kind === 'reminder').map(w => w.title), ['Wieczór kaszubski']);
+      assert.strictEqual(stR.reminders_blocked_non_kashubian, 2);
     }
     // e) noc: poza oknem publikacji nic nie wychodzi (poza trybem testowym)
     {

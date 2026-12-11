@@ -8,6 +8,7 @@
 const { loadConfig } = require('./lib/config');
 const { SupabaseDb, todayWarsaw, shiftDate } = require('./lib/db');
 const { warsawTime } = require('./lib/publish');
+const { isPublishable } = require('../src/kashubian');
 
 (async () => {
   const cfg = loadConfig(process.argv.slice(2).includes('--json') ? ['--dry-run', '--json'] : ['--dry-run']);
@@ -20,7 +21,7 @@ const { warsawTime } = require('./lib/publish');
   for (const r of rows) (by[r.kind] || (by[r.kind] = [])).push(r);
   const total = rows.length + digests;
   const queue = await db.publishQueue(400);
-  const kas = queue.filter(e => (e.kashubian_score || 0) >= 1).length;
+  const kas = queue.filter(e => isPublishable(e, cfg.publishMinScore)).length;   // 11.12.2026: tylko ocena ≥ 2 jest publikowalna
   const errs = await db.q(db.sb.from('errors').select('stage,message').gte('created_at', from).order('created_at', { ascending: false }).limit(200), 'errors.today').catch(() => []);
   const spent = await db.monthSpent(today.slice(0, 8) + '01T00:00:00+01:00').catch(() => null);
   const res = { date: today, total, min: cfg.minPostsPerDay, main: by.main.length, reminders: (by.reminder_early || []).length + (by.reminder || []).length, digests, queue_total: queue.length, queue_kashubian: kas, queue_other: queue.length - kas, errors: errs.length, month_cost_usd: spent === null ? null : Number(spent.toFixed(3)), ok: total >= cfg.minPostsPerDay };
@@ -28,10 +29,10 @@ const { warsawTime } = require('./lib/publish');
   const L = [`# Kaszubski Radar – podsumowanie dnia ${today}`, '',
     `**Posty dziś: ${total} / minimum ${cfg.minPostsPerDay}** ${res.ok ? '✅ minimum osiągnięte' : '⚠️ poniżej minimum'} (bez górnego limitu)`, '',
     `* główne: ${res.main}, przypomnienia: ${res.reminders}, przeglądy: ${digests}`,
-    `* kolejka zweryfikowanych, jeszcze nieopublikowanych: ${queue.length} (kaszubskie ${kas}, pozostałe ${queue.length - kas})`,
+    `* kolejka zweryfikowanych, jeszcze nieopublikowanych: ${queue.length} (do publikacji – kaszubskie: ${kas}; zablokowane jako niekaszubskie: ${queue.length - kas})`,
     `* błędy dziś: ${errs.length}${errs.length ? ' (np. ' + errs.slice(0, 3).map(e => `[${e.stage}] ${String(e.message).slice(0, 80)}`).join('; ') + ')' : ''}`,
-    `* koszt xAI w tym miesiącu: ${spent === null ? 'brak danych' : spent.toFixed(2) + ' USD'} z ${cfg.monthlyBudgetUsd || 5} USD`, ''];
-  if (!res.ok) L.push(`> Brakuje ${cfg.minPostsPerDay - total} postów do minimum.${queue.length === 0 ? ' Kolejka pusta – nie wymyślamy wydarzeń (potrzeba nowych źródeł).' : ''}`, '');
+    `* koszt xAI w tym miesiącu: ${spent === null ? 'brak danych' : spent.toFixed(2) + ' USD'} z ${cfg.monthlyBudgetUsd || 15} USD${spent !== null && spent >= 10 ? ' ⚠️ powyżej 10 USD' : ''}`, ''];
+  if (!res.ok) L.push(`> Minimum ${cfg.minPostsPerDay} nie zostało osiągnięte (brakuje ${cfg.minPostsPerDay - total}) z braku wydarzeń KASZUBSKICH – Radar publikuje wyłącznie wydarzenia kaszubskie i nie dopełnia niekaszubskimi (kolejka kaszubska: ${kas}).`, '');
   const titles = rows.filter(r => r.events).map(r => `${r.kind === 'main' ? '' : '⏰ '}${r.events.title} (${r.events.town || '?'}, ${r.events.start_date})`);
   if (titles.length) L.push('## Dzisiejsze posty', '', ...titles.map(t => '* ' + t), '');
   console.log(L.join('\n'));

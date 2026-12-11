@@ -56,7 +56,7 @@ jobs:
       DIGEST_KIND: ${{ github.event_name == 'workflow_dispatch' && inputs.kind || 'auto' }}
       DIGEST_AS_OF: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.as_of || '' }}
       XAI_MODEL: ${{ vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
-      MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '5' }}
+      MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '15' }}
       DIGEST_PIN: ${{ vars.DIGEST_PIN || 'true' }}
       DIGEST_WEEKEND_MAX: ${{ vars.DIGEST_WEEKEND_MAX || '8' }}
       DIGEST_MONTH_MAX: ${{ vars.DIGEST_MONTH_MAX || '14' }}

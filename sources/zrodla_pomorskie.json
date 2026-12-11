@@ -356,8 +356,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "aktywne": "nie",
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {
@@ -375,8 +375,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "aktywne": "nie",
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {
@@ -394,8 +394,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne; 11.12.2026 (SS-22): 403 dla UA przeglądarki, działa z identyfikatorem bota (BOT_UA_HOSTS)",
+  "aktywne": "nie",
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne; 11.12.2026 (SS-22): 403 dla UA przeglądarki, działa z identyfikatorem bota (BOT_UA_HOSTS) | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {
@@ -413,8 +413,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "aktywne": "nie",
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {
@@ -1211,8 +1211,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
-  "aktywne": "tak",
-  "uwagi": "",
+  "aktywne": "nie",
+  "uwagi": "11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {
@@ -1230,8 +1230,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
-  "aktywne": "tak",
-  "uwagi": "",
+  "aktywne": "nie",
+  "uwagi": "11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {
@@ -1249,8 +1249,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 2,
-  "aktywne": "tak",
-  "uwagi": "",
+  "aktywne": "nie",
+  "uwagi": "11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {
@@ -3947,8 +3947,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "aktywne": "nie",
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {
@@ -3966,8 +3966,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML (karty wydarzeń) – tylko weryfikacja biletów",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne",
+  "aktywne": "nie",
+  "uwagi": "agregator biletów – źródło cen/dostępności, nie główne | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {
@@ -4878,8 +4878,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "tak"
  },
  {
@@ -4897,8 +4897,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "tak"
  },
  {
@@ -4916,8 +4916,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "tak"
  },
  {
@@ -4935,8 +4935,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "tak"
  },
  {
@@ -4954,8 +4954,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "tak"
  },
  {
@@ -4973,8 +4973,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "tak"
  },
  {
@@ -4992,8 +4992,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "tak"
  },
  {
@@ -5011,8 +5011,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "tak"
  },
  {
@@ -5030,8 +5030,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "tak"
  },
  {
@@ -5049,8 +5049,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "tak"
  },
  {
@@ -5068,8 +5068,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "tak"
  },
  {
@@ -5087,8 +5087,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {
@@ -5106,8 +5106,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {
@@ -5125,8 +5125,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML scraping + Grok ekstrakcja",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "dodane 11.12.2026 (SS-22): strona miasta w serwisie biletowym (ceny i dostępność biletów); sekcja „z okolicy” może zawierać inne miejscowości – miejscowość bierzemy z karty wydarzenia | 11.12.2026 (SS-22): wyłączone – Radar publikuje wyłącznie wydarzenia kaszubskie; źródło komercyjne/klubowe daje prawie samo niekaszubskie wydarzenia (oszczędność budżetu Groka)",
   "kaszubskie": "nie"
  },
  {

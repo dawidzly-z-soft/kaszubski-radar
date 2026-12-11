@@ -31,7 +31,7 @@ const { isAdministrative } = require('../src/verify');
     if (score < 2 && isAdministrative(e)) {
       patch.status = 'rejected'; patch.verification = { ...v, reasons: [...reasons, 'ODRZUCONE: ogłoszenie administracyjne/urzędowe, nie wydarzenie kulturalne'] };
       out.rejected.push(`${e.status}/s${score} ${e.title.slice(0, 60)}`);
-    } else if (e.status === 'needs_review' && score >= 1) {
+    } else if (e.status === 'needs_review' && score >= 2) {   // 11.12.2026: zwalniamy tylko wydarzenia kaszubskie (ocena ≥ 2)
       const holds = reasons.filter(x => /^WSTRZYMANE:/.test(x));
       const relaxable = h => /brak dokładnego miejsca|brak źródła oficjalnego i brak drugiego/.test(h);
       if (holds.length && holds.every(relaxable) && e.town) {

@@ -15,6 +15,7 @@ const { loadConfig } = require('./lib/config');
 const { setSecrets, log } = require('./lib/log');
 const { SupabaseDb, todayWarsaw } = require('./lib/db');
 const { composePost, validateCopy, hashtags } = require('../src/compose');
+const { isPublishable } = require('../src/kashubian');
 const { generateBanner } = require('../banner/generate-banner');
 const { graphPublishPhoto } = require('./lib/publish');
 
@@ -27,6 +28,7 @@ const { graphPublishPhoto } = require('./lib/publish');
   const { data: pub, error } = await db.sb.from('publications').select('*, events(*)').eq('id', pubId).single();
   if (error) throw new Error(error.message);
   const ev = pub.events;
+  if (!isPublishable(ev, cfg.publishMinScore)) throw new Error(`wydarzenie niekaszubskie (ocena ${ev.kashubian_score || 0} < ${cfg.publishMinScore}) – Radar publikuje wyłącznie wydarzenia kaszubskie`);
   if (ev.status !== 'verified') throw new Error('wydarzenie nie ma statusu verified: ' + ev.status);
   if (ev.start_date < todayWarsaw()) throw new Error('wydarzenie przeszłe');
   if (pub.status === 'published' || pub.fb_post_id) throw new Error('ten szkic jest już opublikowany: ' + pub.fb_post_id);

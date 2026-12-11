@@ -9,6 +9,7 @@ const { plain } = require('./normalize');
 const { findPublishedDuplicate } = require('./dedupe');
 const { datePl, SUPPORT_LINE } = require('./compose');
 const { TICKETS_DEFAULT } = require('./verify');
+const { isPublishable } = require('./kashubian');
 
 const OK_STATUS = new Set(['verified', 'published', 'reminded']);
 const MONTH_NOM = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
@@ -90,22 +91,15 @@ const CATS_GOOD = new Set(['muzyka', 'sztuka', 'literatura', 'warsztaty', 'rodzi
 function zeroQuality(e) { return (e.start_time ? 3 : 0) + (e.venue ? 2 : 0) + (CATS_GOOD.has(e.category) ? 1 : 0); }
 
 function selectWeekend(events, { from, to, max = 8, minItems = 4 }) {
+  // 11.12.2026: w przeglądach TYLKO wydarzenia kaszubskie (ocena ≥ MIN_PUBLISH_SCORE); sekcji „Poza kaszubskim kręgiem” już nie ma, niekaszubskich nie dopełniamy
   const pool = events.filter(e => eligible(e, from, to));
-  const kasAll = dedupe(pool.filter(e => (e.kashubian_score || 0) >= 1).sort(byRank));
+  const kasAll = dedupe(pool.filter(e => isPublishable(e)).sort(byRank));
   const kas = kasAll.slice(0, max);
-  let extra = [];
-  if (kas.length < minItems) {
-    const need = Math.min(minItems - kas.length, max - kas.length);
-    const zeros = dedupe(pool.filter(e => !(e.kashubian_score >= 1)).sort((a, b) => (zeroQuality(b) - zeroQuality(a)) || byChrono(a, b)));
-    extra = [];
-    for (const z of zeros) { if (extra.length >= need) break; if (!findPublishedDuplicate(z, kas)) extra.push(z); }
-    extra.sort(byChrono);
-  }
-  return { kas: kas.slice().sort(byChrono), extra, pool_kas: kasAll.length, pool_all: pool.length };
+  return { kas: kas.slice().sort(byChrono), extra: [], pool_kas: kasAll.length, pool_all: pool.length };
 }
 
 function selectMonth(events, { from, to, max = 14 }) {
-  const pool = events.filter(e => eligible(e, from, to) && (e.kashubian_score || 0) >= 1);
+  const pool = events.filter(e => eligible(e, from, to) && isPublishable(e));
   const ranked = dedupe(pool.slice().sort(byRank));
   const items = ranked.slice(0, max).sort(byChrono);
   const dotDays = [...new Set(pool.map(e => ymd(e.start_date).d))].sort((a, b) => a - b);

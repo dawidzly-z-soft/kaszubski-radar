@@ -52,22 +52,22 @@ const ev = (id, o) => ({ id, status: 'verified', event_status_src: 'scheduled', 
     ev('cancel', { title: 'Odwołane', start_date: '2026-12-12', kashubian_score: 3, event_status_src: 'cancelled' }),
     ev('out', { title: 'Poza weekendem', start_date: '2026-12-14', kashubian_score: 3 }),
   ];
-  await ok('selectWeekend: tylko verified/published/reminded, zakres dat, dedup, kolejność 3→2→1, wypełnienie score 0 do 4 wydarzeń', () => {
+  await ok('selectWeekend (11.12.2026): tylko ocena ≥ 2, zakres dat, kolejność 3→2, ocena 0–1 NIGDY nie trafia do przeglądu (brak wypełniania)', () => {
     const s = D.selectWeekend(pool, { from: base, to: '2026-12-13' });
-    assert.strictEqual(s.kas.length, 3); assert.deepStrictEqual(s.kas.slice(0, 2).map(e => e.id), ['k3', 'k2']); assert.ok(['k1a', 'k1dup'].includes(s.kas[2].id));   // dwa warianty tego samego jarmarku → jeden   // chronologicznie: 11.12, 12.12, 13.12
-    assert.deepStrictEqual(s.extra.map(e => e.id), ['z1']);                                                       // lepsze (godzina+miejsce) przed „Mecz”
-    assert.ok(!s.kas.concat(s.extra).some(e => ['rej', 'rev', 'cancel', 'out'].includes(e.id)));
+    assert.deepStrictEqual(s.kas.map(e => e.id), ['k3', 'k2']);                                                    // chronologicznie: 11.12, 12.12
+    assert.deepStrictEqual(s.extra, []);                                                                           // żadnych „Poza kaszubskim kręgiem”
+    assert.ok(!s.kas.some(e => ['k1a', 'k1dup', 'z1', 'z2', 'rej', 'rev', 'cancel', 'out'].includes(e.id)));
   });
-  await ok('selectWeekend: bez wypełniania, gdy jest ≥ 4 kaszubskich; limit max', () => {
+  await ok('selectWeekend: limit max, tylko ocena ≥ 2', () => {
     const many = Array.from({ length: 12 }, (_, i) => ev('m' + i, { title: 'Wydarzenie numer ' + i + ' ' + 'abcdefghijkl'.slice(i), town: 'Miejscowość' + i, start_date: '2026-12-12', kashubian_score: 1 + (i % 3) }));
     const s = D.selectWeekend(many.concat(pool.filter(e => e.kashubian_score === 0)), { from: base, to: '2026-12-13', max: 8 });
     assert.strictEqual(s.kas.length, 8); assert.strictEqual(s.extra.length, 0);
-    assert.ok(s.kas.every(e => e.kashubian_score >= 1));
+    assert.ok(s.kas.every(e => e.kashubian_score >= 2));
   });
-  await ok('selectMonth: tylko kaszubskie, dni z kropkami z całej puli, max', () => {
+  await ok('selectMonth: tylko ocena ≥ 2, dni z kropkami z całej puli kaszubskiej, max', () => {
     const s = D.selectMonth(pool, { from: '2026-12-01', to: '2026-12-31', max: 2 });
     assert.strictEqual(s.items.length, 2); assert.deepStrictEqual(s.items.map(e => e.id), ['k3', 'out']);   // oceny 3 przed 2
-    assert.deepStrictEqual(s.dot_days, [11, 12, 13, 14]);
+    assert.deepStrictEqual(s.dot_days, [11, 12, 14]);                                                         // 13.12 miał tylko ocenę 1
   });
 
   // ---------- tytuły
@@ -88,7 +88,7 @@ const ev = (id, o) => ({ id, status: 'verified', event_status_src: 'scheduled', 
     const t = D.composeWeekendText({ kas: s.kas, extra: s.extra, period: per });
     assert.deepStrictEqual(D.validateDigestText(t), []);
     assert.strictEqual(t.split('\n').pop(), SUPPORT_LINE);
-    assert.ok(/Poza kaszubskim kręgiem/.test(t));
+    assert.ok(!/Poza kaszubskim kręgiem/.test(t));   // 11.12.2026: wyłącznie wydarzenia kaszubskie
     const m = D.composeMonthText({ items: [ev('x', { title: 'Koncert', start_date: '2026-12-20', tickets_info: 'BRAK BILETÓW' })], period: { from: '2026-12-01', to: '2026-12-31' } });
     assert.ok(!/BRAK BILET/i.test(m)); assert.deepStrictEqual(D.validateDigestText(m), []);
     assert.ok(D.validateDigestText('coś\n' + SUPPORT_LINE + '\nstopka').length > 0);
@@ -130,7 +130,7 @@ const ev = (id, o) => ({ id, status: 'verified', event_status_src: 'scheduled', 
     assert.ok(feed[0].text.includes('attached_media%5B0%5D') && feed[0].text.includes('attached_media%5B' + (photos.length - 1) + '%5D'));
     assert.ok(decodeURIComponent(feed[0].body.get('message')).endsWith(SUPPORT_LINE));
     assert.ok(!f.calls.some(c => /pin/i.test(c.text)) && !f.calls.some(c => c.method === 'POST' && /777_999$/.test(c.url)), 'weekend nie jest przypinany');
-    const d = db.digests[0]; assert.strictEqual(d.status, 'published'); assert.strictEqual(d.fb_post_id, '777_999'); assert.strictEqual(d.period_key, '2026-12-11'); assert.strictEqual(d.item_count, 4);
+    const d = db.digests[0]; assert.strictEqual(d.status, 'published'); assert.strictEqual(d.fb_post_id, '777_999'); assert.strictEqual(d.period_key, '2026-12-11'); assert.strictEqual(d.item_count, 2);   // k3 + k2 (bez ocen 0–1, bez wypełniania)
     // token nigdy w URL
     assert.ok(f.calls.every(c => !c.url.includes(TOKEN)));
   });
@@ -159,6 +159,11 @@ const ev = (id, o) => ({ id, status: 'verified', event_status_src: 'scheduled', 
     const r = await runDigests({ cfg: mkCfg(), db }, f);
     assert.strictEqual(r[0].status, 'skipped'); assert.strictEqual(f.calls.length, 0); assert.strictEqual((db.digests || []).length, 0);
     const r2 = await runDigests({ cfg: mkCfg(), db: mkDb([]) }, f); assert.strictEqual(r2[0].status, 'skipped');
+  });
+  await ok('weekend z samymi wydarzeniami o ocenie 0–1 (np. biletowe z kaszubskich miejscowości): nie wychodzi', async () => {
+    const db = mkDb(pool.filter(e => (e.kashubian_score || 0) <= 1)), f = mkFetch();
+    const r = await runDigests({ cfg: mkCfg(), db }, f);
+    assert.strictEqual(r[0].status, 'skipped'); assert.strictEqual(f.calls.length, 0); assert.strictEqual((db.digests || []).length, 0);
   });
   await ok('błąd Graph (jednoznaczny) → status failed, ponowienie w tym samym oknie działa i nie dubluje', async () => {
     const db = mkDb(pool);

@@ -70,7 +70,7 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     // ekstrakcja: najtańszy działający model ze structured output. 01.12.2026 GET /v1/language-models zwraca
     // jako najtańsze grok-4.20-0309-non-reasoning i grok-4.3 (oba 1,25 / 2,50 USD za 1 mln tokenów) – brak tańszych (fast/mini).
     xaiExtractModel: env.XAI_EXTRACT_MODEL || env.XAI_MODEL || 'grok-4.20-0309-non-reasoning',
-    monthlyBudgetUsd: num(env.MONTHLY_BUDGET_USD, 5),                     // twardy limit miesięczny liczony z api_usage
+    monthlyBudgetUsd: num(env.MONTHLY_BUDGET_USD, 15),                     // twardy limit miesięczny liczony z api_usage
 
     maxGrokCalls: num(args.maxGrok ?? env.MAX_GROK_CALLS, 55),   // twardy limit wywołań na przebieg (kontrola kosztów)
     discover: args.discover ?? bool(env.DISCOVERY_ENABLED, true), // web_search (drogie: ~0,11 USD/zapytanie)
@@ -86,9 +86,10 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
       'folklor kaszubski: zespoły regionalne, kolędy i kolędnicy kaszubscy, gawędy, festiwale folkloru, wëdarzenia w gminach kaszubskich',
       'konkursy szkolne i recytatorskie po kaszubsku: Rodnô Mòwa, Méster Bëlnégò Czëtaniô, Tatczëzna, Kaszëbsczé Diktando – eliminacje powiatowe, finały i gale (daty i miejsca)',
     ].join('|')).split('|').map(s => s.trim()).filter(Boolean),
-    kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.75),   // część dziennej rotacji dla źródeł kaszubskich (reszta – cykl tygodniowy pozostałych)
+    kashubianSourceShare: num(env.KASHUBIAN_SOURCE_SHARE, 0.9),   // część dziennej rotacji dla źródeł kaszubskich (reszta – cykl tygodniowy pozostałych)
     kashubianRecheckHours: num(env.KASHUBIAN_RECHECK_HOURS, 36),  // źródła kaszubskie co ~1,5 dnia (częściej niż reszta, nie wszystkie codziennie)
-    kashubianMinScore: num(env.KASHUBIAN_MIN_SCORE, 1),            // od tej oceny kaszubskości: publikacja od razu (bez horyzontu 30 dni, bez limitów miejscowości/kategorii)
+    publishMinScore: Math.max(2, num(env.PUBLISH_MIN_KASHUBIAN_SCORE, 2)),   // decyzja 11.12.2026: publikujemy WYŁĄCZNIE wydarzenia kaszubskie (ocena ≥ 2); nie da się obniżyć poniżej 2
+    kashubianMinScore: Math.max(2, num(env.KASHUBIAN_MIN_SCORE, 2)),            // od tej oceny: publikacja od razu (bez horyzontu 30 dni, bez limitów miejscowości/kategorii)
     maxLeadDays: num(env.MAX_LEAD_DAYS, 270),                      // wydarzenia dalej niż tyle dni czekają (zabezpieczenie przed błędnie odczytanym rokiem); dotyczy też ocen ≥ 1
     // Harmonogram i minimum dzienne (decyzja właściciela 11.12.2026: BRAK górnego limitu postów, MINIMUM 12 na dobę, „ma się dziać na profilu”)
     minPostsPerDay: num(env.MIN_POSTS_PER_DAY, 12),                // minimum WSZYSTKICH postów dziennie (główne + przypomnienia + przeglądy); górnego limitu nie ma
@@ -120,7 +121,7 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     digestPin: bool(env.DIGEST_PIN, true),                                 // próba przypięcia kalendarza (Graph może odmówić)
 
     // --- limity ---
-    maxSources: num(args.limit ?? env.MAX_SOURCES, 60),            // rotacja: ~45 kaszubskich + ~15 pozostałych (SS-21: kaszubskie mają pierwszeństwo); pozostałe ≈ raz na tydzień, kaszubskie częściej
+    maxSources: num(args.limit ?? env.MAX_SOURCES, 70),            // rotacja: ~45 kaszubskich + ~15 pozostałych (SS-21: kaszubskie mają pierwszeństwo); pozostałe ≈ raz na tydzień, kaszubskie częściej
     maxPerCategory: num(env.MAX_PER_CATEGORY, 2),
     maxPerTown: num(env.MAX_PER_TOWN, 2),
     pageTextLimit: num(env.PAGE_TEXT_LIMIT, 8000),              // tekst strony po odchudzeniu (lib/fetch.js → slimText)

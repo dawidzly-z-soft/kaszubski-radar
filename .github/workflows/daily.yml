@@ -63,7 +63,7 @@ jobs:
       XAI_MODEL: ${{ vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
       MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '60' }}
       MAX_GROK_CALLS: ${{ inputs.max_grok_calls || vars.MAX_GROK_CALLS || '55' }}
-      MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '5' }}
+      MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '15' }}
       DISCOVERY_MAX: ${{ vars.DISCOVERY_MAX || '1' }}
       DISCOVERY_DAYS: ${{ vars.DISCOVERY_DAYS || '1' }}
       XAI_EXTRACT_MODEL: ${{ vars.XAI_EXTRACT_MODEL || vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
