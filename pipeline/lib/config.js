@@ -38,6 +38,8 @@ function parseArgs(argv) {
 }
 
 const bool = (v, d = false) => v === undefined || v === '' ? d : /^(1|true|yes|tak|on)$/i.test(String(v));
+/** 'HH:MM' → minuty od północy */
+const hm = (v, d) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v === undefined || v === '' ? d : v).trim()) || /^(\d{1,2}):(\d{2})$/.exec(d); return Number(m[1]) * 60 + Number(m[2]); };
 const num = (v, d) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? d : Number(v));
 
 function loadConfig(argv = process.argv.slice(2), env = process.env) {
@@ -53,7 +55,7 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
 
     // --- publikacja: DOMYŚLNIE WYŁĄCZONA ---
     publishEnabled: bool(env.PUBLISH_ENABLED, false),
-    // Rozkład w czasie: domyślnie przez kilka uruchomień crona dziennie (MAX_POSTS_PER_RUN), bez scheduled_publish_time.
+    // Rozkład w czasie: przez sloty crona co godzinę (SLOT_*), bez scheduled_publish_time.
     // SCHEDULE_POSTS=true = eksperymentalnie planowanie przez Graph (scheduled_publish_time) – nieprzetestowane na żywo.
     schedulePosts: bool(env.SCHEDULE_POSTS, false),
     publishOnly: args.publishOnly || bool(env.PUBLISH_ONLY, false),   // bez zbierania – tylko kolejka publikacji
@@ -88,9 +90,16 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     kashubianRecheckHours: num(env.KASHUBIAN_RECHECK_HOURS, 36),  // źródła kaszubskie co ~1,5 dnia (częściej niż reszta, nie wszystkie codziennie)
     kashubianMinScore: num(env.KASHUBIAN_MIN_SCORE, 1),            // od tej oceny kaszubskości: publikacja od razu (bez horyzontu 30 dni, bez limitów miejscowości/kategorii)
     maxLeadDays: num(env.MAX_LEAD_DAYS, 270),                      // wydarzenia dalej niż tyle dni czekają (zabezpieczenie przed błędnie odczytanym rokiem); dotyczy też ocen ≥ 1
-    minPostHour: num(env.MIN_POST_HOUR, 19),                       // ostatni slot dnia (dobija brakujące do minimum)
-    minPostsPerDay: num(env.MIN_POSTS_PER_DAY, 3),                 // minimum postów GŁÓWNYCH dziennie (przypomnienia się nie wliczają)
-    maxNonKashubianExtra: num(env.MAX_NON_KASHUBIAN_EXTRA, 1),     // maks. 1 post niekaszubski ponad minimum
+    // Harmonogram i minimum dzienne (decyzja właściciela 11.12.2026: BRAK górnego limitu postów, MINIMUM 12 na dobę, „ma się dziać na profilu”)
+    minPostsPerDay: num(env.MIN_POSTS_PER_DAY, 12),                // minimum WSZYSTKICH postów dziennie (główne + przypomnienia + przeglądy); górnego limitu nie ma
+    slotFrom: hm(env.SLOT_FROM, '08:00'), slotTo: hm(env.SLOT_TO, '21:00'), slotStepMin: num(env.SLOT_STEP_MIN, 60),   // sloty crona: co godzinę 08:00–21:00 (14 przebiegów publikujących)
+    postWindowFrom: hm(env.POST_WINDOW_FROM, '07:30'), postWindowTo: hm(env.POST_WINDOW_TO, '22:30'),                    // poza oknem (noc) nic nie wychodzi; dry-run nie jest ograniczony
+    postGapSeconds: num(env.POST_GAP_SECONDS, 120),                // odstęp między kolejnymi postami wewnątrz jednego przebiegu (tylko przy prawdziwej publikacji)
+    runMaxMinutes: num(env.RUN_MAX_MINUTES, 25),                   // budżet czasu publikacji w jednym przebiegu; reszta czeka na następny slot (najpierw przypomnienia)
+    kashubianStrongScore: num(env.KASHUBIAN_STRONG_SCORE, 2),      // od tej oceny: wszystko wychodzi od razu w najbliższym slocie (co godzinę); ocena niższa (1) – równomiernie do końca dnia
+    ignorePostWindow: bool(env.IGNORE_POST_WINDOW, false),         // tylko testy
+    nowMinutes: env.NOW_MINUTES ? Number(env.NOW_MINUTES) : undefined, // tylko testy: udawana godzina (minuty od północy)
+    collectOnly: bool(env.COLLECT_ONLY, false),                    // przebieg tylko zbiera (cron 06:00)
     earlyReminderMinScore: num(env.EARLY_REMINDER_MIN_SCORE, 3),   // od tej oceny: publikacja bez limitu wyprzedzenia + 2 przypomnienia
     earlyReminderDays: num(env.EARLY_REMINDER_DAYS, 7),            // wczesne przypomnienie: tyle dni przed (okno do 5 dni przed)
     publishHorizonDays: num(env.PUBLISH_HORIZON_DAYS, 30),         // pozostałe: post główny najwcześniej tyle dni przed (pomijane, gdy brakuje do minimum)
@@ -112,8 +121,6 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
 
     // --- limity ---
     maxSources: num(args.limit ?? env.MAX_SOURCES, 60),            // rotacja: ~45 kaszubskich + ~15 pozostałych (SS-21: kaszubskie mają pierwszeństwo); pozostałe ≈ raz na tydzień, kaszubskie częściej
-    maxPostsPerDay: num(env.MAX_POSTS_PER_DAY, 12),
-    maxPostsPerRun: num(env.MAX_POSTS_PER_RUN, 3),            // maks. postów głównych na przebieg publikujący (kaszubskie 3→2→1 idą od razu, do tego limitu)
     maxPerCategory: num(env.MAX_PER_CATEGORY, 2),
     maxPerTown: num(env.MAX_PER_TOWN, 2),
     pageTextLimit: num(env.PAGE_TEXT_LIMIT, 8000),              // tekst strony po odchudzeniu (lib/fetch.js → slimText)

@@ -12,7 +12,7 @@ const { redact, setSecrets } = require('./lib/log');
 
 (async () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'kr-selftest-'));
-  const cfg = loadConfig(['--dry-run', '--no-db', '--out', out], { PUBLISH_ENABLED: 'true', META_PAGE_ID: '1', META_PAGE_TOKEN: 'x'.repeat(20) });
+  const cfg = loadConfig(['--dry-run', '--no-db', '--out', out], { PUBLISH_ENABLED: 'true', META_PAGE_ID: '1', META_PAGE_TOKEN: 'x'.repeat(20), NOW_MINUTES: '480' });
   assert.strictEqual(cfg.canPublish, false, '--dry-run musi blokować publikację nawet przy PUBLISH_ENABLED=true');
   assert.strictEqual(loadConfig([], { PUBLISH_ENABLED: 'false', META_PAGE_ID: '1', META_PAGE_TOKEN: 'y', SUPABASE_URL: 'u', SUPABASE_SERVICE_KEY: 'k' }).canPublish, false, 'domyślnie bez publikacji');
   assert.strictEqual(loadConfig([], { META_PAGE_ID: '1', META_PAGE_TOKEN: 'y' }).publishEnabled, false, 'PUBLISH_ENABLED domyślnie false');
@@ -85,7 +85,7 @@ const { redact, setSecrets } = require('./lib/log');
     const early = stats2.wouldPublish.find(w => w.kind === 'reminder_early');
     assert.ok(early && early.message.startsWith('Za tydzień!') && early.message.includes('cuplink.to/dawidzly') && early.message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly'), 'wczesne przypomnienie 7 dni przed');
   }
-  // Kolejka kaszubska: 3 → 2 → 1, w ramach oceny najbliższa data; maks. 3 na przebieg; score 0 tylko do minimum dziennego
+  // Kolejka kaszubska (08:00, slot 1/14): ocena ≥ 2 – WSZYSTKIE od razu (3 → 2, w ramach oceny najbliższa data), ocena 1 – równomiernie (1 z 2 w tym slocie), ocena 0 tylko do tempa minimum
   {
     const db3 = new MemoryDb(cfg); const t = todayWarsaw();
     const mk = (n, sc, days, town = 'Kartuzy') => db3.events.push({ id: `22222222-0000-0000-0000-00000000000${n}`, title: `Wydarzenie ${n}`, category: sc === 3 ? 'kaszuby' : 'inne', town: town + n, venue: 'Dom Kultury', importance: 2, status: 'verified',
@@ -98,9 +98,8 @@ const { redact, setSecrets } = require('./lib/log');
     await runPublishing({ cfg, db: db3, run: run3, stats: stats3, grok: grok3, snippets: new Map(), reserve: 0 });
     global.fetch = origFetch;
     const order = stats3.wouldPublish.filter(w => w.kind === 'main').map(w => w.title.replace(/^.*Wydarzenie /, ''));
-    assert.ok(order.length <= 3 && order.length >= 3, 'maks. 3 na przebieg (kolejka kaszubska 6 wydarzeń): ' + order);
-    assert.deepStrictEqual(order, ['4', '2', '3'], 'kolejność: ocena 3 (bliższa data pierwsza), potem 2: ' + order);
-    assert.ok(!order.includes('6'), 'ocena 0 nie wchodzi, gdy kaszubskie wypełniają przebieg');
+    assert.deepStrictEqual(order, ['4', '2', '3', '7', '1'], 'bez limitu 3 na przebieg: wszystkie oceny ≥ 2 (3: bliższa data pierwsza, potem 2) + 1 z ocen 1 (równomiernie do końca dnia): ' + order);
+    assert.ok(!order.includes('6') && !order.includes('5'), 'ocena 0 nie wchodzi, gdy tempo minimum dotrzymane; druga ocena 1 czeka na kolejny slot');
     assert.ok(stats3.wouldPublish.every(w => w.message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly')));
   }
   // Dry-run: jarmark z innego źródła (to samo miasto, data, godzina, podobny tytuł) nie idzie drugi raz
@@ -125,7 +124,7 @@ const { redact, setSecrets } = require('./lib/log');
   }
   // Przypomnienia BEZ limitów: dobowy limit postów wyczerpany, Grok niedostępny, zgubiony slot (nadrabianie), tryb remindersOnly
   {
-    const cfgL = loadConfig(['--dry-run', '--no-db', '--out', out], { MAX_POSTS_PER_DAY: '1', MAX_POSTS_PER_RUN: '1' });
+    const cfgL = loadConfig(['--dry-run', '--no-db', '--out', out], { NOW_MINUTES: '480' });
     const t = todayWarsaw();
     const mkDb = () => {
       const dbR = new MemoryDb(cfgL);
@@ -136,7 +135,7 @@ const { redact, setSecrets } = require('./lib/log');
       dbR.events.push({ ...base, id: ids[2], title: 'Dzisiejszy koncert', status: 'published', start_date: t, kashubian_score: 1, town: 'Wejherowo' });         // nadrabianie: dziś
       dbR.events.push({ ...base, id: ids[3], title: 'Nowa zapowiedź', status: 'verified', start_date: shiftDate(t, 20), kashubian_score: 3, town: 'Bytów' });
       for (const id of ids.slice(0, 3)) dbR.pubs.push({ event_id: id, kind: 'main', status: 'published', published_at: shiftDate(t, -10) + 'T10:00:00Z' });
-      // jeden post główny już wyszedł dziś → limit dobowy (1) wyczerpany dla nowych zapowiedzi
+      // jeden post główny już wyszedł dziś
       dbR.events.push({ ...base, id: '33333333-0000-0000-0000-000000000009', title: 'Już dziś opublikowane', status: 'published', start_date: shiftDate(t, 30), kashubian_score: 3, town: 'Chojnice' });
       dbR.pubs.push({ event_id: '33333333-0000-0000-0000-000000000009', kind: 'main', status: 'published', published_at: new Date().toISOString() });
       return dbR;
@@ -144,15 +143,15 @@ const { redact, setSecrets } = require('./lib/log');
     const mkStats = () => ({ found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 });
     const okPage = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html><body>Wieczór kaszubski Zgubiony slot jutro Dzisiejszy koncert</body></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
     const brokenGrok = { calls: 0, remaining: () => 9, call: async () => { throw new Error('Grok niedostępny (test)'); } };
-    // a) Grok pada, limit dobowy wyczerpany – przypomnienia i tak wychodzą (tekst awaryjny), nowa zapowiedź nie
+    // a) Grok pada – przypomnienia i tak wychodzą (tekst awaryjny), nowa zapowiedź nie
     for (const mode of [{}, { remindersOnly: true }]) {
       const dbR = mkDb(), st = mkStats(), runR = await dbR.startRun({ trigger: 'manual', dry_run: true });
       global.fetch = okPage;
       await runPublishing({ cfg: cfgL, db: dbR, run: runR, stats: st, grok: brokenGrok, snippets: new Map(), reserve: 0, errors: [] }, mode);
       global.fetch = origFetch;
       const rem = st.wouldPublish.filter(w => w.kind === 'reminder').map(w => w.title).sort();
-      assert.deepStrictEqual(rem, ['Dzisiejszy koncert', 'Wieczór kaszubski', 'Zgubiony slot jutro'], `3 przypomnienia mimo limitu i awarii Groka (${JSON.stringify(mode)}): ` + JSON.stringify(st.reminderLog));
-      assert.ok(!st.wouldPublish.some(w => w.kind === 'main'), 'nowe zapowiedzi stoją (limit dobowy / brak Groka)');
+      assert.deepStrictEqual(rem, ['Dzisiejszy koncert', 'Wieczór kaszubski', 'Zgubiony slot jutro'], `3 przypomnienia mimo awarii Groka (${JSON.stringify(mode)}): ` + JSON.stringify(st.reminderLog));
+      assert.ok(!st.wouldPublish.some(w => w.kind === 'main'), 'nowe zapowiedzi stoją (brak Groka)');
       const byTitle = Object.fromEntries(st.wouldPublish.map(w => [w.title, w.message]));
       assert.ok(byTitle['Wieczór kaszubski'].startsWith('To już pojutrze!'));
       assert.ok(byTitle['Zgubiony slot jutro'].startsWith('To już jutro!'));
@@ -175,6 +174,56 @@ const { redact, setSecrets } = require('./lib/log');
       await runPublishing({ cfg: cfgL, db: dbR, run: runR, stats: st, grok: brokenGrok, snippets: new Map(), reserve: 0 }, { remindersOnly: true });
       global.fetch = origFetch;
       assert.ok(!st.wouldPublish.some(w => w.title === 'Dzisiejszy koncert'), 'odwołane wydarzenie bez przypomnienia');
+    }
+  }
+  // MINIMUM 12 POSTÓW NA DOBĘ, BRAK GÓRNEGO LIMITU (decyzja 11.12.2026)
+  {
+    const t = todayWarsaw();
+    const mkEv = (db, n, sc, days) => db.events.push({ id: `44444444-0000-0000-0000-${String(n).padStart(12, '0')}`, title: `Zdarzenie ${n}`, category: sc >= 2 ? 'kaszuby' : 'inne', town: 'Miasto' + n, venue: 'Dom Kultury ' + n, organizer: 'Org ' + n, importance: 2, status: 'verified',
+      event_status_src: 'scheduled', official_url: 'https://example.org/z' + n, tickets_info: 'Wstęp wolny', start_time: '18:00', start_date: shiftDate(t, days), kashubian_score: sc });
+    const mkStats = () => ({ found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 });
+    const grokOk = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spotkanie ' + i.title, description: 'Wydarzenie dla mieszkańców regionu.', cta: '👉 Zapisz datę' })) } }) };
+    const page = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
+    const run = async (cfgX, db) => { const st = mkStats(); const r = await db.startRun({ trigger: 'manual', dry_run: true }); global.fetch = page; await runPublishing({ cfg: cfgX, db, run: r, stats: st, grok: grokOk, snippets: new Map(), reserve: 0 }); global.fetch = origFetch; return st; };
+    // a) 8 wydarzeń mocno kaszubskich naraz – wszystkie wychodzą (bez limitu 3 na przebieg)
+    {
+      const cfgA = loadConfig(['--dry-run', '--no-db', '--out', out], { NOW_MINUTES: '480' });
+      const db = new MemoryDb(cfgA); for (let i = 1; i <= 8; i++) mkEv(db, i, i % 2 ? 3 : 2, 3 + i);
+      const st = await run(cfgA, db);
+      assert.strictEqual(st.wouldPublish.filter(w => w.kind === 'main').length, 8, 'wszystkie mocno kaszubskie od razu, bez górnego limitu');
+    }
+    // b) ostatni slot (21:00), 3 posty dziś, w kolejce tylko niekaszubskie: dobijamy do 12 (9 postów), najbliższe daty pierwsze
+    {
+      const cfgB = loadConfig(['--dry-run', '--no-db', '--out', out], { NOW_MINUTES: String(21 * 60) });
+      const db = new MemoryDb(cfgB);
+      for (let i = 1; i <= 20; i++) mkEv(db, i, 0, i);
+      for (const k of [1, 2, 3]) { const id = `55555555-0000-0000-0000-00000000000${k}`; db.events.push({ id, title: 'Wczesniejszy ' + k, category: 'inne', town: 'Inne' + k, venue: 'X', importance: 2, status: 'published', event_status_src: 'scheduled', official_url: 'https://example.org/w' + k, start_date: shiftDate(t, 10 + k), start_time: '10:00', kashubian_score: 0 });
+        db.pubs.push({ event_id: id, kind: 'main', status: 'published', published_at: new Date().toISOString() }); }
+      const st = await run(cfgB, db);
+      const mains = st.wouldPublish.filter(w => w.kind === 'main');
+      assert.strictEqual(mains.length, 9, 'ostatni slot dobija do minimum 12: ' + mains.length);
+      assert.strictEqual(st.published_today_before, 3);
+    }
+    // c) środek dnia (12:00, 0 postów): tylko tempo – 4 do tej pory, nie 12 naraz (rozłożone w czasie)
+    {
+      const cfgC = loadConfig(['--dry-run', '--no-db', '--out', out], { NOW_MINUTES: '720' });
+      const db = new MemoryDb(cfgC); for (let i = 1; i <= 20; i++) mkEv(db, i, 0, i);
+      const st = await run(cfgC, db);
+      assert.strictEqual(st.wouldPublish.filter(w => w.kind === 'main').length, 5, 'tempo: do 12:00 powinno być 5 postów (slot 5/14), a nie 12 naraz');
+    }
+    // d) pusta kolejka: nic nie jest wymyślane, raport sygnalizuje brak do minimum
+    {
+      const cfgD = loadConfig(['--dry-run', '--no-db', '--out', out], { NOW_MINUTES: String(21 * 60) });
+      const db = new MemoryDb(cfgD); const st = await run(cfgD, db);
+      assert.strictEqual(st.wouldPublish.length, 0); assert.ok(st.shortfall >= 12, 'niedobór zgłoszony: ' + st.shortfall);
+      assert.ok(db.errors.some(e => /brak zweryfikowanych wydarzeń/.test(e.message || JSON.stringify(e))), 'ostrzeżenie o braku wydarzeń');
+    }
+    // e) noc: poza oknem publikacji nic nie wychodzi (poza trybem testowym)
+    {
+      const cfgE = loadConfig(['--no-db', '--out', out], { NOW_MINUTES: '120' });
+      const db = new MemoryDb(cfgE); for (let i = 1; i <= 3; i++) mkEv(db, i, 3, 3 + i);
+      const st = await run(cfgE, db);
+      assert.ok(st.outside_window && st.wouldPublish.length === 0, 'w nocy brak postów');
     }
   }
   console.log('pipeline selftest OK – baner:', stats.wouldPublish[0].banner);

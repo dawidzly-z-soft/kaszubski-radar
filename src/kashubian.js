@@ -45,7 +45,7 @@ const has = (res, s) => res.some(r => r.test(s));
 // Wydarzenie z takiego źródła ma ocenę ≥ 2 nawet bez słowa „kaszubski” w tytule (to ten sam dowód co „kaszubska instytucja”).
 const CORE_HOSTS = ['kaszubi.pl', 'kul.org.pl', 'instytutkaszubski.pl', 'radiokaszebe.pl', 'rjk.org.pl', 'muzeum-kaszubskie.pl', 'muzeum-wdzydze.gda.pl',
   'muzeum.wejherowo.pl', 'muzeumpuck.pl', 'muzeumbytow.pl', 'skarbnicakaszubska.pl', 'kaszubskieforumkultury.pl', 'zkprumia.pl', 'zkpwejherowo.pl', 'zkppuck.pl',
-  'muzeumziemikoscierskiej.com.pl', 'cepr.pl'];
+  'muzeumziemikoscierskiej.com.pl', 'cepr.pl', 'pomerania.org.pl'];
 const CORE_NAME = /zrzeszeni\w* kaszubsko|\bzk-?p\b|instytut kaszubski|kaszubski uniwersytet|radio kasz|rada j[eę]zyka kaszubskiego|muzeum kaszubskie|kaszubski park etnograficzny|muzeum zachodniokaszubskie|muzeum ziemi puckiej|muzeum pi[sś]miennictwa i muzyki kaszubsko|kaszubskie forum kultury|muzeum hymnu|muzeum ziemi kościerskiej/i;
 function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } }
 /** Czy źródło to kaszubska organizacja/instytucja (rdzeń profilu)? */

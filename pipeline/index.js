@@ -75,7 +75,7 @@ async function main() {
       ctx.stats.discovered_today = true;
     }
     ctx.reserve = 0;
-    if (cfg.maxPostsPerRun === 0) log.info('MAX_POSTS_PER_RUN=0 – przebieg tylko zbiera (publikacja w osobnych uruchomieniach).');
+    if (cfg.collectOnly) log.info('COLLECT_ONLY – przebieg tylko zbiera (publikacja w osobnych uruchomieniach, co godzinę).');
     else if (ctx.grok.stopReason && /miesięczny/.test(ctx.grok.stopReason)) { log.warn('Budżet miesięczny wyczerpany – nowe zapowiedzi stoją, ale przypomnienia wychodzą (tekst awaryjny, bez Groka).'); await runPublishing(ctx, { remindersOnly: true }); }
     else await runPublishing(ctx);
     if (ctx.stats.errors.length) status = 'partial';

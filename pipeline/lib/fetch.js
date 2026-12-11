@@ -67,8 +67,12 @@ function slimText(text, limit) {
  * weryfikacji, źródło jest oznaczane jako zablokowane (patrz isChallengePage).
  */
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-function requestHeaders(cfg) {
-  if (cfg && cfg.browserHeaders === false) return { 'User-Agent': cfg.userAgent, 'Accept-Language': 'pl,en;q=0.5', Accept: 'text/html,application/xhtml+xml,application/rss+xml,application/json;q=0.9,*/*;q=0.8' };
+/** Serwery, które odrzucają nagłówki przeglądarki (403), a przyjmują nasz jawny identyfikator bota (sprawdzone z Actions 11.12.2026, SS-22). */
+const BOT_UA = 'KaszubskiRadarBot/0.2 (+https://www.facebook.com/profile.php?id=61597095029750)';
+const BOT_UA_HOSTS = ['bytow.com.pl', 'kupbilecik.pl'];
+function wantsBotUa(url) { try { const h = new URL(url).hostname.replace(/^www\./, ''); return BOT_UA_HOSTS.some(b => h === b || h.endsWith('.' + b)); } catch { return false; } }
+function requestHeaders(cfg, url) {
+  if ((cfg && cfg.browserHeaders === false) || (url && wantsBotUa(url))) return { 'User-Agent': (cfg && cfg.userAgent) || BOT_UA, 'Accept-Language': 'pl,en;q=0.5', Accept: 'text/html,application/xhtml+xml,application/rss+xml,application/json;q=0.9,*/*;q=0.8' };
   return {
     'User-Agent': BROWSER_UA,
     Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,application/rss+xml;q=0.8,application/json;q=0.7,*/*;q=0.5',
@@ -97,12 +101,12 @@ async function fetchText(url, cfg, extraHeaders = {}, attempt = 1) {
   try {
     res = await fetch(url, {
     redirect: 'follow',
-    headers: { ...requestHeaders(cfg), ...extraHeaders },
+    headers: { ...requestHeaders(cfg, url), ...extraHeaders },
     signal: AbortSignal.timeout(cfg.fetchTimeoutMs),
     });
   } catch (e) {
-    // chwilowe błędy sieci (ECONNRESET, ETIMEDOUT…) – jedna ponowna próba po 3 s
-    if (attempt < 2) { await new Promise(r => setTimeout(r, 3000)); return fetchText(url, cfg, extraHeaders, attempt + 1); }
+    // chwilowe błędy sieci (ECONNRESET, timeout połączenia…) – do dwóch ponownych prób (3 s, 6 s); źródła Bytowa, Lęborka i parków zawodziły przez pojedyncze timeouty
+    if (attempt < 3) { await new Promise(r => setTimeout(r, 3000 * attempt)); return fetchText(url, cfg, extraHeaders, attempt + 1); }
     throw e;
   }
   const body = res.status === 304 ? '' : await res.text();
@@ -211,4 +215,4 @@ async function fetchSource(src, cfg) {
   }
 }
 
-module.exports = { fetchSource, fetchText, fetchPage, fetchZkpPage, htmlToText, slimText, sha256, isChallengePage, requestHeaders };
+module.exports = { wantsBotUa, fetchSource, fetchText, fetchPage, fetchZkpPage, htmlToText, slimText, sha256, isChallengePage, requestHeaders };

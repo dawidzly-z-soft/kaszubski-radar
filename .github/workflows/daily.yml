@@ -7,10 +7,9 @@ on:
     # (np. 06:00 → 07:00). Jeśli latem ma być tak samo, odejmij 1 od godzin UTC.
     # GitHub może opóźnić start zadań cron o kilka–kilkanaście minut przy dużym obciążeniu.
     - cron: '0 5 * * *'    # 06:00 – ZBIERANIE (źródła, Grok, weryfikacja, zapis do bazy); bez publikacji
-    - cron: '0 7 * * *'    # 08:00 – publikacja (max MAX_POSTS_PER_RUN postów, domyślnie 3)
-    - cron: '0 11 * * *'   # 12:00 – publikacja
-    - cron: '0 15 * * *'   # 16:00 – publikacja
-    - cron: '0 18 * * *'   # 19:00 – publikacja   (max 12 dziennie = MAX_POSTS_PER_DAY)
+    # PUBLIKACJA co godzinę, 08:00–21:00 (14 slotów). Brak górnego limitu postów; MINIMUM MIN_POSTS_PER_DAY (12) dziennie. Każdy slot dokłada tyle,
+    # ile trzeba do tempa minimum, a wydarzenia mocno kaszubskie i przypomnienia wychodzą od razu. Pominięty slot (cron GitHuba bywa zawodny) nadrabia następny.
+    - cron: '0 7-20 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -22,10 +21,6 @@ on:
         description: 'Tryb testowy (nic nie publikuje, nawet gdy PUBLISH_ENABLED=true)'
         type: boolean
         default: true
-      max_posts:
-        description: 'Max postów w tym przebiegu (puste = MAX_POSTS_PER_RUN, domyślnie 3)'
-        required: false
-        default: ''
       max_sources:
         description: 'Ile źródeł sprawdzić (puste = domyślnie 60)'
         required: false
@@ -49,7 +44,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
       TZ: Europe/Warsaw
       # --- sekrety (Settings > Secrets and variables > Actions > Secrets) ---
@@ -64,12 +59,11 @@ jobs:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
       # cron 05:00 UTC = tylko zbieranie; pozostałe crony = tylko publikacja; ręcznie – wg wyboru „mode”
       PUBLISH_ONLY: ${{ (github.event_name == 'schedule' && github.event.schedule != '0 5 * * *') || inputs.mode == 'publish' }}
-      MAX_POSTS_PER_RUN: ${{ ((github.event_name == 'schedule' && github.event.schedule == '0 5 * * *') || inputs.mode == 'collect') && '0' || (inputs.max_posts || vars.MAX_POSTS_PER_RUN || '3') }}
+      COLLECT_ONLY: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 5 * * *') || inputs.mode == 'collect' }}
       XAI_MODEL: ${{ vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
       MAX_SOURCES: ${{ inputs.max_sources || vars.MAX_SOURCES || '60' }}
       MAX_GROK_CALLS: ${{ inputs.max_grok_calls || vars.MAX_GROK_CALLS || '55' }}
       MONTHLY_BUDGET_USD: ${{ vars.MONTHLY_BUDGET_USD || '5' }}
-      MAX_POSTS_PER_DAY: ${{ vars.MAX_POSTS_PER_DAY || '12' }}
       DISCOVERY_MAX: ${{ vars.DISCOVERY_MAX || '1' }}
       DISCOVERY_DAYS: ${{ vars.DISCOVERY_DAYS || '1' }}
       XAI_EXTRACT_MODEL: ${{ vars.XAI_EXTRACT_MODEL || vars.XAI_MODEL || 'grok-4.20-0309-non-reasoning' }}
@@ -77,8 +71,9 @@ jobs:
       SCHEDULE_POSTS: ${{ vars.SCHEDULE_POSTS || 'false' }}
       BANNER_THEME: cream
       # profil kaszubski (opis w README_PL → „Profil kaszubski”)
-      MIN_POSTS_PER_DAY: ${{ vars.MIN_POSTS_PER_DAY || '3' }}
-      MAX_NON_KASHUBIAN_EXTRA: ${{ vars.MAX_NON_KASHUBIAN_EXTRA || '1' }}
+      MIN_POSTS_PER_DAY: ${{ vars.MIN_POSTS_PER_DAY || '12' }}
+      POST_GAP_SECONDS: ${{ vars.POST_GAP_SECONDS || '120' }}
+      RUN_MAX_MINUTES: ${{ vars.RUN_MAX_MINUTES || '25' }}
       KASHUBIAN_SOURCE_SHARE: ${{ vars.KASHUBIAN_SOURCE_SHARE || '0.75' }}
       KASHUBIAN_RECHECK_HOURS: ${{ vars.KASHUBIAN_RECHECK_HOURS || '36' }}
       DISCOVERY_TOPICS: ${{ vars.DISCOVERY_TOPICS }}
@@ -108,8 +103,10 @@ jobs:
       - name: Instalacja zależności
         run: npm ci --no-audit --no-fund
 
+      # pełne testy (z banerami, ~2 min) tylko przy zbieraniu i ręcznie; w 14 slotach publikacji – szybkie testy logiki (oszczędność minut Actions)
       - name: Testy offline
-        run: npm test
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" != "0 5 * * *" ]; then node src/selftest.js && node pipeline/selftest-sources.js && node pipeline/selftest-zkp.js; else npm test; fi
 
       - name: Sprawdzenie sekretów
         run: |

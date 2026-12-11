@@ -203,13 +203,17 @@ ok('CTA: dozwolone „Oznacz osobę…”, zakazane udostępnij / zanim się sko
   assert.ok(earlyCta.includes('👉 Zapisz datę — za tydzień'));
 });
 ok('quota: rozkład 3 postów na 4 sloty, ostatni dobija brak', () => {
-  assert.deepStrictEqual(dailyQuota({ hour: 8, already: 0 }), { remainingSlots: 4, needed: 3, target: 1, isLast: false });
-  assert.deepStrictEqual(dailyQuota({ hour: 12, already: 1 }), { remainingSlots: 3, needed: 2, target: 1, isLast: false });
-  assert.deepStrictEqual(dailyQuota({ hour: 16, already: 1 }), { remainingSlots: 2, needed: 2, target: 1, isLast: false });
-  assert.deepStrictEqual(dailyQuota({ hour: 16, already: 0 }), { remainingSlots: 2, needed: 3, target: 2, isLast: false });
-  assert.deepStrictEqual(dailyQuota({ hour: 19, already: 1 }), { remainingSlots: 1, needed: 2, target: 2, isLast: true });
-  assert.deepStrictEqual(dailyQuota({ hour: 20, already: 2 }), { remainingSlots: 1, needed: 1, target: 1, isLast: true });
-  assert.strictEqual(dailyQuota({ hour: 19, already: 3 }).target, 0);
+  const Q = (hm, already) => dailyQuota({ minutes: Math.floor(hm / 100) * 60 + hm % 100, already, minPosts: 12 });
+  assert.strictEqual(dailyQuota({ minutes: 480, already: 0 }).totalSlots, 14, 'sloty co godzinę 08:00–21:00');
+  assert.deepStrictEqual([Q(800, 0).slot, Q(800, 0).remainingSlots, Q(800, 0).target], [1, 14, 1]);
+  assert.strictEqual(Q(815, 1).target, 0, 'tempo dotrzymane (opóźniony cron do 20 min) → nic ponad kaszubskie');
+  assert.strictEqual(Q(1200, 3).target, 2);                 // 12:00: slot 5/14, do tej pory powinno być 5
+  assert.strictEqual(Q(1500, 5).target, 2);                 // 15:00: slot 8/14, do tej pory powinno być 7
+  assert.strictEqual(Q(1640, 2).target, 7, 'zaległości nadrabiane (pominięte sloty crona)');
+  assert.deepStrictEqual([Q(2100, 7).isLast, Q(2100, 7).target], [true, 5], 'ostatni slot dobija cały brak');
+  assert.strictEqual(Q(2200, 12).target, 0);
+  assert.strictEqual(Q(2200, 9).target, 3, 'spóźniony cron po 21:00 też dobija');
+  assert.strictEqual(Q(600, 20).target, 0, 'brak górnego limitu: nadwyżka nie szkodzi');
 });
 ok('portal, 1 źródło, wydarzenie kaszubskie z datą/miejscem → verified', () => {
   const r = verifyEvent({ ...ev, kashubian_score: 3 }, [{ ...obsOff[0], is_official: false }], txt, { today });

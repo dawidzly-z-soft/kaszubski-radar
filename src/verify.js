@@ -140,17 +140,23 @@ function reminderDecision(event, publications, opts = {}) {
 
 /** Dobór dzienny – różnorodność i brak zalewania strony. */
 /**
- * Ile postów GŁÓWNYCH wziąć w tym przebiegu, żeby do końca dnia dojść do minimum (domyślnie 3).
- * Sloty: 08 / 12 / 16 / 19 (Warszawa). Przypomnienia się nie wliczają.
- * W ostatnim slocie (od 19:00) dobijamy całą brakującą liczbę (nawet ponad maxPerRun).
+ * Tempo minimum dziennego (decyzja 11.12.2026: minimum 12 postów na dobę, bez górnego limitu).
+ * Sloty crona: co slotStep minut od slotFrom do slotTo (domyślnie co godzinę 08:00–21:00 = 14 slotów). Oczekiwana liczba postów „do tej pory” rośnie
+ * równomiernie: expected = ceil(minPosts × numer_slotu / liczba_slotów). target = ile postów trzeba dołożyć TERAZ, żeby dotrzymać tempa
+ * (przy zaległościach rośnie samo – nadrabianie po pominiętym przez GitHub cronie). W ostatnim slocie (i po nim) target = cały brak do minimum.
+ * `already` = wszystkie dzisiejsze posty (główne + przypomnienia + przeglądy). Slot „należy” do przebiegu do `tolerance` minut po czasie startu (opóźnienia crona).
+ * @param {{minutes:number, already?:number, minPosts?:number, slotFrom?:number, slotTo?:number, slotStep?:number, tolerance?:number}} o minutes = minuty od północy (czas warszawski)
  */
-function dailyQuota({ hour, already = 0, minPosts = 3, maxPerRun = 2, lastHour = 19 } = {}) {
-  const slots = [8, 12, 16, 19];
-  const remainingSlots = slots.filter(h => hour <= h).length || 1;
+function dailyQuota({ minutes, already = 0, minPosts = 12, slotFrom = 480, slotTo = 1260, slotStep = 60, tolerance = 20 } = {}) {
+  const slots = []; for (let t = slotFrom; t <= slotTo; t += slotStep) slots.push(t);
+  const total = slots.length;
+  const remainingSlots = Math.max(1, slots.filter(t => t >= minutes - tolerance).length);
+  const idx = total - remainingSlots + 1;                       // numer bieżącego slotu (1..total)
   const needed = Math.max(0, minPosts - already);
-  const isLast = hour >= lastHour || remainingSlots === 1;
-  const target = !needed ? 0 : (isLast ? needed : Math.min(maxPerRun, Math.max(1, Math.ceil(needed / remainingSlots))));
-  return { remainingSlots, needed, target, isLast };
+  const isLast = remainingSlots === 1;
+  const expected = isLast ? minPosts : Math.ceil(minPosts * idx / total);
+  const target = isLast ? needed : Math.max(0, expected - already);
+  return { remainingSlots, slot: idx, totalSlots: total, expected, needed, target, isLast };
 }
 
 /** Klucz miejsca/organizatora: najpierw organizator, potem miejsce, potem miejscowość. */

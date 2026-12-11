@@ -104,6 +104,13 @@ async function writeCopies(ctx, items) {
   return out;
 }
 
+/** Minuty od północy w Warszawie. */
+function warsawMinutes(d = new Date()) {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
+  return Number(p.find(x => x.type === 'hour').value) % 24 * 60 + Number(p.find(x => x.type === 'minute').value);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
 async function runPublishing(ctx, opts = {}) {
   const { db, cfg, stats, run } = ctx;
   const remindersOnly = !!opts.remindersOnly;   // np. gdy budżet Groka wyczerpany: nowe zapowiedzi stoją, przypomnienia nadal wychodzą (tekst awaryjny)
@@ -111,82 +118,32 @@ async function runPublishing(ctx, opts = {}) {
   const bannerDir = path.join(cfg.outDir, 'banners');
   fs.mkdirSync(bannerDir, { recursive: true });
 
-  // 1. kolejka główna z limitem dziennym i różnorodnością
-  let queue = remindersOnly ? [] : await db.publishQueue(200);
+  // 0. okno publikacji: w nocy nic nie wychodzi (dry-run nie jest ograniczony – niczego nie publikuje)
+  const nowMin = Number.isFinite(cfg.nowMinutes) ? cfg.nowMinutes : warsawMinutes();   // cfg.nowMinutes tylko w testach
+  if (!(cfg.dryRun || cfg.ignorePostWindow || (nowMin >= cfg.postWindowFrom && nowMin <= cfg.postWindowTo))) {
+    stats.outside_window = true;
+    log.info(`Poza oknem publikacji (${String(Math.floor(nowMin / 60)).padStart(2, '0')}:${String(nowMin % 60).padStart(2, '0')}) – nic nie wychodzi, nadrobi najbliższy slot.`);
+    return;
+  }
+
+  // 1. stan dnia. ZASADY (decyzja właściciela 11.12.2026): BRAK górnego limitu postów (ani na przebieg, ani na dobę), MINIMUM MIN_POSTS_PER_DAY (12)
+  //    wszystkich postów dziennie (główne + przypomnienia + przeglądy). Wydarzenia mocno kaszubskie (ocena ≥ 2) i przypomnienia wychodzą od razu
+  //    (najbliższy slot, co godzinę), ocena 1 – równomiernie do końca dnia (nic nie zalega), a niekaszubskie z regionu tylko jako uzupełnienie tempa do minimum.
+  let queue = remindersOnly ? [] : await db.publishQueue(400);
   stats.queue_size = queue.length;
   const startOfDay = warsawTime(today, '00:00').toISOString();
   const todays = await db.publishedSince(startOfDay); // [{category, town}] postów głównych opublikowanych/zaplanowanych dziś
   const catCount = {}, townCount = {};
   for (const t of todays) { catCount[t.category] = (catCount[t.category] || 0) + 1; const k = plain(t.town); townCount[k] = (townCount[k] || 0) + 1; }
+  const digestsToday = await db.digestsSince(startOfDay).catch(() => 0);
+  const postsToday = (await db.countPublishedSince(startOfDay).catch(() => todays.length)) + digestsToday;   // wszystkie dzisiejsze posty
   const already = todays.length;
-  const hourWarsaw = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: '2-digit', hour12: false }).format(new Date()));
-  const quota = dailyQuota({ hour: hourWarsaw, already, minPosts: cfg.minPostsPerDay, maxPerRun: cfg.maxPostsPerRun, lastHour: cfg.minPostHour });
-  // Profil: najpierw kaszubskie (score 3, potem 2) bez limitu wyprzedzenia. Niekaszubskie (0–1): tylko gdy brakuje do
-  // minimum (MIN_POSTS_PER_DAY, domyślnie 3) plus maks. 1 ponad. Horyzont 30 dni i limity 2/miejscowość, 2/kategoria
-  // ustępują, gdy inaczej nie da się dobić do minimum. Przypomnienia nie wliczają się do minimum.
-  const horizon = shiftDate(today, cfg.publishHorizonDays);
-  const kasMin = cfg.kashubianMinScore || 1;                         // od tej oceny: publikacja od razu (bez horyzontu, bez limitów miejsca/kategorii)
-  const isKas = e => (e.kashubian_score || 0) >= kasMin;
-  // Kaszubskie (ocena ≥ 1): kolejność = ocena malejąco (3, 2, 1), w ramach oceny najbliższa data. Z jednego miejsca najpierw
-  // wydarzenia o wyższej ocenie (wynika z kolejności). Limit: maks. cfg.maxPostsPerRun (domyślnie 3) na przebieg i maxPostsPerDay na dobę.
-  const leadLimit = shiftDate(today, cfg.maxLeadDays || 270);
-  const publishedEvents = await db.publishedForDedupe();
-  const kasQueue = await dropPublishedDuplicates(
-    queue.filter(e => isKas(e) && e.start_date <= leadLimit).sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || a.start_date.localeCompare(b.start_date)),
-    ctx, publishedEvents);
-  // Niekaszubskie (ocena 0): tylko do dobicia minimum dziennego (+ maks. MAX_NON_KASHUBIAN_EXTRA ponad), horyzont 30 dni ustępuje, gdy brakuje.
-  const nonAll = queue.filter(e => !isKas(e));
-  const tooEarlyRaw = nonAll.filter(e => e.start_date > horizon);
-  const nonQueue = await dropPublishedDuplicates(
-    nonAll.filter(e => !tooEarlyRaw.includes(e)).sort((a, b) => a.start_date.localeCompare(b.start_date)),
-    ctx, publishedEvents.concat(kasQueue));
-  const tooEarly = await dropPublishedDuplicates(tooEarlyRaw, ctx, publishedEvents.concat(kasQueue, nonQueue));
-  const digestsToday = await db.digestsSince(startOfDay).catch(() => 0);   // przeglądy (weekend / kalendarz) liczą się do 12 postów na dobę, ale nie do minimum 3
-  const room = Math.max(0, cfg.maxPostsPerDay - already - digestsToday);
-  const kasCap = Math.min(room, Math.max(cfg.maxPostsPerRun, quota.target));
-  const limits = { maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown, catCount, townCount, uncappedCategories: ['kaszuby'] };
-  let picked = kasQueue.slice(0, kasCap).map((e, i) => ({ ...e, publish_at_local: `${String(8 + Math.floor(i * 1.5)).padStart(2, '0')}:${i % 2 ? '30' : '00'}` }));
-
-  // rezerwa niekaszubska: tylko gdy brakuje do minimum + maks. 1 ponad
-  const stillNeed = Math.max(0, cfg.minPostsPerDay - already - picked.length);
-  const nonAllowedToday = stillNeed + (cfg.maxNonKashubianExtra || 1);
-  const nonRoom = Math.max(0, Math.min(room - picked.length, nonAllowedToday));
-  const limits2 = { ...limits, catCount: { ...catCount }, townCount: { ...townCount } };
-  for (const p of picked) { limits2.catCount[p.category] = (limits2.catCount[p.category] || 0) + 1; const k = plain(p.town); limits2.townCount[k] = (limits2.townCount[k] || 0) + 1; }
-  const want = Math.max(quota.target, stillNeed) - picked.length; // w slocie tyle, by rozłożyć brak; w ostatnim = cały brak
-  const nonWant = Math.max(0, Math.min(nonRoom, Math.max(0, want)));
-  if (nonWant > 0) {
-    let more = pickForToday(nonQueue, { ...limits2, maxTotal: nonWant, keepOrder: true }).picked;
-    // jeśli za mało (limity miejscowości/kategorii albo horyzont) – poluzuj, żeby dobić minimum
-    if (more.length < nonWant) {
-      const left = nonQueue.filter(e => !more.some(p => p.id === e.id));
-      const fromHorizon = pickForToday(left, { maxTotal: nonWant - more.length, maxPerCategory: 99, maxPerTown: 99 }).picked;
-      more = more.concat(fromHorizon);
-    }
-    if (more.length < nonWant && tooEarly.length) {
-      const pref = tooEarly.filter(e => !more.some(p => p.id === e.id) && !picked.some(p => p.id === e.id));
-      const rest = pickForToday(pref, { maxTotal: nonWant - more.length, maxPerCategory: 99, maxPerTown: 99 }).picked;
-      if (rest.length) { stats.horizon_waived = rest.length; more = more.concat(rest); }
-    }
-    picked = picked.concat(more);
-  }
-  stats.held_for_horizon = tooEarly.length;
-  stats.queue_kashubian = kasQueue.length;
-  stats.queue_non_kashubian = nonQueue.length + tooEarly.length;
-  stats.published_today_before = already;
-  stats.quota = quota;
-  if (!remindersOnly && !picked.length && already < cfg.minPostsPerDay && !kasQueue.length && !nonQueue.length && !tooEarly.length)
-    await recordError(ctx, 'publish', `UWAGA: brak zweryfikowanych wydarzeń w kolejce – dziś ${already} z minimum ${cfg.minPostsPerDay} (nic nie wymyślamy; sprawdź wstrzymane w raporcie).`);
-  if (!picked.length)
-    log.info(`Brak postów głównych w tym przebiegu (dziś ${already}/${cfg.minPostsPerDay}, kolejka ${queue.length}, horyzont(0)+${tooEarly.length}, slot ${hourWarsaw}:00 target ${quota.target}).`);
-  const deferred = queue.length - picked.length;
-  stats.deferred = deferred;
-  const items = picked.map(ev => ({ ev, kind: 'main', slot: ev.publish_at_local }));
 
   // 2. przypomnienia: końcowe (2 dni przed; zgubiony slot nadrabiamy 1 dzień przed i w dniu wydarzenia) + wczesne 7 dni przed (typowo kaszubskie).
-  //    NIE podlegają limitom 3/przebieg ani 12/dobę (decyzja właściciela 11.12.2026: „przypomnienie musi być”) – limity dotyczą tylko nowych zapowiedzi.
+  //    NIE podlegają żadnym limitom (decyzja właściciela: „przypomnienie musi być”). Najpierw te, które mają najmniej czasu.
   //    Przed wysyłką: ponowne sprawdzenie źródła (odwołanie / zniknięcie daty blokuje; chwilowa awaria sieci – ponawiamy w kolejnym przebiegu,
   //    a w ostatnim możliwym terminie (≤ 1 dzień przed) wysyłamy na podstawie wcześniej zweryfikowanych faktów).
+  const reminderItems = [];
   for (const ev of await db.remindersDue()) {
     const pubs = await db.getPublications(ev.id);
     const d = reminderDecision(ev, pubs, { today, earlyMinScore: cfg.earlyReminderMinScore, earlyDays: cfg.earlyReminderDays });
@@ -201,9 +158,71 @@ async function runPublishing(ctx, opts = {}) {
         continue;
       }
     }
-    items.push({ ev, kind: d.kind, slot: '09:15', daysLeft: d.daysLeft });
+    reminderItems.push({ ev, kind: d.kind, slot: '09:15', daysLeft: d.daysLeft });
   }
-  stats.reminders_due = items.filter(i => i.kind !== 'main').length;
+  reminderItems.sort((x, y) => (x.daysLeft - y.daysLeft) || x.ev.start_date.localeCompare(y.ev.start_date));
+  stats.reminders_due = reminderItems.length;
+
+  // 3. tempo minimum: ile postów trzeba dołożyć w tym slocie (przypomnienia z tego przebiegu już się liczą)
+  const quota = dailyQuota({ minutes: nowMin, already: postsToday + reminderItems.length, minPosts: cfg.minPostsPerDay, slotFrom: cfg.slotFrom, slotTo: cfg.slotTo, slotStep: cfg.slotStepMin });
+  const horizon = shiftDate(today, cfg.publishHorizonDays);
+  const kasMin = cfg.kashubianMinScore || 1;                         // od tej oceny: publikacja od razu (bez horyzontu, bez limitów miejsca/kategorii)
+  const isKas = e => (e.kashubian_score || 0) >= kasMin;
+  const leadLimit = shiftDate(today, cfg.maxLeadDays || 270);
+  const publishedEvents = await db.publishedForDedupe();
+  const kasQueue = await dropPublishedDuplicates(
+    queue.filter(e => isKas(e) && e.start_date <= leadLimit).sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || a.start_date.localeCompare(b.start_date)),
+    ctx, publishedEvents);
+  // Niekaszubskie (ocena 0): tylko uzupełnienie tempa do minimum, horyzont 30 dni ustępuje, gdy brakuje.
+  const nonAll = queue.filter(e => !isKas(e));
+  const tooEarlyRaw = nonAll.filter(e => e.start_date > horizon);
+  const nonQueue = await dropPublishedDuplicates(
+    nonAll.filter(e => !tooEarlyRaw.includes(e)).sort((a, b) => a.start_date.localeCompare(b.start_date)),
+    ctx, publishedEvents.concat(kasQueue));
+  const tooEarly = await dropPublishedDuplicates(tooEarlyRaw, ctx, publishedEvents.concat(kasQueue, nonQueue));
+  // mocno kaszubskie (ocena ≥ 2): wszystkie od razu; ocena 1: równomiernie – ceil(zaległe / pozostałe sloty), w ostatnim slocie wszystkie
+  const strongQ = kasQueue.filter(e => (e.kashubian_score || 0) >= cfg.kashubianStrongScore);
+  const weakQ = kasQueue.filter(e => (e.kashubian_score || 0) < cfg.kashubianStrongScore);
+  const weakNow = Math.ceil(weakQ.length / quota.remainingSlots);
+  const nowLabel = `${String(Math.floor(nowMin / 60)).padStart(2, '0')}:${String(nowMin % 60).padStart(2, '0')}`;
+  let picked = strongQ.concat(weakQ.slice(0, weakNow)).map(e => ({ ...e, publish_at_local: nowLabel }));
+  const limits = { maxPerCategory: cfg.maxPerCategory, maxPerTown: cfg.maxPerTown, catCount, townCount, uncappedCategories: ['kaszuby'] };
+  const limits2 = { ...limits, catCount: { ...catCount }, townCount: { ...townCount } };
+  for (const p of picked) { limits2.catCount[p.category] = (limits2.catCount[p.category] || 0) + 1; const k = plain(p.town); limits2.townCount[k] = (limits2.townCount[k] || 0) + 1; }
+  const nonWant = Math.max(0, quota.target - picked.length);   // uzupełnienie niekaszubskie tylko do tempa minimum
+  if (nonWant > 0) {
+    let more = pickForToday(nonQueue, { ...limits2, maxTotal: nonWant, keepOrder: true }).picked;
+    // jeśli za mało (limity miejscowości/kategorii albo horyzont) – poluzuj, żeby dotrzymać minimum
+    if (more.length < nonWant) {
+      const left = nonQueue.filter(e => !more.some(p => p.id === e.id));
+      const fromHorizon = pickForToday(left, { maxTotal: nonWant - more.length, maxPerCategory: 99, maxPerTown: 99 }).picked;
+      more = more.concat(fromHorizon);
+    }
+    if (more.length < nonWant && tooEarly.length) {
+      const pref = tooEarly.filter(e => !more.some(p => p.id === e.id) && !picked.some(p => p.id === e.id));
+      const rest = pickForToday(pref, { maxTotal: nonWant - more.length, maxPerCategory: 99, maxPerTown: 99 }).picked;
+      if (rest.length) { stats.horizon_waived = rest.length; more = more.concat(rest.map(e => ({ ...e }))); }
+    }
+    picked = picked.concat(more.map(e => ({ ...e, publish_at_local: nowLabel })));
+  }
+  stats.held_for_horizon = tooEarly.length;
+  stats.queue_kashubian = kasQueue.length;
+  stats.queue_non_kashubian = nonQueue.length + tooEarly.length;
+  stats.published_today_before = postsToday;
+  stats.main_today_before = already;
+  stats.quota = quota;
+  stats.min_posts_per_day = cfg.minPostsPerDay;
+  const shortfall = Math.max(0, nonWant - picked.filter(e => !isKas(e)).length);
+  stats.shortfall = shortfall;
+  if (!remindersOnly && shortfall > 0 && !kasQueue.length && !nonQueue.length && !tooEarly.length)
+    await recordError(ctx, 'publish', `UWAGA: brak zweryfikowanych wydarzeń w kolejce – dziś ${postsToday} z minimum ${cfg.minPostsPerDay} postów (nic nie wymyślamy; sprawdź wstrzymane w raporcie).`);
+  else if (!remindersOnly && shortfall > 0)
+    log.warn(`Do tempa minimum brakuje ${shortfall} wydarzeń (limity miejsca/kategorii i duplikaty wykluczyły resztę kolejki).`);
+  if (!picked.length)
+    log.info(`Brak postów głównych w tym przebiegu (dziś ${postsToday}/${cfg.minPostsPerDay}, kolejka ${queue.length}, slot ${quota.slot}/${quota.totalSlots}, oczekiwane do tej pory ${quota.expected}).`);
+  stats.deferred = queue.length - picked.length;
+  const items = reminderItems.concat(picked.map(ev => ({ ev, kind: 'main', slot: ev.publish_at_local })));
+  stats.planned_this_run = items.length;
   if (!items.length) { log.info('Kolejka publikacji pusta.'); return; }
 
   // 3. teksty (1 wywołanie Groka). Gdy Grok zawiedzie lub budżet wyczerpany: przypomnienia dostają tekst awaryjny z samych faktów
@@ -220,6 +239,7 @@ async function runPublishing(ctx, opts = {}) {
     }
   }
 
+  const tStart = Date.now(); let sentReal = 0;
   // 4. dla każdego: walidacja tekstu → treść posta → baner → publikacja / „would publish”
   for (const { ev, kind, slot, daysLeft } of items) {
     if (kind === 'main') {
@@ -280,6 +300,13 @@ async function runPublishing(ctx, opts = {}) {
     // PUBLIKACJA (tylko PUBLISH_ENABLED=true). Bezpiecznik antyduplikatowy: świeży odczyt z bazy tuż przed wysłaniem.
     const existing = (await db.getPublications(ev.id)).find(p => p.kind === kind && ['published', 'queued', 'publishing'].includes(p.status));
     if (existing) { stats.reminderLog.push({ title: ev.title, result: `pominięto – ${kind} już ma status ${existing.status}` }); continue; }
+    // odstęp między kolejnymi postami w jednym przebiegu + budżet czasu przebiegu (reszta – w następnym slocie; przypomnienia idą pierwsze)
+    if (sentReal > 0) {
+      const gapMs = cfg.postGapSeconds * 1000;
+      if (Date.now() - tStart + gapMs > cfg.runMaxMinutes * 60000) { stats.postponed_by_time = (stats.postponed_by_time || 0) + 1; log.info(`Budżet czasu przebiegu (${cfg.runMaxMinutes} min) – „${ev.title}” [${kind}] czeka na następny slot.`); continue; }
+      await sleep(gapMs);
+    }
+    sentReal++;
     await db.upsertPublication({ ...pub, status: 'publishing', attempts: 1 });
     try {
       const r = await graphPublishPhoto(cfg, { file: banner.file, caption: message, scheduleAt: usableSchedule });
@@ -297,4 +324,4 @@ async function runPublishing(ctx, opts = {}) {
   }
 }
 
-module.exports = { runPublishing, graphPublishPhoto, warsawTime, recheckSource, writeCopies };
+module.exports = { runPublishing, warsawMinutes, graphPublishPhoto, warsawTime, recheckSource, writeCopies };

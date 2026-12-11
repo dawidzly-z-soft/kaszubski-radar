@@ -2,7 +2,7 @@
 -- Jeden wiersz na okres: UNIQUE (kind, period_key) = ten sam weekend / miesiąc nigdy nie wyjdzie dwa razy,
 -- nawet gdy workflow zostanie uruchomiony wielokrotnie (wiersz „publishing” zakłada tylko jeden przebieg).
 --   weekend: period_key = data piątku (YYYY-MM-DD)     month: period_key = YYYY-MM
--- Przegląd liczy się jako 1 post w limicie dobowym (MAX_POSTS_PER_DAY), ale nie wlicza się do minimum 3 postów dziennie.
+-- Przegląd liczy się jako 1 post do minimum dziennego (MIN_POSTS_PER_DAY, od 11.12.2026: 12); górnego limitu postów nie ma.
 create table if not exists digests (
   id            bigint generated always as identity primary key,
   kind          text not null check (kind in ('weekend', 'month')),

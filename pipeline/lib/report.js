@@ -21,6 +21,13 @@ function buildReport(ctx) {
     ['Przygotowane posty', stats.posts_prepared], ['Opublikowane posty', stats.posts_published], ['Pominięte jako duplikat już opublikowanego', (stats.publish_duplicates || []).length], ['Błędy wyszukiwania', stats.search_errors], ['Błędy publikacji', stats.publish_errors],
   ];
   for (const [k, v] of rows) L.push(`| ${k} | ${v ?? 0} |`);
+  if (stats.min_posts_per_day) {
+    const q = stats.quota || {};
+    L.push('', '## Minimum dzienne', '', `Posty dziś przed przebiegiem: **${stats.published_today_before ?? 0}** (z minimum **${stats.min_posts_per_day}**; bez górnego limitu) · slot ${q.slot ?? '?'}/${q.totalSlots ?? '?'} (tempo: do tej pory powinno być ${q.expected ?? '?'}) · w tym przebiegu zaplanowano ${stats.planned_this_run ?? 0} (przypomnienia ${stats.reminders_due ?? 0}).`);
+    if (stats.outside_window) L.push('', '> Poza oknem publikacji (noc) – nic nie wyszło.');
+    if (stats.shortfall) L.push('', `> ⚠️ Do tempa minimum brakuje ${stats.shortfall} wydarzeń w kolejce (niczego nie wymyślamy).`);
+    if (stats.postponed_by_time) L.push('', `> ${stats.postponed_by_time} post(ów) czeka na następny slot (budżet czasu przebiegu).`);
+  }
   const B = stats.budget;
   if (B) {
     L.push('', '## Budżet', '', `Limit miesięczny: **${B.monthly} USD** · wydano w tym miesiącu przed przebiegiem: ${usd(B.spentBefore)} · ten przebieg: ${usd(u.cost)} · zostało: ${usd(B.monthly - B.spentBefore - u.cost)} · przydział na przebieg: ${usd(B.runAllowance)} (pozostały budżet / ${B.daysLeft} dni × 2)`);

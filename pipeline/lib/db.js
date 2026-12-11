@@ -180,7 +180,7 @@ class MemoryDb {
   async getPublications(id) { return this.pubs.filter(p => p.event_id === id); }
   async publishedForDedupe() { const ids = new Set(this.pubs.filter(p => p.kind === 'main' && ['published', 'queued', 'publishing'].includes(p.status)).map(p => p.event_id)); return this.events.filter(e => ids.has(e.id)); }
   async upsertPublication(row) { const i = this.pubs.findIndex(p => p.event_id === row.event_id && p.kind === row.kind); const r = { id: i >= 0 ? this.pubs[i].id : this.pubs.length + 1, ...row }; if (i >= 0) this.pubs[i] = r; else this.pubs.push(r); return r; }
-  async countPublishedSince() { return 0; }
+  async countPublishedSince(iso) { return this.pubs.filter(p => ['published', 'queued'].includes(p.status) && (!iso || (p.published_at && p.published_at >= iso) || (p.scheduled_for && p.scheduled_for >= iso))).length; }
   async publishedSince(iso) { return this.pubs.filter(p => p.kind === 'main' && ['published', 'queued', 'publishing'].includes(p.status) && (!iso || (p.published_at && p.published_at >= iso) || (p.scheduled_for && p.scheduled_for >= iso))).map(p => { const e = this.events.find(x => x.id === p.event_id) || {}; return { category: e.category, town: e.town || '', kashubian_score: e.kashubian_score || 0 }; }); }
   // ---- przeglądy ----
   async eventsBetween(from, to) { return this.events.filter(e => e.start_date >= from && e.start_date <= to); }

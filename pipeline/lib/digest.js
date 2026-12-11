@@ -167,10 +167,7 @@ async function runOne(kind, ctx, now, fetchFn) {
   fs.writeFileSync(path.join(outDir, 'post.txt'), b.message);
   if (!cfg.canPublish) { res.status = 'dry-run'; res.reason = 'tryb testowy – nie publikuję'; return res; }
 
-  // 4. limit dobowy: przegląd liczy się jako 1 z MAX_POSTS_PER_DAY
-  const startOfDay = warsawTime(now.date, '00:00').toISOString();
-  const used = (await db.countPublishedSince(startOfDay)) + (await db.digestsSince(startOfDay));
-  if (used >= cfg.maxPostsPerDay) { res.reason = `limit ${cfg.maxPostsPerDay} postów na dobę wyczerpany (${used}) – spróbuję w kolejnym przebiegu`; return res; }
+  // 4. brak górnego limitu postów na dobę (decyzja 11.12.2026) – przegląd liczy się do minimum dziennego
 
   // 5. zajęcie okresu (jeden zwycięzca nawet przy równoległych przebiegach)
   const row = { kind, period_key: period.key, period_from: period.from, period_to: period.to, message: b.message, event_ids: b.items.map(e => e.id).filter(Boolean), item_count: b.items.length, slides: files.length, run_id: (ctx.run && ctx.run.id) || null, last_error: null };
