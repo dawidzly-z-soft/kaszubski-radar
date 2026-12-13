@@ -20,6 +20,7 @@ const { plain } = require('../../src/normalize');
 const { snippetAround } = require('./events');
 const { findPublishedDuplicate } = require('../../src/dedupe');
 const { isPublishable } = require('../../src/kashubian');
+const contest = require('../../src/contest');
 
 const CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie/i;
 
@@ -176,6 +177,14 @@ async function runPublishing(ctx, opts = {}) {
   const kasMin = Math.max(cfg.kashubianMinScore || 2, cfg.publishMinScore || 2);                         // od tej oceny: publikacja od razu (bez horyzontu, bez limitów miejsca/kategorii)
   const isKas = e => (e.kashubian_score || 0) >= kasMin;
   const leadLimit = shiftDate(today, cfg.maxLeadDays || 270);
+  // KONKURSY (13.12.2026): zapowiedź konkursu najwcześniej 60 dni przed dniem konkursu/finału. Dalsze konkursy zostają „verified” w kolejce
+  // i stają się dostępne same, gdy okno się otworzy; nie liczą się do kolejki ani do minimum postów.
+  const contestWaiting = queue.filter(e => !contest.contestWindowOpen(e, today));
+  if (contestWaiting.length) {
+    stats.contests_waiting_window = contestWaiting.map(e => ({ title: e.title, start_date: e.start_date, window_opens: contest.contestWindowOpens(e.start_date) }));
+    log.info(`Konkursy przed oknem 60 dni: ${contestWaiting.length} – czekają w kolejce (${contestWaiting.map(e => `„${e.title}” od ${contest.contestWindowOpens(e.start_date)}`).join('; ')})`);
+  }
+  queue = queue.filter(e => contest.contestWindowOpen(e, today));
   const publishedEvents = await db.publishedForDedupe();
   const kasQueue = await dropPublishedDuplicates(
     queue.filter(e => isKas(e) && e.start_date <= leadLimit).sort((a, b) => ((b.kashubian_score || 0) - (a.kashubian_score || 0)) || a.start_date.localeCompare(b.start_date)),
@@ -251,6 +260,7 @@ async function runPublishing(ctx, opts = {}) {
   for (const { ev, kind, slot, daysLeft } of items) {
     // ostatnia bramka kaszubska (11.12.2026) – niezależnie od wyboru wyżej: nic niekaszubskiego nie wychodzi
     if (!isPublishable(ev, cfg.publishMinScore)) { stats.blocked_non_kashubian_at_send = (stats.blocked_non_kashubian_at_send || 0) + 1; log.warn(`Zablokowane (niekaszubskie, ocena ${ev.kashubian_score || 0}): „${ev.title}” [${kind}]`); continue; }
+    if (kind === 'main' && !contest.contestWindowOpen(ev, today)) { stats.contests_held_at_send = (stats.contests_held_at_send || 0) + 1; log.info(`Konkurs poza oknem 60 dni – zapowiedź od ${contest.contestWindowOpens(ev.start_date)}: „${ev.title}”`); continue; }
     if (kind === 'main') {
       const again = findPublishedDuplicate(ev, await db.publishedForDedupe());
       if (again) {

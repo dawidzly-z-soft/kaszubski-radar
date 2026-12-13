@@ -73,6 +73,8 @@ function digestPlan(kind, now) {
 }
 
 // ------------------------------------------------------------------ dane
+/** KONKURSY (13.12.2026): w przeglądach tylko konkursy w tym samym oknie co zapowiedzi – do 60 dni od dnia publikacji przeglądu. */
+function contestInWindow(e, today) { return e.category !== 'konkursy' || contest.contestWindowOpen(e, today); }
 function eligible(e, from, to) {
   return !!e && OK_STATUS.has(e.status) && (e.event_status_src || 'scheduled') === 'scheduled'
     && e.start_date >= from && e.start_date <= to && !!e.title && !!e.town;
@@ -91,16 +93,16 @@ function dedupe(list) {
 const CATS_GOOD = new Set(['muzyka', 'sztuka', 'literatura', 'warsztaty', 'rodzina', 'festyny', 'kulinaria', 'nauka', 'konkursy']);
 function zeroQuality(e) { return (e.start_time ? 3 : 0) + (e.venue ? 2 : 0) + (CATS_GOOD.has(e.category) ? 1 : 0); }
 
-function selectWeekend(events, { from, to, max = 8, minItems = 4 }) {
+function selectWeekend(events, { from, to, today = from, max = 8, minItems = 4 }) {
   // 11.12.2026: w przeglądach TYLKO wydarzenia kaszubskie (ocena ≥ MIN_PUBLISH_SCORE); sekcji „Poza kaszubskim kręgiem” już nie ma, niekaszubskich nie dopełniamy
-  const pool = events.filter(e => eligible(e, from, to));
+  const pool = events.filter(e => eligible(e, from, to) && contestInWindow(e, today));
   const kasAll = dedupe(pool.filter(e => isPublishable(e)).sort(byRank));
   const kas = kasAll.slice(0, max);
   return { kas: kas.slice().sort(byChrono), extra: [], pool_kas: kasAll.length, pool_all: pool.length };
 }
 
-function selectMonth(events, { from, to, max = 14 }) {
-  const pool = events.filter(e => eligible(e, from, to) && isPublishable(e));
+function selectMonth(events, { from, to, today = from, max = 14 }) {
+  const pool = events.filter(e => eligible(e, from, to) && isPublishable(e) && contestInWindow(e, today));
   const ranked = dedupe(pool.slice().sort(byRank));
   const items = ranked.slice(0, max).sort(byChrono);
   const dotDays = [...new Set(pool.map(e => ymd(e.start_date).d))].sort((a, b) => a - b);

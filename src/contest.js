@@ -52,4 +52,15 @@ function contestFromExtracted(f) {
   return Object.values(out).some(Boolean) ? out : null;
 }
 
-module.exports = { CONTEST_RE, RESULTS_RE, PRIZE_RE, isContest, isContestLike, isResultsAnnouncement, stripPrizeSentences, hasPrizeWords, contestDetails, contestFromExtracted };
+/** Okno zapowiedzi konkursu (decyzja właściciela 13.12.2026): post o konkursie wychodzi najwcześniej 60 dni przed dniem konkursu/finału. */
+const CONTEST_WINDOW_DAYS = 60;
+function addDaysIso(iso, n) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+/** Pierwszy dzień, w którym wolno opublikować zapowiedź konkursu. */
+function contestWindowOpens(startDate) { return addDaysIso(startDate, -CONTEST_WINDOW_DAYS); }
+/** Czy konkurs jest już w oknie zapowiedzi (≤ 60 dni do start_date). Inne kategorie: zawsze true. */
+function contestWindowOpen(e, today) {
+  if (!e || e.category !== 'konkursy') return true;
+  return !!e.start_date && e.start_date <= addDaysIso(today, CONTEST_WINDOW_DAYS);
+}
+
+module.exports = { CONTEST_WINDOW_DAYS, contestWindowOpens, contestWindowOpen, CONTEST_RE, RESULTS_RE, PRIZE_RE, isContest, isContestLike, isResultsAnnouncement, stripPrizeSentences, hasPrizeWords, contestDetails, contestFromExtracted };

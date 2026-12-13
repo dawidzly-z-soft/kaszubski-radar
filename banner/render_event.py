@@ -128,8 +128,18 @@ def reminder_when(days_left):
 CONTEST_ACCENT = (15, 118, 110)   # KONKURSY (13.12.2026): własny kolor akcentu – ciemny morski turkus, odróżnia się od pomarańczu pozostałych kategorii
 
 
+CONTEST_TITLE_RE = re.compile(r'\bkonkurs\w*|\bdyktand\w*|recytator\w*|recytatorsk\w*|\bturniej\w*|\bplebiscyt\w*|\bolimpiad\w*', re.I)
+RESULTS_TITLE_RE = re.compile(r'wynik\w*|laureat\w*|rozstrzygni\w*|werdykt\w*|zwyci[eę]zc\w*|wr[eę]czeni\w*|podzi[eę]kowanie dla uczestnik', re.I)
+
+
 def is_contest(ev):
-    return str(ev.get('category') or '').strip().lower() == 'konkursy'
+    if str(ev.get('category') or '').strip().lower() == 'konkursy':
+        return True
+    # konkursy opublikowane przed wprowadzeniem kategorii (np. 74f097b6, 0bd02082) mają starą kategorię – przypomnienie i tak w stylu konkursu
+    if str(ev.get('category') or '').strip().lower() == 'sport':
+        return False
+    t = str(ev.get('title') or '') + ' ' + str(ev.get('event_type') or '')
+    return bool(CONTEST_TITLE_RE.search(t)) and not RESULTS_TITLE_RE.search(t)
 
 
 def label_for(ev, kind, days_left):

@@ -127,13 +127,13 @@ function makeShortener(ctx) {
 // ------------------------------------------------------------------ przebieg jednego przeglądu
 async function buildDigest(kind, events, period, cfg, outDir, ctx = {}) {
   if (kind === 'weekend') {
-    const sel = D.selectWeekend(events, { from: period.from, to: period.to, max: cfg.digestWeekendMax });
+    const sel = D.selectWeekend(events, { from: period.from, to: period.to, today: period.today, max: cfg.digestWeekendMax });
     if (sel.kas.length < cfg.digestWeekendMinKashubian) return { skip: `za mało wydarzeń kaszubskich (${sel.kas.length} < ${cfg.digestWeekendMinKashubian}); w bazie w tym zakresie: ${sel.pool_all}`, sel };
     const all = sel.kas.concat(sel.extra);
     await applyDisplayTitles(all, ctx);
     return { sel, items: all, message: D.composeWeekendText({ kas: sel.kas, extra: sel.extra, period }), spec: D.weekendSpec({ kas: sel.kas, extra: sel.extra, period }, outDir) };
   }
-  const sel = D.selectMonth(events, { from: period.from, to: period.to, max: cfg.digestMonthMax });
+  const sel = D.selectMonth(events, { from: period.from, to: period.to, today: period.today, max: cfg.digestMonthMax });
   if (sel.items.length < cfg.digestMonthMinItems) return { skip: `za mało wydarzeń kaszubskich w miesiącu (${sel.items.length} < ${cfg.digestMonthMinItems})`, sel };
   await applyDisplayTitles(sel.items, ctx);
   return { sel, items: sel.items, message: D.composeMonthText({ items: sel.items, period }), spec: D.monthSpec(sel, period, outDir) };
@@ -146,6 +146,7 @@ async function runOne(kind, ctx, now, fetchFn) {
   res.window = plan.reason; res.period = plan.period;
   if (!plan.inWindow) { res.reason = plan.reason; return res; }
   const { period } = plan;
+  period.today = now.date;   // dzień publikacji przeglądu – punkt odniesienia okna 60 dni dla konkursów
   // 1. idempotencja – już zajęte / opublikowane?
   const existing = await db.getDigest(kind, period.key);
   if (existing && existing.status !== 'failed') { res.reason = `okres ${period.key} już ma wpis: ${existing.status}${existing.fb_post_id ? ' (post ' + existing.fb_post_id + ')' : ''}`; return res; }

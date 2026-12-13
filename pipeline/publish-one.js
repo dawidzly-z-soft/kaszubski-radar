@@ -16,6 +16,7 @@ const { setSecrets, log } = require('./lib/log');
 const { SupabaseDb, todayWarsaw } = require('./lib/db');
 const { composePost, validateCopy, hashtags } = require('../src/compose');
 const { isPublishable } = require('../src/kashubian');
+const contest = require('../src/contest');
 const { generateBanner } = require('../banner/generate-banner');
 const { graphPublishPhoto } = require('./lib/publish');
 
@@ -31,6 +32,7 @@ const { graphPublishPhoto } = require('./lib/publish');
   if (!isPublishable(ev, cfg.publishMinScore)) throw new Error(`wydarzenie niekaszubskie (ocena ${ev.kashubian_score || 0} < ${cfg.publishMinScore}) – Radar publikuje wyłącznie wydarzenia kaszubskie`);
   if (ev.status !== 'verified') throw new Error('wydarzenie nie ma statusu verified: ' + ev.status);
   if (ev.start_date < todayWarsaw()) throw new Error('wydarzenie przeszłe');
+  if (pub.kind === 'main' && !contest.contestWindowOpen(ev, todayWarsaw())) throw new Error(`konkurs poza oknem 60 dni – zapowiedź najwcześniej ${contest.contestWindowOpens(ev.start_date)}`);
   if (pub.status === 'published' || pub.fb_post_id) throw new Error('ten szkic jest już opublikowany: ' + pub.fb_post_id);
   if (get('--tickets')) { ev.tickets_info = get('--tickets'); ev.price_text = null; }
   const copy = { title: get('--title'), description: get('--description'), cta: get('--cta') };
