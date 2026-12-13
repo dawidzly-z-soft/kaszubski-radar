@@ -43,7 +43,29 @@ const DATE_RE = /\b\d{1,2}[.\/\-]\d{1,2}([.\/\-]\d{2,4})?\b|\b\d{4}-\d{2}-\d{2}\
 function navUrl(u) {
   try { const p = new URL(u).pathname.replace(/\/+$/, ''); const segs = p.split('/').filter(Boolean); return segs.length <= 1 && !/\d/.test(p); } catch { return true; }
 }
+/**
+ * Kalendarze, w których tytuł wpisu zaczyna się od daty z adresu podstrony (np. KCK Kosakowo: „2025-12-19 Etiuda Świąteczna …”,
+ * choć wydarzenie jest 19 grudnia 2026 – stary adres zostaje po skopiowaniu wpisu). Data z adresu bywa błędna, więc Grok wziąłby
+ * ją za przeszłą. Jeśli w kilku następnych liniach jest wyświetlana data wydarzenia („19 gru 2026”), ona wygrywa.
+ */
+const PL_MON = { sty: 1, lut: 2, mar: 3, kwi: 4, maj: 5, cze: 6, lip: 7, sie: 8, wrz: 9, 'paź': 10, paz: 10, lis: 11, gru: 12 };
+function fixLeadingSlugDates(text) {
+  const lines = String(text).split('\n');
+  const lead = /^(\d{4})-(\d{2})-(\d{2})(\s+\S.*)$/;
+  const shown = /^(\d{1,2})\s+(sty|lut|mar|kwi|maj|cze|lip|sie|wrz|paź|paz|lis|gru)\S*\s+(\d{4})\s*$/i;
+  for (let i = 0; i < lines.length; i++) {
+    const m = lead.exec(lines[i]); if (!m || !/\[https?:[^\]]+\]/.test(m[4])) continue;
+    for (let k = i + 1; k <= i + 8 && k < lines.length && !lead.test(lines[k]); k++) {
+      const s = shown.exec(lines[k].trim()); if (!s) continue;
+      const iso = `${s[3]}-${String(PL_MON[s[2].toLowerCase()]).padStart(2, '0')}-${s[1].padStart(2, '0')}`;
+      if (iso !== `${m[1]}-${m[2]}-${m[3]}`) lines[i] = `${iso}${m[4]} (data z adresu podstrony ${m[1]}-${m[2]}-${m[3]} jest nieaktualna – obowiązuje ${iso})`;
+      break;
+    }
+  }
+  return lines.join('\n');
+}
 function slimText(text, limit) {
+  text = fixLeadingSlugDates(text);
   const seen = new Set(); const lines = [];
   for (let l of text.split('\n')) {
     l = l.replace(/\s+/g, ' ').trim();
@@ -216,4 +238,4 @@ async function fetchSource(src, cfg) {
   }
 }
 
-module.exports = { wantsBotUa, fetchSource, fetchText, fetchPage, fetchZkpPage, htmlToText, slimText, sha256, isChallengePage, requestHeaders };
+module.exports = { fixLeadingSlugDates, wantsBotUa, fetchSource, fetchText, fetchPage, fetchZkpPage, htmlToText, slimText, sha256, isChallengePage, requestHeaders };

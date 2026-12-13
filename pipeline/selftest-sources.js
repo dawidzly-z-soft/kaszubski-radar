@@ -54,4 +54,18 @@ ok('SS-21: adres kanału RSS/API nie jest linkiem posta (wraca strona źródła)
   for (const u of ['https://krokowa.pl/rss/aktualnosci_pl.xml', 'https://zkprumia.pl/feed/', 'https://x.pl/?feed=rss2', 'https://api.kaszubi.osadmin.pl/api/portal/event/list']) assert.ok(isFeedUrl(u), u);
   for (const u of ['https://krokowa.pl/aktualnosci/337-jarmark.html', 'https://kaszubi.pl/events/view/roza', 'https://gok.luzino.eu/koncert-noworoczny/']) assert.ok(!isFeedUrl(u), u);
 });
+ok('SS-31: KCK Kosakowo – data wyświetlana przy wpisie wygrywa z datą w adresie podstrony (2025-12-19 → 2026-12-19)', () => {
+  const { fixLeadingSlugDates, slimText } = require('./lib/fetch');
+  const raw = ['grudzień 2026', '2025-12-19 Etiuda Świąteczna [https://kulturakosakowo.pl/wydarzenie/2025-12-19-etiuda/]', 'Spektakl odbędzie się 19 grudnia 2026 roku o godz. 11:00.', '19 gru 2026', 'Pokaż szczegóły',
+    '2016-12-16 W głowie się nie mieści [https://kulturakosakowo.pl/wydarzenie/2016-12-16-w-glowie/]', 'Spektakl 16 grudnia 2026 roku.', '16 gru 2026',
+    '2026-12-12 Spotkanie Piernikowe [https://kulturakosakowo.pl/wydarzenie/2026-12-12-spotkanie/] Expired', 'Spotkanie 12 grudnia 2026.', '12 gru 2026',
+    '2026-05-01 Wpis bez daty wyświetlanej [https://x.pl/2026-05-01-a/]', 'Opis.'].join('\n');
+  const out = fixLeadingSlugDates(raw).split('\n');
+  assert.ok(out[1].startsWith('2026-12-19 Etiuda Świąteczna'), out[1]);
+  assert.ok(out[1].includes('https://kulturakosakowo.pl/wydarzenie/2025-12-19-etiuda/'), 'adres podstrony bez zmian');
+  assert.ok(out[5].startsWith('2026-12-16 W głowie'), out[5]);
+  assert.strictEqual(out[8], raw.split('\n')[8], 'zgodna data – bez zmian');
+  assert.strictEqual(out[11], raw.split('\n')[11], 'brak daty wyświetlanej – bez zmian');
+  assert.ok(slimText(raw, 5000).includes('2026-12-19 Etiuda'));
+});
 console.log('sources selftest OK –', n, 'testów');
