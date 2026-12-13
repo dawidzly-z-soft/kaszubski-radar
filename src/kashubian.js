@@ -101,4 +101,51 @@ const MIN_PUBLISH_SCORE = 2;
 /** Czy wydarzenie wolno publikować (ocena kaszubskości ≥ min)? */
 function isPublishable(e, min = MIN_PUBLISH_SCORE) { return ((e && e.kashubian_score) || 0) >= min; }
 
-module.exports = { kashubianScore, isCoreSource, TOWNS, MIN_PUBLISH_SCORE, isPublishable };
+/**
+ * BRAMKA ZATWIERDZANIA (decyzja właściciela 13.12.2026): automatycznie publikujemy TYLKO wydarzenia z oceną 3 (wyraźnie kaszubskie).
+ * Ocena 2 albo niejednoznaczne uzasadnienie → stan „czeka na zgodę” (flaga verification.approval.state = 'awaiting'); ocena 0–1 → blokada.
+ * Zgoda właściciela: verification.approval.state = 'approved' (wtedy ocena ≥ 2 przechodzi); odmowa: 'rejected' (blokada).
+ * Stan trzymamy we fladze w verification (jsonb), a nie w nowym statusie – bez migracji typu enum.
+ */
+const AUTO_PUBLISH_SCORE = 3;
+const APPROVAL_AWAITING = 'awaiting', APPROVAL_APPROVED = 'approved', APPROVAL_REJECTED = 'rejected';
+
+function approvalOf(e) { const a = e && e.verification && e.verification.approval; return a && typeof a === 'object' ? a : null; }
+function approvalState(e) { const a = approvalOf(e); return a ? a.state || null : null; }
+function isApproved(e) { return approvalState(e) === APPROVAL_APPROVED; }
+function isApprovalRejected(e) { return approvalState(e) === APPROVAL_REJECTED; }
+
+/** Niejednoznaczne uzasadnienie: ocena ≥ 2 oparta na źródle/kontekście, gdy model ocenił wydarzenie niżej (< 2) albo nie potwierdził wzmianki. */
+function isAmbiguousReason(e) {
+  const r = String((e && e.kashubian_reason) || '');
+  if (/bez potwierdzenia modelu/.test(r)) return true;
+  const m = /(?:^|;)\s*model:\s*(\d)/.exec(r);
+  return !!m && Number(m[1]) < 2;
+}
+
+/** Czy wydarzenie wymaga zgody właściciela przed publikacją (ocena 2 albo niejednoznaczne uzasadnienie), o ile nie ma decyzji? */
+function needsApproval(e) {
+  const s = (e && e.kashubian_score) || 0;
+  if (s < MIN_PUBLISH_SCORE) return false;
+  if (isApproved(e) || isApprovalRejected(e)) return false;
+  return s < AUTO_PUBLISH_SCORE || isAmbiguousReason(e);
+}
+
+/** Czy wydarzenie wolno opublikować automatycznie (post główny, przeglądy, kalendarz, publish-one): ocena ≥ 2, brak odmowy, ocena 3 bez niejednoznaczności albo zgoda właściciela. */
+function canAutoPublish(e, min = MIN_PUBLISH_SCORE) {
+  if (!isPublishable(e, min) || isApprovalRejected(e)) return false;
+  if (isApproved(e)) return true;
+  return !needsApproval(e);
+}
+
+/** Powód wstrzymania (do listy dla właściciela). */
+function holdReason(e) {
+  const s = (e && e.kashubian_score) || 0;
+  const parts = [];
+  if (s < AUTO_PUBLISH_SCORE) parts.push(`ocena kaszubskości ${s} (automatycznie tylko 3)`);
+  if (isAmbiguousReason(e)) parts.push('niejednoznaczne uzasadnienie oceny');
+  return parts.join('; ') || 'czeka na zgodę';
+}
+
+module.exports = { kashubianScore, isCoreSource, TOWNS, MIN_PUBLISH_SCORE, isPublishable, AUTO_PUBLISH_SCORE, APPROVAL_AWAITING, APPROVAL_APPROVED, APPROVAL_REJECTED,
+  approvalOf, approvalState, isApproved, isApprovalRejected, isAmbiguousReason, needsApproval, canAutoPublish, holdReason };

@@ -7,7 +7,7 @@
 const fs = require('fs');
 const crypto = require('crypto');
 
-const EVENT_COLS = 'id,fingerprint,title,event_type,category,start_date,start_time,end_date,town,venue,subregion,tickets_info,price_text,organizer,official_url,event_status_src,status,verification,confidence,importance,main_published_at,reminder_due_date,reminder_published_at,kashubian_score,early_reminder_published_at';
+const EVENT_COLS = 'id,fingerprint,title,event_type,category,start_date,start_time,end_date,town,venue,subregion,tickets_info,price_text,organizer,official_url,event_status_src,status,verification,confidence,importance,main_published_at,reminder_due_date,reminder_published_at,kashubian_score,early_reminder_published_at,kashubian_reason';
 
 function todayWarsaw() { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date()); }
 function shiftDate(iso, days) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); }

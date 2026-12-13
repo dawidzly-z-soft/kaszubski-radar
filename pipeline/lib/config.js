@@ -103,7 +103,7 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     slotFrom: hm(env.SLOT_FROM, '08:00'), slotTo: hm(env.SLOT_TO, '21:00'), slotStepMin: num(env.SLOT_STEP_MIN, 60),   // sloty crona: co godzinę 08:00–21:00 (14 przebiegów publikujących)
     postWindowFrom: hm(env.POST_WINDOW_FROM, '07:30'), postWindowTo: hm(env.POST_WINDOW_TO, '22:30'),                    // poza oknem (noc) nic nie wychodzi; dry-run nie jest ograniczony
     postGapSeconds: num(env.POST_GAP_SECONDS, 120),                // odstęp między kolejnymi postami wewnątrz jednego przebiegu (tylko przy prawdziwej publikacji)
-    runMaxMinutes: num(env.RUN_MAX_MINUTES, 25),                   // budżet czasu publikacji w jednym przebiegu; reszta czeka na następny slot (najpierw przypomnienia)
+    runMaxMinutes: num(env.RUN_MAX_MINUTES, 0),                    // budżet czasu publikacji w jednym przebiegu; 0 = bez limitu (13.12.2026: brak ograniczeń publikowania); >0 = reszta czeka na następny slot
     kashubianStrongScore: num(env.KASHUBIAN_STRONG_SCORE, 2),      // od tej oceny: wszystko wychodzi od razu w najbliższym slocie (co godzinę); ocena niższa (1) – równomiernie do końca dnia
     ignorePostWindow: bool(env.IGNORE_POST_WINDOW, false),         // tylko testy
     nowMinutes: env.NOW_MINUTES ? Number(env.NOW_MINUTES) : undefined, // tylko testy: udawana godzina (minuty od północy)

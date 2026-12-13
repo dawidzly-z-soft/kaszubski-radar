@@ -15,7 +15,7 @@ const { loadConfig } = require('./lib/config');
 const { setSecrets, log } = require('./lib/log');
 const { SupabaseDb, todayWarsaw } = require('./lib/db');
 const { composePost, validateCopy, hashtags } = require('../src/compose');
-const { isPublishable } = require('../src/kashubian');
+const { isPublishable, canAutoPublish, holdReason } = require('../src/kashubian');
 const contest = require('../src/contest');
 const { generateBanner } = require('../banner/generate-banner');
 const { graphPublishPhoto } = require('./lib/publish');
@@ -31,6 +31,8 @@ const { graphPublishPhoto } = require('./lib/publish');
   const ev = pub.events;
   if (!isPublishable(ev, cfg.publishMinScore)) throw new Error(`wydarzenie niekaszubskie (ocena ${ev.kashubian_score || 0} < ${cfg.publishMinScore}) – Radar publikuje wyłącznie wydarzenia kaszubskie`);
   if (ev.status !== 'verified') throw new Error('wydarzenie nie ma statusu verified: ' + ev.status);
+  // bramka zatwierdzania (13.12.2026): ocena 2 lub niejednoznaczne uzasadnienie wymaga zgody właściciela (pipeline/approvals.js approve)
+  if (pub.kind === 'main' && !canAutoPublish(ev, cfg.publishMinScore)) throw new Error(`wydarzenie czeka na zgodę właściciela lub zostało odrzucone (${holdReason(ev)}) – publikacja wstrzymana`);
   if (ev.start_date < todayWarsaw()) throw new Error('wydarzenie przeszłe');
   if (pub.kind === 'main' && !contest.contestWindowOpen(ev, todayWarsaw())) throw new Error(`konkurs poza oknem 60 dni – zapowiedź najwcześniej ${contest.contestWindowOpens(ev.start_date)}`);
   if (pub.status === 'published' || pub.fb_post_id) throw new Error('ten szkic jest już opublikowany: ' + pub.fb_post_id);

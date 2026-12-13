@@ -54,20 +54,20 @@ const ev = (id, o) => ({ id, status: 'verified', event_status_src: 'scheduled', 
   ];
   await ok('selectWeekend (11.12.2026): tylko ocena ≥ 2, zakres dat, kolejność 3→2, ocena 0–1 NIGDY nie trafia do przeglądu (brak wypełniania)', () => {
     const s = D.selectWeekend(pool, { from: base, to: '2026-12-13' });
-    assert.deepStrictEqual(s.kas.map(e => e.id), ['k3', 'k2']);                                                    // chronologicznie: 11.12, 12.12
+    assert.deepStrictEqual(s.kas.map(e => e.id), ['k3']);   // 13.12.2026: ocena 2 (k2) czeka na zgodę właściciela                                                    // chronologicznie: 11.12, 12.12
     assert.deepStrictEqual(s.extra, []);                                                                           // żadnych „Poza kaszubskim kręgiem”
     assert.ok(!s.kas.some(e => ['k1a', 'k1dup', 'z1', 'z2', 'rej', 'rev', 'cancel', 'out'].includes(e.id)));
   });
   await ok('selectWeekend: limit max, tylko ocena ≥ 2', () => {
     const many = Array.from({ length: 12 }, (_, i) => ev('m' + i, { title: 'Wydarzenie numer ' + i + ' ' + 'abcdefghijkl'.slice(i), town: 'Miejscowość' + i, start_date: '2026-12-12', kashubian_score: 1 + (i % 3) }));
     const s = D.selectWeekend(many.concat(pool.filter(e => e.kashubian_score === 0)), { from: base, to: '2026-12-13', max: 8 });
-    assert.strictEqual(s.kas.length, 8); assert.strictEqual(s.extra.length, 0);
-    assert.ok(s.kas.every(e => e.kashubian_score >= 2));
+    assert.strictEqual(s.kas.length, 4); assert.strictEqual(s.extra.length, 0);   // z 12 wydarzeń ocen 1/2/3 zostają 4 z oceną 3 (ocena 2 czeka na zgodę)
+    assert.ok(s.kas.every(e => e.kashubian_score === 3));
   });
   await ok('selectMonth: tylko ocena ≥ 2, dni z kropkami z całej puli kaszubskiej, max', () => {
     const s = D.selectMonth(pool, { from: '2026-12-01', to: '2026-12-31', max: 2 });
-    assert.strictEqual(s.items.length, 2); assert.deepStrictEqual(s.items.map(e => e.id), ['k3', 'out']);   // oceny 3 przed 2
-    assert.deepStrictEqual(s.dot_days, [11, 12, 14]);                                                         // 13.12 miał tylko ocenę 1
+    assert.strictEqual(s.items.length, 2); assert.deepStrictEqual(s.items.map(e => e.id), ['k3', 'out']);   // tylko ocena 3
+    assert.deepStrictEqual(s.dot_days, [11, 14]);                                                         // 12.12 miał tylko ocenę 2 (czeka na zgodę), 13.12 tylko ocenę 1                                                         // 13.12 miał tylko ocenę 1
   });
 
   // ---------- tytuły
@@ -130,7 +130,7 @@ const ev = (id, o) => ({ id, status: 'verified', event_status_src: 'scheduled', 
     assert.ok(feed[0].text.includes('attached_media%5B0%5D') && feed[0].text.includes('attached_media%5B' + (photos.length - 1) + '%5D'));
     assert.ok(decodeURIComponent(feed[0].body.get('message')).endsWith(SUPPORT_LINE));
     assert.ok(!f.calls.some(c => /pin/i.test(c.text)) && !f.calls.some(c => c.method === 'POST' && /777_999$/.test(c.url)), 'weekend nie jest przypinany');
-    const d = db.digests[0]; assert.strictEqual(d.status, 'published'); assert.strictEqual(d.fb_post_id, '777_999'); assert.strictEqual(d.period_key, '2026-12-11'); assert.strictEqual(d.item_count, 2);   // k3 + k2 (bez ocen 0–1, bez wypełniania)
+    const d = db.digests[0]; assert.strictEqual(d.status, 'published'); assert.strictEqual(d.fb_post_id, '777_999'); assert.strictEqual(d.period_key, '2026-12-11'); assert.strictEqual(d.item_count, 1);   // tylko k3 (k2 = ocena 2 czeka na zgodę) (bez ocen 0–1, bez wypełniania)
     // token nigdy w URL
     assert.ok(f.calls.every(c => !c.url.includes(TOKEN)));
   });
@@ -191,7 +191,7 @@ const ev = (id, o) => ({ id, status: 'verified', event_status_src: 'scheduled', 
     assert.strictEqual(r[0].status, 'dry-run'); assert.ok(r[0].files.length >= 2 && r[0].files.every(p => fs.existsSync(p)));
     assert.strictEqual(f.calls.length, 0); assert.strictEqual((db.digests || []).length, 0);
   });
-  const monthEv = Array.from({ length: 5 }, (_, i) => ev('mo' + i, { title: 'Wydarzenie styczniowe ' + ['alfa', 'beta', 'gamma', 'delta', 'epsilon'][i], town: 'Miasto' + i, start_date: `2027-01-${String(5 + i * 3).padStart(2, '0')}`, kashubian_score: 2 }));
+  const monthEv = Array.from({ length: 5 }, (_, i) => ev('mo' + i, { title: 'Wydarzenie styczniowe ' + ['alfa', 'beta', 'gamma', 'delta', 'epsilon'][i], town: 'Miasto' + i, start_date: `2027-01-${String(5 + i * 3).padStart(2, '0')}`, kashubian_score: 3 }));
   await ok('kalendarz: 1 slajd+, post z linią wsparcia, próba przypięcia (Graph przyjmuje) → pinned=true', async () => {
     const db = mkDb(monthEv), f = mkFetch();
     const r = await runDigests({ cfg: mkCfg({}, '2027-01-01T09:00', 'month'), db }, f);

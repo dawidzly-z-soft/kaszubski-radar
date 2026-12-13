@@ -19,7 +19,7 @@ const { shiftDate } = require('./db');
 const { plain } = require('../../src/normalize');
 const { snippetAround } = require('./events');
 const { findPublishedDuplicate } = require('../../src/dedupe');
-const { isPublishable } = require('../../src/kashubian');
+const { isPublishable, canAutoPublish, needsApproval, holdReason, isApprovalRejected } = require('../../src/kashubian');
 const contest = require('../../src/contest');
 
 const CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie/i;
@@ -131,12 +131,20 @@ async function runPublishing(ctx, opts = {}) {
   // 1. stan dnia. ZASADY (decyzja właściciela 11.12.2026): BRAK górnego limitu postów (ani na przebieg, ani na dobę), MINIMUM MIN_POSTS_PER_DAY (12)
   //    wszystkich postów dziennie (główne + przypomnienia + przeglądy). Wydarzenia mocno kaszubskie (ocena ≥ 2) i przypomnienia wychodzą od razu
   //    (najbliższy slot, co godzinę), ocena 1 – równomiernie do końca dnia (nic nie zalega), a niekaszubskie z regionu tylko jako uzupełnienie tempa do minimum.
-  let queue = remindersOnly ? [] : await db.publishQueue(400);
+  let queue = remindersOnly ? [] : await db.publishQueue(5000);
   // BRAMKA KASZUBSKA (decyzja właściciela 11.12.2026): publikujemy WYŁĄCZNIE wydarzenia z oceną kaszubskości ≥ publishMinScore (2), w każdej kategorii.
   // Pozostałe zostają w bazie bez zmian (nic nie kasujemy), tylko nie trafiają do publikacji – ani jako post główny, ani jako przypomnienie, ani w przeglądach.
   const blockedNonKas = queue.filter(e => !isPublishable(e, cfg.publishMinScore));
   queue = queue.filter(e => isPublishable(e, cfg.publishMinScore));
   stats.blocked_non_kashubian = blockedNonKas.length;
+  // BRAMKA ZATWIERDZANIA (13.12.2026): automatycznie wychodzą tylko wydarzenia z oceną 3; ocena 2 lub niejednoznaczne uzasadnienie czeka na zgodę
+  // właściciela (pipeline/approvals.js). Wstrzymane nie liczą się do kolejki ani do minimum postów i nigdy nie dopełniają MIN_POSTS_PER_DAY.
+  const awaiting = queue.filter(e => !canAutoPublish(e, cfg.publishMinScore) && !isApprovalRejected(e));   // odmowa właściciela = blokada, nie „czeka”
+  stats.approval_rejected = queue.filter(e => isApprovalRejected(e)).length;
+  queue = queue.filter(e => canAutoPublish(e, cfg.publishMinScore));
+  stats.awaiting_approval = awaiting.map(e => ({ id: e.id, title: e.title, start_date: e.start_date, town: e.town, score: e.kashubian_score || 0, reason: holdReason(e) }));
+  if (awaiting.length) log.info(`Czeka na zgodę właściciela (ocena 2 / niejednoznaczne): ${awaiting.length} – ${awaiting.map(e => `„${e.title}”`).join('; ')}. Lista: node pipeline/approvals.js list`);
+  await markAwaiting(db, awaiting, cfg);
   stats.queue_size = queue.length;
   const startOfDay = warsawTime(today, '00:00').toISOString();
   const todays = await db.publishedSince(startOfDay); // [{category, town}] postów głównych opublikowanych/zaplanowanych dziś
@@ -259,6 +267,8 @@ async function runPublishing(ctx, opts = {}) {
   // 4. dla każdego: walidacja tekstu → treść posta → baner → publikacja / „would publish”
   for (const { ev, kind, slot, daysLeft } of items) {
     // ostatnia bramka kaszubska (11.12.2026) – niezależnie od wyboru wyżej: nic niekaszubskiego nie wychodzi
+    // bramka zatwierdzania przed wysłaniem: post główny tylko z oceną 3 lub zgodą właściciela (przypomnienia dotyczą wydarzeń już opublikowanych – bez zmian)
+    if (kind === 'main' && !canAutoPublish(ev, cfg.publishMinScore)) { stats.awaiting_approval_at_send = (stats.awaiting_approval_at_send || 0) + 1; log.warn(`Wstrzymane do zgody właściciela (ocena ${ev.kashubian_score || 0}): „${ev.title}” [${kind}]`); continue; }
     if (!isPublishable(ev, cfg.publishMinScore)) { stats.blocked_non_kashubian_at_send = (stats.blocked_non_kashubian_at_send || 0) + 1; log.warn(`Zablokowane (niekaszubskie, ocena ${ev.kashubian_score || 0}): „${ev.title}” [${kind}]`); continue; }
     if (kind === 'main' && !contest.contestWindowOpen(ev, today)) { stats.contests_held_at_send = (stats.contests_held_at_send || 0) + 1; log.info(`Konkurs poza oknem 60 dni – zapowiedź od ${contest.contestWindowOpens(ev.start_date)}: „${ev.title}”`); continue; }
     if (kind === 'main') {
@@ -322,7 +332,8 @@ async function runPublishing(ctx, opts = {}) {
     // odstęp między kolejnymi postami w jednym przebiegu + budżet czasu przebiegu (reszta – w następnym slocie; przypomnienia idą pierwsze)
     if (sentReal > 0) {
       const gapMs = cfg.postGapSeconds * 1000;
-      if (Date.now() - tStart + gapMs > cfg.runMaxMinutes * 60000) { stats.postponed_by_time = (stats.postponed_by_time || 0) + 1; log.info(`Budżet czasu przebiegu (${cfg.runMaxMinutes} min) – „${ev.title}” [${kind}] czeka na następny slot.`); continue; }
+      // 13.12.2026: brak ograniczeń liczby postów – budżet czasu przebiegu wyłączony (RUN_MAX_MINUTES=0 = bez limitu); zostaje odstęp POST_GAP_SECONDS i limit czasu zadania w Actions
+      if (cfg.runMaxMinutes > 0 && Date.now() - tStart + gapMs > cfg.runMaxMinutes * 60000) { stats.postponed_by_time = (stats.postponed_by_time || 0) + 1; log.info(`Budżet czasu przebiegu (${cfg.runMaxMinutes} min) – „${ev.title}” [${kind}] czeka na następny slot.`); continue; }
       await sleep(gapMs);
     }
     sentReal++;
@@ -340,6 +351,17 @@ async function runPublishing(ctx, opts = {}) {
       await db.upsertPublication({ ...pub, status: 'failed', last_error: e.message.slice(0, 1000) }).catch(() => {});
       await recordError(ctx, 'publish', `„${ev.title}”: ${e.message}`, { event_id: ev.id });
     }
+  }
+}
+
+/** Zapisuje flagę „czeka na zgodę” w verification.approval (tylko gdy jeszcze jej nie ma). Nic nie publikuje. */
+async function markAwaiting(db, list, cfg) {
+  for (const e of list) {
+    const v = e.verification || {};
+    if (v.approval && v.approval.state) continue;
+    const approval = { state: 'awaiting', since: new Date().toISOString(), reason: holdReason(e), score: e.kashubian_score || 0 };
+    e.verification = { ...v, approval };
+    if (e.id && db.updateEvent) await db.updateEvent(e.id, { verification: e.verification }).catch(err => log.warn('nie udało się oznaczyć „czeka na zgodę”: ' + err.message));
   }
 }
 

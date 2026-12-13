@@ -73,7 +73,7 @@ jobs:
       # profil kaszubski (opis w README_PL → „Profil kaszubski”)
       MIN_POSTS_PER_DAY: ${{ vars.MIN_POSTS_PER_DAY || '12' }}
       POST_GAP_SECONDS: ${{ vars.POST_GAP_SECONDS || '120' }}
-      RUN_MAX_MINUTES: ${{ vars.RUN_MAX_MINUTES || '25' }}
+      RUN_MAX_MINUTES: ${{ vars.RUN_MAX_MINUTES || '0' }}
       KASHUBIAN_SOURCE_SHARE: ${{ vars.KASHUBIAN_SOURCE_SHARE || '0.75' }}
       KASHUBIAN_RECHECK_HOURS: ${{ vars.KASHUBIAN_RECHECK_HOURS || '36' }}
       DISCOVERY_TOPICS: ${{ vars.DISCOVERY_TOPICS }}

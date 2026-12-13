@@ -9,7 +9,7 @@ const { plain } = require('./normalize');
 const { findPublishedDuplicate } = require('./dedupe');
 const { datePl, SUPPORT_LINE } = require('./compose');
 const { TICKETS_DEFAULT } = require('./verify');
-const { isPublishable } = require('./kashubian');
+const { isPublishable, canAutoPublish } = require('./kashubian');
 const contest = require('./contest');
 
 const OK_STATUS = new Set(['verified', 'published', 'reminded']);
@@ -96,13 +96,14 @@ function zeroQuality(e) { return (e.start_time ? 3 : 0) + (e.venue ? 2 : 0) + (C
 function selectWeekend(events, { from, to, today = from, max = 8, minItems = 4 }) {
   // 11.12.2026: w przeglądach TYLKO wydarzenia kaszubskie (ocena ≥ MIN_PUBLISH_SCORE); sekcji „Poza kaszubskim kręgiem” już nie ma, niekaszubskich nie dopełniamy
   const pool = events.filter(e => eligible(e, from, to) && contestInWindow(e, today));
-  const kasAll = dedupe(pool.filter(e => isPublishable(e)).sort(byRank));
+  // 13.12.2026: tylko ocena 3 lub zgoda właściciela; ocena 2 / niejednoznaczne czekają na zgodę
+  const kasAll = dedupe(pool.filter(e => canAutoPublish(e)).sort(byRank));
   const kas = kasAll.slice(0, max);
   return { kas: kas.slice().sort(byChrono), extra: [], pool_kas: kasAll.length, pool_all: pool.length };
 }
 
 function selectMonth(events, { from, to, today = from, max = 14 }) {
-  const pool = events.filter(e => eligible(e, from, to) && isPublishable(e) && contestInWindow(e, today));
+  const pool = events.filter(e => eligible(e, from, to) && canAutoPublish(e) && contestInWindow(e, today));   // kalendarz miesiąca: tylko ocena 3 lub zgoda właściciela (13.12.2026)
   const ranked = dedupe(pool.slice().sort(byRank));
   const items = ranked.slice(0, max).sort(byChrono);
   const dotDays = [...new Set(pool.map(e => ymd(e.start_date).d))].sort((a, b) => a - b);
