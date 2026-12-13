@@ -1,0 +1,4 @@
+{
+ "_opis": "Publiczne Strony Facebooka jako źródła wydarzeń. NIEAKTYWNE do czasu zatwierdzenia funkcji Meta „Page Public Content Access” (PPCA) dla aplikacji Kaszubski Radar BOT oraz ustawienia FB_PAGES_ENABLED=true. Wpisy: { \"id\": \"FB-001\", \"name\": \"Nazwa Strony\", \"page_id\": \"liczbowe ID Strony\", \"kashubian\": true, \"subregion\": \"Kaszuby\", \"priority\": 2, \"active\": true, \"notes\": \"...\" }. Tylko publiczne Strony (nie profile prywatne, nie grupy, nie wydarzenia FB). Szczegóły: docs/meta-ppca/PRZEWODNIK.md",
+ "pages": []
+}

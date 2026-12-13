@@ -63,6 +63,13 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
     metaPageId: pick('META_PAGE_ID'),
     metaPageToken: pick('META_PAGE_TOKEN'), // tylko ze zmiennej środowiskowej (GitHub secret) – nigdy z pliku lokalnego
 
+    // --- publiczne Strony Facebooka jako źródła (Graph API + Page Public Content Access) – DOMYŚLNIE WYŁĄCZONE ---
+    fbPagesEnabled: bool(env.FB_PAGES_ENABLED, false),
+    fbPagesToken: (env.FB_PAGES_ACCESS_TOKEN || '').trim() || undefined,   // token użytkownika systemowego; tylko ze zmiennej środowiskowej
+    fbPagesFile: env.FB_PAGES_FILE || path.join(ROOT, 'sources', 'fb_pages.json'),
+    fbPagesLimit: num(env.FB_PAGES_LIMIT, 25),                // ile ostatnich postów Strony (max 100 wg Graph API)
+    fbPagesMaxAgeDays: num(env.FB_PAGES_MAX_AGE_DAYS, 45),    // starsze posty pomijamy
+
     // --- xAI ---
     xaiKey: pick('XAI_API_KEY', 'xai_api_key'),
     xaiBase: env.XAI_BASE_URL || 'https://api.x.ai/v1',
@@ -133,7 +140,7 @@ function loadConfig(argv = process.argv.slice(2), env = process.env) {
   };
   // Publikacja wymaga jednocześnie: flagi, braku dry-run, bazy i obu danych Meta.
   cfg.canPublish = cfg.publishEnabled && !cfg.dryRun && !cfg.noDb && !!cfg.metaPageId && !!cfg.metaPageToken;
-  cfg.secrets = [cfg.xaiKey, cfg.metaPageToken, cfg.supabaseKey].filter(Boolean);
+  cfg.secrets = [cfg.xaiKey, cfg.metaPageToken, cfg.fbPagesToken, cfg.supabaseKey].filter(Boolean);
   return cfg;
 }
 

@@ -4,10 +4,11 @@
 const { loadConfig } = require('./lib/config');
 const { setSecrets } = require('./lib/log');
 const { SupabaseDb, catalogToSources } = require('./lib/db');
+const { loadFbPages, fbPageToSource } = require('./lib/fb-pages');
 (async () => {
   const cfg = loadConfig(['--dry-run']); setSecrets(cfg.secrets);
   const db = new SupabaseDb(cfg);
-  const cat = catalogToSources(cfg.sourcesFile);
+  const cat = catalogToSources(cfg.sourcesFile).concat(loadFbPages(cfg.fbPagesFile).map(fbPageToSource)); // Strony FB (sources/fb_pages.json) – domyślnie pusta lista
   const have = new Map(((await db.sb.from('sources').select('id,url,rss_url,kashubian,active,fetch_method').limit(2000)).data || []).map(r => [r.id, r]));
   let added = 0, changed = 0;
   for (const s of cat) {

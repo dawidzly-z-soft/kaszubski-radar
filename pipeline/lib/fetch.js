@@ -195,6 +195,7 @@ async function fetchZkpApi(src, cfg) {
 async function fetchSource(src, cfg) {
   try {
     if (src.fetch_method === 'zkp_api') return await fetchZkpApi(src, cfg);
+    if (src.fetch_method === 'fb_page') return await require('./fb-pages').fetchFbPage(src, cfg); // oficjalne Graph API (PPCA), domyślnie wyłączone
     if (src.fetch_method === 'wp_json') {
       const wp = await tryWordPress(src, cfg);
       if (wp) { const text = slimText(wp.text, cfg.pageTextLimit); return { ok: true, status: 200, text, hash: sha256(text), url: wp.endpoint }; }
