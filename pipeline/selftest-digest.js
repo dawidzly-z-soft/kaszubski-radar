@@ -1,4 +1,6 @@
 'use strict';
+// Przełącznik języka postów: domyślnie polski (POST_LANG nieustawione) → polska wersja testów sprzed 284120c; POST_LANG=csb → testy kaszubskie poniżej.
+if (!require('../src/lang').isCsb()) { require('./selftest-digest.pl.js'); return; }
 /** Testy offline przeglądów (bez sieci i bez Groka): okna, wybór, tekst, idempotencja, karuzela (Graph zamockowany), przypięcie. */
 const assert = require('assert');
 const fs = require('fs');

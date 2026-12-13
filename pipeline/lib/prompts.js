@@ -3,10 +3,14 @@
 const fs = require('fs');
 const path = require('path');
 
-const md = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'prompts.md'), 'utf8');
+const md = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'prompts-csb.md'), 'utf8');
 const blocks = md.split('System:\n```\n').slice(1).map(b => b.split('```')[0].trim());
 const SYS_EXTRACT = blocks[0];
-const SYS_COPY = blocks[1];
+const SYS_COPY_CSB = blocks[1];
+// Przełącznik języka postów (Dawid 13.12.2026 22:36): POST_LANG=csb → kaszubski prompt (docs/prompts-csb.md); domyślnie polski prompt (docs/prompts.md, jak przed 284120c).
+const CSB = require('../../src/lang').isCsb();
+const SYS_COPY_PL = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'prompts.md'), 'utf8').split('System:\n```\n').slice(1).map(b => b.split('```')[0].trim())[1];
+const SYS_COPY = CSB ? SYS_COPY_CSB : SYS_COPY_PL;
 
 const CATEGORIES = ['muzyka', 'literatura', 'sztuka', 'warsztaty', 'nauka', 'festyny', 'sport', 'rodzina', 'kaszuby', 'kulinaria', 'konkursy', 'inne'];
 const S = t => ({ type: [t, 'null'] });
@@ -45,11 +49,16 @@ Zasady bezwzględne:
 - Pola opisowe wypełniaj po polsku; kaszubskie nazwy i tytuły tylko dosłownie ze strony.
 Zwróć JSON zgodny ze schematem.`;
 
-const COPY_SCHEMA = {
+const COPY_SCHEMA_CSB = {
   type: 'object', additionalProperties: false, required: ['posts'],
   properties: { posts: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'title', 'description', 'cta', 'tickets', 'price', 'audience', 'apply'], properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, cta: { type: 'string' }, tickets: S('string'), price: S('string'), audience: S('string'), apply: S('string') } } } },
 };
-const SYS_COPY_BATCH = SYS_COPY + `
+const COPY_SCHEMA_PL = {
+  type: 'object', additionalProperties: false, required: ['posts'],
+  properties: { posts: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'title', 'description', 'cta'], properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, cta: { type: 'string' } } } } },
+};
+const COPY_SCHEMA = CSB ? COPY_SCHEMA_CSB : COPY_SCHEMA_PL;
+const SYS_COPY_BATCH_CSB = SYS_COPY + `
 Dostaniesz listę wydarzeń (JSON). Dla KAŻDEGO zwróć obiekt {"id", "title", "description", "cta", "tickets", "price", "audience", "apply"} z tym samym "id". Wszystkie pola PO KASZUBSKU.
 Pole wejściowe "translate" (jeśli jest) zawiera polskie teksty ze źródła (bilety, cena, dla kogo, jak się zgłosić). Przetłumacz je WIERNIE na kaszubski i zwróć w polach tickets / price / audience / apply (null, gdy brak w "translate"): niczego nie dodawaj ani nie pomijaj, zachowaj dokładnie liczby, godziny, ceny, nazwy własne, adresy e-mail i linki.
 Polsko→kaszubskie wzorce: się→sã, jest→je, dla→dlô, oraz→i, także→téż, wszystkich→wszëtczich, będzie→bãdze, będą→bãdą, więcej→wicy, wydarzenie→wëdarzenié, spotkanie→spòtkanié, koncert→kòncert, dzieci→dzecë, działalność→dzejanié, twórczość→twórstwò, zapraszamy→rôczimë, was→waji, źródło→zdrój, źródeł→zdrojów (nie „zdrzódłów”), link→lopk, tego linka→tègò lopkã (nie „lënk”), wolny→wòlny (np. „Wstãp wòlny”).
@@ -57,5 +66,12 @@ Opieraj się WYŁĄCZNIE na polach wpisu i fragmencie "context". Nie dopisuj prz
 Dla wpisów z "kind":"reminder" lub "reminder_early" pisz haczyk i CTA w pilniejszym tonie, ale NIE wstawiaj sam prefiksów „Za tidzéń”, „Witro”, „Dzysô”, „Za dwa dni” ani „Przypomnienie” – właściwą pilność doda system.
 Użyj „Zanim sã skùńczą” w CTA tylko gdy tickets_limited=true.
 KONKURS (category="konkursy"): "title" mówi, czym jest konkurs; "description" – dla kogo jest konkurs albo co obejmuje (tylko z danych); "cta" – wezwanie do sprawdzenia regulaminu lub zgłoszenia udziału, np. „👉 Przeczëtôj regùlamin kònkùrsu”. NIGDY nie pisz o nagrodach, wygranych, pieniądzach, bonach, voucherach, puli nagród ani laureatach.`;
+const SYS_COPY_BATCH_PL = SYS_COPY + `
+Dostaniesz listę wydarzeń (JSON). Dla KAŻDEGO zwróć obiekt {"id", "title", "description", "cta"} z tym samym "id".
+Opieraj się WYŁĄCZNIE na polach wpisu i fragmencie "context". Nie dopisuj przymiotników ani motywów (np. „kaszubski”, „rodzinny”, „wyjątkowy”), których nie ma w danych.
+Dla wpisów z "kind":"reminder" lub "reminder_early" pisz haczyk i CTA w pilniejszym tonie, ale NIE wstawiaj sam prefiksów „To już pojutrze”, „To już jutro”, „Za tydzień” ani „Przypomnienie” – właściwą pilność doda system.
+Użyj „Zanim się skończą” w CTA tylko gdy tickets_limited=true.
+KONKURS (category="konkursy"): "title" mówi, czym jest konkurs; "description" – dla kogo jest konkurs albo co obejmuje (tylko z danych); "cta" – wezwanie do sprawdzenia regulaminu lub zgłoszenia udziału, np. „👉 Sprawdź regulamin konkursu”. NIGDY nie pisz o nagrodach, wygranych, pieniądzach, bonach, voucherach, puli nagród ani laureatach.`;
+const SYS_COPY_BATCH = CSB ? SYS_COPY_BATCH_CSB : SYS_COPY_BATCH_PL;
 
 module.exports = { SYS_EXTRACT, SYS_COPY, SYS_COPY_BATCH, SYS_DISCOVER, EXTRACT_SCHEMA, COPY_SCHEMA, CATEGORIES };

@@ -1,4 +1,6 @@
 'use strict';
+// Przełącznik języka postów: domyślnie polski (POST_LANG nieustawione) → polska wersja testów sprzed 284120c; POST_LANG=csb → testy kaszubskie poniżej.
+if (!require('../src/lang').isCsb()) { require('./selftest-contest.pl.js'); return; }
 /** Testy offline kategorii „Konkursy” (bez sieci i bazy). */
 const assert = require('assert');
 const c = require('../src/contest');

@@ -1,4 +1,6 @@
 'use strict';
+// Przełącznik języka postów: domyślnie polski (POST_LANG nieustawione) → polska wersja testów sprzed 284120c; POST_LANG=csb → testy kaszubskie poniżej.
+if (!require('./lang').isCsb()) { require('./selftest.pl.js'); return; }
 // Testy offline mechanizmów (bez sieci, bez API). Uruchom: npm test
 const assert = require('assert');
 const { fingerprint, titleSimilarity } = require('./normalize');

@@ -10,7 +10,9 @@ const { plain } = require('./normalize');
 const { findPublishedDuplicate } = require('./dedupe');
 const { datePl, datePolish, SUPPORT_LINE } = require('./compose');
 const K = require('./lang');
-const { L } = K;
+// Przełącznik języka postów: POST_LANG=csb → kaszubski; domyślnie polski (jak przed 284120c).
+const CSB = K.isCsb();
+const L = CSB ? K.L : K.L_PL;
 const { TICKETS_DEFAULT } = require('./verify');
 const { isPublishable, canAutoPublish } = require('./kashubian');
 const contest = require('./contest');
@@ -165,8 +167,8 @@ function ticketNote(e) {
 /** Linia 🎟️ w poście: dosłowna informacja ze źródła (cena i/lub bilety), pomijana, gdy jest tylko domyślny tekst. */
 function ticketLine(e) {
   const t = String(e.tickets_info || '').trim();
-  const price = K.priceNumeric(e.price_text) || '';
-  const specific = t && t !== TICKETS_DEFAULT ? (K.ticketsKszStrict(t) || '') : '';   // przeglądy powstają bez Groka: tylko pewne kaszubskie sformułowania, reszta pominięta
+  const price = CSB ? (K.priceNumeric(e.price_text) || '') : String(e.price_text || '').trim();
+  const specific = t && t !== TICKETS_DEFAULT ? (CSB ? (K.ticketsKszStrict(t) || '') : t) : '';   // kaszubski: przeglądy powstają bez Groka, więc tylko pewne kaszubskie sformułowania; polski: dosłownie ze źródła
   if (price && specific && !plain(specific).includes(plain(price))) return `🎟️ ${price} – ${specific}`;
   if (price && !specific) return `🎟️ ${price}`;
   return specific ? `🎟️ ${specific}` : null;
@@ -200,7 +202,7 @@ const dayHeading = iso => { const { m, d } = ymd(iso); return `${DOW_UP[utcDow(i
 function itemBlock(e, { tickets = true } = {}) {
   const isC = e.category === 'konkursy';
   const title = e.display_title || e.title;
-  const lines = [`📅 ${datePl(e.start_date)}${e.start_time ? `, ${L.time} ${hhmm(e.start_time)}` : ''}`, `📍 ${placeLine(e)}`, isC && !/^(konkurs|kònkùrs)/i.test(String(title).trim()) ? `${L.contest} ${title}` : title];
+  const lines = [`📅 ${datePl(e.start_date)}${e.start_time ? `, ${CSB ? L.time : 'godz.'} ${hhmm(e.start_time)}` : ''}`, `📍 ${placeLine(e)}`, isC && !(CSB ? /^(konkurs|kònkùrs)/i : /^konkurs/i).test(String(title).trim()) ? `${L.contest} ${title}` : title];
   if (isC) {
     // konkurs: termin zgłoszeń zamiast informacji o biletach; nigdy o nagrodach
     const dl = contest.contestDetails(e).deadline;
@@ -218,20 +220,21 @@ const TAGS = '#kaszubskiradar #kaszuby #pomorskie';
 
 function composeWeekendText({ kas, extra, period }) {
   const n = kas.length, m = extra.length;
-  const lead = `Co sã dzeje na Kaszëbach w weekend ${rangeLabel(period.from, period.to, false, K.MONTHS_GEN)}? Wëbrelë jesmë dlô waji ${K.pluralWydarzenia(n + m)}` +
-    (m ? ` (w tim ${m} spòza kaszëbsczégò krãgù).` : ':');
+  const lead = CSB
+    ? `Co sã dzeje na Kaszëbach w weekend ${rangeLabel(period.from, period.to, false, K.MONTHS_GEN)}? Wëbrelë jesmë dlô waji ${K.pluralWydarzenia(n + m)}` + (m ? ` (w tim ${m} spòza kaszëbsczégò krãgù).` : ':')
+    : `Co na Kaszubach w weekend ${rangeLabel(period.from, period.to, false)}? Wybraliśmy ${n + m} ${plWydarzen(n + m)}` + (m ? `, w tym ${m} spoza kaszubskiego kręgu.` : '.');
   const parts = [lead, ''];
   for (const e of kas) parts.push(itemBlock(e), '');
-  if (m) { parts.push(L.digestOutside, ''); for (const e of extra) parts.push(itemBlock(e), ''); }
-  parts.push(WHY, '', L.digestCtaWeekend, '', TAGS, SUPPORT_LINE);
+  if (m) { parts.push(CSB ? L.digestOutside : 'Poza kaszubskim kręgiem – warto też w regionie:', ''); for (const e of extra) parts.push(itemBlock(e), ''); }
+  parts.push(WHY, '', CSB ? L.digestCtaWeekend : '👉 Zapisz daty albo udostępnij komuś z okolicy', '', TAGS, SUPPORT_LINE);
   return parts.join('\n');
 }
 
 function composeMonthText({ items, period }) {
   const { m } = ymd(period.from);
-  const parts = [`Co sã dzeje na Kaszëbach w ${K.MONTHS_LOC[m - 1]}? Nôwôżniészé wëdarzenia miesąca – wszëtkò w jednym môlu.`, ''];
+  const parts = [CSB ? `Co sã dzeje na Kaszëbach w ${K.MONTHS_LOC[m - 1]}? Nôwôżniészé wëdarzenia miesąca – wszëtkò w jednym môlu.` : `Co na Kaszubach w ${MONTH_LOC[m - 1]}? Najważniejsze wydarzenia miesiąca w jednym miejscu – ${items.length} ${plWydarzen(items.length)}.`, ''];
   for (const e of items) parts.push(itemBlock(e, { tickets: false }), '');
-  parts.push(L.digestMonthNote + ' ' + WHY, '', L.digestCtaMonth, '', TAGS, SUPPORT_LINE);
+  parts.push(CSB ? L.digestMonthNote + ' ' + WHY : 'To wybór: najpierw wydarzenia typowo kaszubskie. ' + WHY, '', CSB ? L.digestCtaMonth : '👉 Zapisz ten post – kalendarz na cały miesiąc', '', TAGS, SUPPORT_LINE);
   return parts.join('\n');
 }
 
@@ -243,7 +246,7 @@ function validateDigestText(msg) {
   if (msg.split('\n').filter(l => l.includes('cuplink.to/dawidzly')).length !== 1) p.push('linia wsparcia musi wystąpić dokładnie raz');
   if (!/#kaszubskiradar/.test(msg)) p.push('brak #kaszubskiradar');
   if (!/👉/.test(msg)) p.push('brak CTA');
-  if (/oznacz|òznaczë|polub|pòlub|skomentuj|kòmentuj|wpisz tak|wpiszë tak|lajkuj|udostępnij|udostëpni/i.test(msg)) p.push('engagement bait');
+  if ((CSB ? /oznacz|òznaczë|polub|pòlub|skomentuj|kòmentuj|wpisz tak|wpiszë tak|lajkuj|udostępnij|udostëpni/i : /oznacz|polub|skomentuj|wpisz tak|lajkuj/i).test(msg)) p.push('engagement bait');
   if (msg.length > 6000) p.push('post za długi');
   return p;
 }

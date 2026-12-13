@@ -1,4 +1,6 @@
 'use strict';
+// Przełącznik języka postów: domyślnie polski (POST_LANG nieustawione) → polska wersja testów sprzed 284120c; POST_LANG=csb → testy kaszubskie poniżej.
+if (!require('../src/lang').isCsb()) { require('./selftest.pl.js'); return; }
 /** Test offline potoku (bez sieci, bez Groka, bez bazy): przetwarzanie → kolejka → posty „would publish” + banery. */
 const assert = require('assert');
 const fs = require('fs');

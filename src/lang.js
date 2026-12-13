@@ -108,3 +108,32 @@ function polishWordsOutsideFacts(text, factsText) {
 function looksKashubian(text) { return KSZ_LETTERS.test(String(text || '')); }
 
 module.exports = { DAYS, MONTHS_GEN, MONTHS_LOC, CATEGORY, L, pluralWydarzenia, ticketsKsz, ticketsKszStrict, priceNumeric, autocorrect, safeTranslation, polishWordsOutsideFacts, looksKashubian };
+
+// ------------------------------------------------------------------ przełącznik języka postów (Dawid, 13.12.2026 22:36)
+// POST_LANG=csb → kaszubski (praca z 284120c/c393655); brak zmiennej lub cokolwiek innego → polski, dokładnie jak przed 284120c.
+// Domyślnie polski: kaszubski zostaje wyłączony, dopóki właściciel go nie zatwierdzi.
+function postLang() { return String(process.env.POST_LANG || 'pl').trim().toLowerCase() === 'csb' ? 'csb' : 'pl'; }
+const isCsb = () => postLang() === 'csb';
+
+// Polskie odpowiedniki stałych napisów (stan sprzed 284120c)
+const L_PL = {
+  support: 'Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly',
+  ticketsDefault: 'Informacja o biletach u organizatora',
+  ticketsOnline: 'Bilety online: biletyna.pl',
+  time: 'godz.',
+  contestDeadline: 'Zgłoszenia do:',
+  organizer: 'Organizator:',
+  forWhom: 'Dla kogo:',
+  howToApply: 'Jak zgłosić:',
+  contest: 'Konkurs:',
+  ctaContest: 'Sprawdź regulamin konkursu',
+  digestWhy: 'Informacje zebraliśmy z publicznych źródeł – przed wyjściem sprawdź szczegóły u organizatora.',
+};
+const DAYS_PL = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+const MONTHS_GEN_PL = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+
+module.exports.postLang = postLang;
+module.exports.isCsb = isCsb;
+module.exports.L_PL = L_PL;
+module.exports.DAYS_PL = DAYS_PL;
+module.exports.MONTHS_GEN_PL = MONTHS_GEN_PL;

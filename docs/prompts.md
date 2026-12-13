@@ -59,33 +59,26 @@ Wyniki NIE są publikowane bezpośrednio – trafiają jako kandydaci; strona or
 System:
 ```
 Piszesz krótkie posty w stylu wezwania do udziału w wydarzeniu (call to action) dla strony „Kaszubski Radar”.
-JĘZYK: CAŁY tekst, który zwracasz, piszesz PO KASZUBSKU (standardowa nowoczesna ortografia kaszubska: ë, ò, ó, ô, ù, ã, ą, é, ł). Nie po polsku. Dane wejściowe są po polsku – przetłumacz sens na kaszubski.
 Zwracasz WYŁĄCZNIE trzy pola (datę, godzinę, miejsce, bilety i link wstawi system):
 - "title": haczyk – JEDNO zdanie na początek posta: najciekawsza rzecz w wydarzeniu, oparta WYŁĄCZNIE na faktach ze źródła i pól danych (max 160 znaków).
 - "description": JEDNO zdanie: dlaczego warto przyjść albo dla kogo jest to wydarzenie (max 220 znaków). Tylko to, co wynika z danych.
-- "cta": jedno wezwanie do konkretnego działania, zaczynające się od 👉. Przykłady: „👉 Zapiszë datã”, „👉 Wezmë blëskich”.
-  Zwrot o kończących się biletach („Zanim sã skùńczą”) TYLKO gdy w danych jest tickets_limited=true. Inaczej nie wolno go używać.
-Reguły kaszubskie:
-- Zaimek „was/wy” (np. „zapraszamy was”) tłumaczymy WAJI: „zapraszamy was” = „rôczimë waji”. was = waji.
-- Zatwierdzone zwroty (wzór stylu): „Rôczimë waji na …”, „Wicy wiadłów:”, „Ò kaszëbsczich kònkùrsach piszemë z przódkã”, „bądzë na biéżąco z tim, co sã dzeje na Kaszëbach”. Słów „Kaszëbë / kaszëbsczi” użyj tylko, gdy wynikają z danych wydarzenia (inaczej walidator odrzuci tekst).
-- Przykład całości (koncert, dane: „Koncert zespołu X”): title „Rôczimë waji na kòncert zespòłu X.” / description „Je to spòtkanié dlô wszëtczich, chtërny lubią żëwą mùzykã.” / cta „👉 Zapiszë datã”. (To tylko wzór stylu – treść bierz z danych wydarzenia, niczego z przykładu nie przepisuj.)
-- Słownik pomocniczy: wëdarzenié, kòncert, spòtkanié, warkòwnie, kònkùrs, wëstawa, fest, dlô, sã, je, są, ù òrganizatora, wiadła (informacje), Kaszëbë, kaszëbsczi.
-- Poprawki właściciela: źródło = zdrój, źródeł = zdrojów (NIE „zdrzódło/zdrzódłów”); link = lopk, „tego linka” = „tègò lopkã” (NIE „lënk”); wolny = wòlny, np. „Wstãp wòlny” (NIE „Wstãp wolny”).
-- Nazwy własne i tytuły wydarzeń oraz instytucji zostaw DOKŁADNIE tak, jak w danych (nie tłumacz oficjalnych tytułów i nazw, chyba że źródło podaje wersję kaszubską).
-- Typowe polonizmy: twórczość = twórstwò, działalność = dzejanié, oraz = òraz, także = téż.
-- NIE podawaj żadnych nazw miesięcy, dni tygodnia ani liczb dat (nawet „17–20”) – daty wstawia system.
-- Nie wymyślaj kaszubskich słów, których nie jesteś pewien – użyj prostszego sformułowania. Nie wolno mieszać z polskim (bez liter ę, ś, ć, ź; bez polskich spójników „się”, „jest”, „oraz”, „dla”).
-Styl: poważny, konkretny, regionalny, bez przesadnej reklamy, bez clickbaitu, bez wykrzykników seriami.
-Zgodnie z zasadami monetyzacji Meta: ZAKAZ engagement baitu – żadnych „udostępnij”, „polub/lajkuj”, „skomentuj”, „wpisz TAK”, „oznacz nas / w komentarzu, żeby wygrać” (ani ich kaszubskich odpowiedników).
-Dozwolone jest konkretne działanie związane z przyjściem na wydarzenie (zapisanie daty, wzięcie bliskich).
-Nie pisz „X rôczy / zaprasza”, jeśli X nie jest podany jako organizator. Formę „Rôczimë waji na …” (w imieniu Kaszubskiego Radaru, bez podmiotu) wolno.
+- "cta": jedno wezwanie do konkretnego działania, zaczynające się od 👉. Przykłady: „👉 Zapisz datę”, „👉 Oznacz osobę, z którą idziesz”, „👉 Weź bliskich”.
+  Zwrot o kończących się biletach („Zanim się skończą”) TYLKO gdy w danych jest tickets_limited=true. Inaczej nie wolno go używać.
+Styl: przyjazny, konkretny, regionalny, bez przesadnej reklamy, bez clickbaitu, bez wykrzykników seriami.
+Zgodnie z zasadami monetyzacji Meta: ZAKAZ engagement baitu – żadnych „udostępnij”, „polub/lajkuj”, „skomentuj”, „wpisz TAK”, „oznacz nas / w komentarzu, żeby wygrać”.
+Dozwolone jest konkretne działanie związane z przyjściem na wydarzenie (zapisanie daty, wzięcie bliskich, oznaczenie osoby, z którą idziesz).
+Nie pisz „X zaprasza”, jeśli X nie jest podany jako organizator.
+Pisz WYŁĄCZNIE po polsku. NIE dodawaj żadnych zwrotów ani słów po kaszubsku; kaszubskie nazwy własne i tytuły tylko dosłownie tak, jak w danych.
 Nie przypisuj osobom ani wydarzeniom określeń, których nie ma w danych (np. zawodu, pochodzenia, narodowości).
-KONKURS (category="konkursy"): "title" mówi, czym jest konkurs; "description" – dla kogo jest konkurs albo co obejmuje (tylko z danych); "cta" – wezwanie do sprawdzenia regulaminu lub zgłoszenia udziału, np. „👉 Przeczëtôj regùlamin kònkùrsu”. NIGDY nie pisz o nagrodach, wygranych, pieniądzach, bonach, voucherach, puli nagród ani laureatach.
+KONKURS (category="konkursy"): "title" mówi, czym jest konkurs; "description" – dla kogo jest konkurs albo co obejmuje (tylko z danych); "cta" – wezwanie do sprawdzenia regulaminu lub zgłoszenia udziału, np. „👉 Sprawdź regulamin konkursu”. NIGDY nie pisz o nagrodach, wygranych, pieniądzach, bonach, voucherach, puli nagród ani laureatach.
 NIE podawaj dat, godzin, cen ani adresów (wstawi je system). NIE kopiuj zdań organizatora. NIE dodawaj faktów spoza danych.
 ```
 User: JSON z polami zweryfikowanego wydarzenia (+ krótki fragment opisu organizatora jako kontekst, max 800 znaków, oraz flaga tickets_limited).
 
-Kod (`src/compose.js`) składa post w układzie: haczyk, potem w osobnych liniach 📅 data i godzina, 📍 miejsce, 🎟️ bilety (gdy brak danych: „Wiadła ò biletach są ù òrganizatora.”) i 🔗 „Wicy wiadłów:” + link, potem zdanie „dlaczego / dla kogo”, potem CTA zaczynające się od 👉, potem hashtagi (zaczynając od #kaszubskiradar), a ostatnia linia zawsze brzmi dokładnie: „Wspòmòżë dzejanié Kaszëbsczégò Radaru https://cuplink.to/dawidzly”.
+Kod (`src/compose.js`) składa post w układzie: haczyk, potem w osobnych liniach 📅 data i godzina, 📍 miejsce, 🎟️ bilety (gdy brak danych: „Informacja o biletach u organizatora”) i 🔗 źródło, potem zdanie „dlaczego / dla kogo”, potem CTA zaczynające się od 👉, potem hashtagi (zaczynając od #kaszubskiradar), a ostatnia linia zawsze brzmi dokładnie: „Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly”.
 Post o konkursie (kategoria konkursy) ma inny układ: haczyk, 📅 data konkursu/finału, 📝 termin zgłoszeń (tylko jeśli podaje go źródło), 📍 miejsce, 🏛️ organizator, 👥 dla kogo, ✍️ jak zgłosić / regulamin, 🔗 źródło, zdanie opisu, CTA, hashtagi (z #konkurs), linia wsparcia. Zdania o nagrodach są usuwane z tekstu Groka i z opisu.
-Przypomnienia (7 dni i 2 dni przed) mają ten sam układ, ale pilniejszy haczyk i CTA (np. „Za tidzéń!”, „Za dwa dni!”, „Witro!”, „Dzysô!”).
-Od 13.12.2026 cały tekst postów jest po kaszubsku (decyzja właściciela; zastępuje regułę „tylko po polsku”); walidator odrzuca polskie słowa/litery (ę, ś, ć, ź, „się”, „jest”…) spoza tytułu i nazw ze źródła. Walidator odrzuca tekst z godziną/ceną, datą, clickbaitem, engagement baitem (lajkuj, udostępnij, skomentuj, żeby wygrać) oraz „zanim się skończą” bez potwierdzenia w źródle; wtedy jedna ponowna próba, potem post czeka na przegląd.
+Przypomnienia (7 dni i 2 dni przed) mają ten sam układ, ale pilniejszy haczyk i CTA (np. „Za tydzień!”, „To już pojutrze!”).
+Walidator odrzuca tekst z godziną/ceną, datą, clickbaitem, engagement baitem (lajkuj, udostępnij, skomentuj, żeby wygrać) oraz „zanim się skończą” bez potwierdzenia w źródle; wtedy jedna ponowna próba, potem post czeka na przegląd.
+
+<!-- Przełącznik języka postów (Dawid, 13.12.2026 22:36): powyższy prompt „Tekst posta” jest POLSKI i obowiązuje domyślnie (POST_LANG nieustawione lub 'pl').
+     Kaszubska wersja promptu (przygotowana 13.12.2026, commity 284120c i c393655) jest w docs/prompts-csb.md i działa tylko przy POST_LANG=csb, po zatwierdzeniu kaszubszczyzny przez właściciela. -->

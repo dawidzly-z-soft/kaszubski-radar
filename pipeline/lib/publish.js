@@ -9,6 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { pickForToday, reminderDecision, dailyQuota, evidenceFound, TICKETS_DEFAULT } = require('../../src/verify');
 const K = require('../../src/lang');
+const CSB = K.isCsb();   // POST_LANG=csb → kaszubski; domyślnie polski (jak przed 284120c)
 const { composePost, validateCopy, fallbackCopy, hashtags, ticketsLimited } = require('../../src/compose');
 const { generateEventGraphic } = require('../../banner/event-card');
 const { SYS_COPY_BATCH, COPY_SCHEMA } = require('./prompts');
@@ -112,17 +113,19 @@ async function writeCopies(ctx, items) {
   const payload = items.map(({ ev, kind, daysLeft }) => ({
     id: `${ev.id}:${kind}`, kind, days_left: kind === 'main' ? undefined : daysLeft, title: ev.title, event_type: ev.event_type, category: ev.category, town: ev.town, venue: ev.venue,
     organizer: ev.organizer, tickets_limited: ticketsLimited(ev), context: (ctx.snippets && ctx.snippets.get(ev.id)) || null,
-    translate: translatable(ev),
+    ...(CSB ? { translate: translatable(ev) } : {}),
   }));
   const r = await ctx.grok.call({ purpose: 'compose', schema: COPY_SCHEMA, schemaName: 'posts', system: SYS_COPY_BATCH, user: JSON.stringify(payload, null, 1) });
-  const toCopy = p => ({ title: K.autocorrect(p.title), description: K.autocorrect(p.description), cta: K.autocorrect(p.cta), tr: { tickets: p.tickets && K.autocorrect(p.tickets), price: p.price && K.autocorrect(p.price), audience: p.audience && K.autocorrect(p.audience), apply: p.apply && K.autocorrect(p.apply) } });
+  const toCopy = CSB ? p => ({ title: K.autocorrect(p.title), description: K.autocorrect(p.description), cta: K.autocorrect(p.cta), tr: { tickets: p.tickets && K.autocorrect(p.tickets), price: p.price && K.autocorrect(p.price), audience: p.audience && K.autocorrect(p.audience), apply: p.apply && K.autocorrect(p.apply) } }) : p => ({ title: p.title, description: p.description, cta: p.cta });
   for (const p of (r.data && r.data.posts) || []) out.set(p.id, toCopy(p));
-  // jedna zbiorcza poprawka: teksty odrzucone przez walidator (np. polskie słowa w tekście kaszubskim) wracają do Groka z listą problemów
+  // jedna zbiorcza poprawka (tylko tryb kaszubski): teksty odrzucone przez walidator wracają do Groka z listą problemów
   const failed = [];
+  if (CSB) {
   for (const { ev, kind } of items) {
     const id = `${ev.id}:${kind}`, c = out.get(id);
     const problems = c ? validateCopy(c, { ...ev, context: ctx.snippets && ctx.snippets.get(ev.id) }) : [];
     if (problems.length) failed.push({ id, problems, previous: c });
+  }
   }
   if (failed.length && ctx.grok.remaining() > 0) {
     try {
@@ -322,7 +325,7 @@ async function runPublishing(ctx, opts = {}) {
       if (!validateCopy(fb, vctx).length) {
         log.warn(`Tekst Groka odrzucony (${problems.join('; ')}) – użyto tekstu awaryjnego: „${ev.title}”`);
         stats.compose_rejected.push({ title: ev.title, problems: problems.concat('użyto tekstu awaryjnego') });
-        copy = { ...fb, tr: copy && copy.tr }; problems = [];   // tłumaczenia faktów ze źródła (bilety, dla kogo…) zostają
+        copy = CSB ? { ...fb, tr: copy && copy.tr } : fb; problems = [];   // tłumaczenia faktów ze źródła (bilety, dla kogo…) zostają
       }
     }
     if (problems.length) { stats.compose_rejected.push({ title: ev.title, problems }); await recordError(ctx, 'compose', `„${ev.title}”: ${problems.join('; ')}`, { event_id: ev.id }); continue; }
