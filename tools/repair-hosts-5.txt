@@ -1,0 +1,6 @@
+gmina.hel.pl
+mow.hel.pl
+gazetapucka.pl
+gohel.pl
+dziennikpucki.pl
+hel.pl
