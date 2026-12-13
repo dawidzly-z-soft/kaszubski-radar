@@ -5468,7 +5468,7 @@
   "metoda_pobierania": "HTML",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026: KCK w Pierwoszynie (ul. Kaszubska) – kalendarz z datami; wpisy mają w adresie datę (np. 2026-12-12-…), część to wydarzenia przeszłe oznaczone „Expired” – odsiewa je filtr dat; konkursy kaszubskie organizowane z gminą Kosakowo | próbny przebieg 13.12.2026 (collect, dry_run): 0 wydarzeń – w kalendarzu adresy wpisów mają rok inny niż opis (np. 2025-12-19 przy „19 grudnia 2026”); do ponownej oceny po zmianie układu strony",
+  "uwagi": "dodane 13.12.2026: KCK w Pierwoszynie (ul. Kaszubska) – kalendarz z datami; wpisy mają w adresie datę (np. 2026-12-12-…), część to wydarzenia przeszłe oznaczone „Expired” – odsiewa je filtr dat; konkursy kaszubskie organizowane z gminą Kosakowo | naprawa 13.12.2026 (SS-31): wpisy mają w tytule/adresie datę ze starego wpisu (np. 2025-12-19 przy „19 grudnia 2026”) – Grok brał ją za przeszłą; fetch.js (fixLeadingSlugDates) podmienia tę datę na wyświetlaną przy wpisie („19 gru 2026”); próbny przebieg 13.12.2026 (run 49102807790): 2 wydarzenia (Etiuda Świąteczna 19.12, „W głowie się nie mieści” 16.12 – niekaszubskie, bramka je wstrzyma)",
   "kaszubskie": "tak"
  },
  {
@@ -5563,7 +5563,7 @@
   "metoda_pobierania": "HTML",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): organizator Ogólnopolskiego Konkursu Haftu Kaszubskiego im. Szymikowskiego (XXXI edycja w 2026) i gminnych eliminacji konkursu Méster Bëlnégò Czëtaniô; zapowiedzi i relacje w aktualnościach; zakładka „Wydarzenia” to tylko archiwum",
+  "uwagi": "dodane 13.12.2026 (runda 3): organizator Ogólnopolskiego Konkursu Haftu Kaszubskiego im. Szymikowskiego (XXXI edycja w 2026) i gminnych eliminacji konkursu Méster Bëlnégò Czëtaniô; zapowiedzi i relacje w aktualnościach; zakładka „Wydarzenia” to tylko archiwum | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 1 wydarzenie (etap gminny konkursu Méster Bëlnégò Czëtaniô z 24.11 – przeszłe, odrzucone)",
   "kaszubskie": "tak"
  },
  {
@@ -5582,7 +5582,7 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): kanał WordPress; ośrodek kultury gminy Lipusz (dożynki, koncerty kolęd, warsztaty); o kaszubskości decyduje bramka",
+  "uwagi": "dodane 13.12.2026 (runda 3): kanał WordPress; ośrodek kultury gminy Lipusz (dożynki, koncerty kolęd, warsztaty); o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 1 wydarzenie (turniej piłki nożnej 27.12 – sport, niekaszubskie)",
   "kaszubskie": "nie"
  },
  {
@@ -5601,7 +5601,7 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): kanał WordPress; GOK Przywidz (współorganizator pokazów Festiwalu Filmów Kaszubskich); o kaszubskości decyduje bramka",
+  "uwagi": "dodane 13.12.2026 (runda 3): kanał WordPress; GOK Przywidz (współorganizator pokazów Festiwalu Filmów Kaszubskich); o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści)",
   "kaszubskie": "nie"
  },
  {
@@ -5620,7 +5620,7 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): strona przeniesiona z gckib.czarnadabrowka.pl; kanał WordPress; gmina z kaszubskimi imprezami folkowymi; o kaszubskości decyduje bramka",
+  "uwagi": "dodane 13.12.2026 (runda 3): strona przeniesiona z gckib.czarnadabrowka.pl; kanał WordPress; gmina z kaszubskimi imprezami folkowymi; o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści)",
   "kaszubskie": "nie"
  },
  {
@@ -5639,7 +5639,7 @@
   "metoda_pobierania": "RSS",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): kanał WordPress; biblioteka główna w Żukowie i filie (Banino, Chwaszczyno, Leźno, Niestępowo); o kaszubskości decyduje bramka",
+  "uwagi": "dodane 13.12.2026 (runda 3): kanał WordPress; biblioteka główna w Żukowie i filie (Banino, Chwaszczyno, Leźno, Niestępowo); o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści)",
   "kaszubskie": "nie"
  },
  {
@@ -5658,7 +5658,7 @@
   "metoda_pobierania": "HTML",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): organizator Targów Książki Kaszubskiej i Pomorskiej Costerina (XXVI w lipcu 2026) i konkursu literackiego Costerina; kanału RSS brak (404), czytamy listę aktualności",
+  "uwagi": "dodane 13.12.2026 (runda 3): organizator Targów Książki Kaszubskiej i Pomorskiej Costerina (XXVI w lipcu 2026) i konkursu literackiego Costerina; kanału RSS brak (404), czytamy listę aktualności | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści)",
   "kaszubskie": "tak"
  },
  {
@@ -5677,7 +5677,7 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): skansen Słowińców (grupa kaszubska nad jeziorem Łebsko); kanał WordPress: aktualności i wydarzenia (np. Pożegnanie Lata, weekendy z kulturą)",
+  "uwagi": "dodane 13.12.2026 (runda 3): skansen Słowińców (grupa kaszubska nad jeziorem Łebsko); kanał WordPress: aktualności i wydarzenia (np. Pożegnanie Lata, weekendy z kulturą) | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści)",
   "kaszubskie": "tak"
  },
  {
@@ -5696,7 +5696,7 @@
   "metoda_pobierania": "RSS",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): kanał WordPress; organizator konkursu literackiego im. Augustyna Necla i konferencji o kaszubskim pisarzu; wydarzenia kaszubskie Półwyspu Helskiego",
+  "uwagi": "dodane 13.12.2026 (runda 3): kanał WordPress; organizator konkursu literackiego im. Augustyna Necla i konferencji o kaszubskim pisarzu; wydarzenia kaszubskie Półwyspu Helskiego | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści)",
   "kaszubskie": "tak"
  },
  {
@@ -5715,7 +5715,7 @@
   "metoda_pobierania": "HTML",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): cykl spotkań „Czytanie Kaszub” (np. 39. spotkanie – Dekalog Pamięci, 11.12.2026); kanał /feed/ jest pusty (165 znaków), czytamy stronę główną z aktualnościami",
+  "uwagi": "dodane 13.12.2026 (runda 3): cykl spotkań „Czytanie Kaszub” (np. 39. spotkanie – Dekalog Pamięci, 11.12.2026); kanał /feed/ jest pusty (165 znaków), czytamy stronę główną z aktualnościami | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści)",
   "kaszubskie": "tak"
  },
  {
@@ -5734,7 +5734,7 @@
   "metoda_pobierania": "WordPress REST (/wp-json/wp/v2/posts) lub /feed/",
   "priorytet": 3,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): strona z adresu trabkiwielkie.pl; kalendarz /wydarzenia/ udostępnia REST API The Events Calendar (wp-json/tribe/events/v1) z datami i miejscem; o kaszubskości decyduje bramka",
+  "uwagi": "dodane 13.12.2026 (runda 3): strona z adresu trabkiwielkie.pl; kalendarz /wydarzenia/ udostępnia REST API The Events Calendar (wp-json/tribe/events/v1) z datami i miejscem; o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 1 wydarzenie (Liga Małego Wojownika 15.12 – sport, niekaszubskie)",
   "kaszubskie": "nie"
  },
  {
@@ -5752,8 +5752,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "RSS",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): kanał RSS portalu powiatu kościerskiego (zapowiedzi: targi książki, Dni Dziemian, kolędy po kaszubsku); o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): kanał RSS portalu powiatu kościerskiego (zapowiedzi: targi książki, Dni Dziemian, kolędy po kaszubsku); o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: z serwerów GitHub Actions HTTP 403 – strona weryfikacji antybotowej (lokalnie kanał działa); nie omijamy blokady. Do ponownej oceny, gdy zniknie",
   "kaszubskie": "nie"
  },
  {
@@ -5771,8 +5771,8 @@
   "wordpress": "tak",
   "metoda_pobierania": "RSS",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): adres z rumia.info.pl; kanał WordPress; lokalne wiadomości Rumi (szopki kaszubskie, konkursy); o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): adres z rumia.info.pl; kanał WordPress; lokalne wiadomości Rumi (szopki kaszubskie, konkursy); o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: z serwerów GitHub Actions HTTP 403 – strona weryfikacji antybotowej; nie omijamy blokady",
   "kaszubskie": "nie"
  },
  {
@@ -5791,7 +5791,7 @@
   "metoda_pobierania": "HTML",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista artykułów portalu z tagiem „język kaszubski” (zapowiedzi, nabory do konkursów, relacje; głębsza niż kanał RSS SRC-240)",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista artykułów portalu z tagiem „język kaszubski” (zapowiedzi, nabory do konkursów, relacje; głębsza niż kanał RSS SRC-240) | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści)",
   "kaszubskie": "tak"
  },
  {
@@ -5810,7 +5810,7 @@
   "metoda_pobierania": "HTML",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista artykułów portalu z tagiem „kultura kaszubska” (zapowiedzi, nabory do konkursów, relacje; głębsza niż kanał RSS SRC-240)",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista artykułów portalu z tagiem „kultura kaszubska” (zapowiedzi, nabory do konkursów, relacje; głębsza niż kanał RSS SRC-240) | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści)",
   "kaszubskie": "tak"
  },
  {
@@ -5829,7 +5829,7 @@
   "metoda_pobierania": "HTML",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista artykułów portalu z tagiem „Zrzeszenie Kaszubsko-Pomorskie” (zapowiedzi, nabory do konkursów, relacje; głębsza niż kanał RSS SRC-240)",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista artykułów portalu z tagiem „Zrzeszenie Kaszubsko-Pomorskie” (zapowiedzi, nabory do konkursów, relacje; głębsza niż kanał RSS SRC-240) | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści)",
   "kaszubskie": "tak"
  },
  {
@@ -5847,8 +5847,8 @@
   "wordpress": "tak",
   "metoda_pobierania": "HTML",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista artykułów portalu z tagiem „konkurs” (zapowiedzi, nabory do konkursów, relacje; głębsza niż kanał RSS SRC-240); tag ogólny – o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista artykułów portalu z tagiem „konkurs” (zapowiedzi, nabory do konkursów, relacje; głębsza niż kanał RSS SRC-240); tag ogólny – o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: tag ogólny „konkurs” (artykuły z całej Polski i relacje po konkursach) – 0 wydarzeń w próbie; kaszubskie konkursy łapią tagi SRC-305/306/307 i kanał SRC-240",
   "kaszubskie": "nie"
  },
  {
@@ -5866,8 +5866,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 2,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  },
  {
@@ -5885,8 +5885,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 2,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  },
  {
@@ -5904,8 +5904,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 2,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  },
  {
@@ -5923,8 +5923,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 2,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  },
  {
@@ -5942,8 +5942,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  },
  {
@@ -5961,8 +5961,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  },
  {
@@ -5980,8 +5980,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  },
  {
@@ -5999,8 +5999,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 1 wydarzenie (duplikat) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  },
  {
@@ -6018,8 +6018,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  },
  {
@@ -6037,8 +6037,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  },
  {
@@ -6056,8 +6056,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  },
  {
@@ -6075,8 +6075,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka",
+  "aktywne": "nie",
+  "uwagi": "dodane 13.12.2026 (runda 3): lista wydarzeń miasta z datami (bez roku – rok z kontekstu), uzupełnia ogólny kalendarz SRC-201; wydarzenia z różnych kategorii, o kaszubskości decyduje bramka | próbny przebieg 13.12.2026 (collect, dry_run, run 49102807790): 0 wydarzeń (nic nadchodzącego w treści) | wyłączone 13.12.2026: lista komercyjnych biletowanych imprez (kina, koncerty, kabarety) – 0 wydarzeń w próbie; Radar publikuje wyłącznie wydarzenia kaszubskie, a takie źródła wyłączyliśmy już przy Biletynie (SRC-257…267); kaszubskie wydarzenia miast łapie ogólny kalendarz SRC-201 i źródła lokalne",
   "kaszubskie": "nie"
  }
 ]
