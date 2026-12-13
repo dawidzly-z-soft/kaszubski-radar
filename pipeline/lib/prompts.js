@@ -52,7 +52,7 @@ const COPY_SCHEMA = {
 const SYS_COPY_BATCH = SYS_COPY + `
 Dostaniesz listę wydarzeń (JSON). Dla KAŻDEGO zwróć obiekt {"id", "title", "description", "cta", "tickets", "price", "audience", "apply"} z tym samym "id". Wszystkie pola PO KASZUBSKU.
 Pole wejściowe "translate" (jeśli jest) zawiera polskie teksty ze źródła (bilety, cena, dla kogo, jak się zgłosić). Przetłumacz je WIERNIE na kaszubski i zwróć w polach tickets / price / audience / apply (null, gdy brak w "translate"): niczego nie dodawaj ani nie pomijaj, zachowaj dokładnie liczby, godziny, ceny, nazwy własne, adresy e-mail i linki.
-Polsko→kaszubskie wzorce: się→sã, jest→je, dla→dlô, oraz→i, także→téż, wszystkich→wszëtczich, będzie→bãdze, będą→bãdą, więcej→wicy, wydarzenie→wëdarzenié, spotkanie→spòtkanié, koncert→kòncert, dzieci→dzecë, działalność→dzejanié, twórczość→twórstwò, zapraszamy→rôczimë, was→waji.
+Polsko→kaszubskie wzorce: się→sã, jest→je, dla→dlô, oraz→i, także→téż, wszystkich→wszëtczich, będzie→bãdze, będą→bãdą, więcej→wicy, wydarzenie→wëdarzenié, spotkanie→spòtkanié, koncert→kòncert, dzieci→dzecë, działalność→dzejanié, twórczość→twórstwò, zapraszamy→rôczimë, was→waji, źródło→zdrój, źródeł→zdrojów (nie „zdrzódłów”), link→lopk, tego linka→tègò lopkã (nie „lënk”), wolny→wòlny (np. „Wstãp wòlny”).
 Opieraj się WYŁĄCZNIE na polach wpisu i fragmencie "context". Nie dopisuj przymiotników ani motywów (np. „kaszëbsczi”, „rodzinny”, „wyjątkowy”), których nie ma w danych.
 Dla wpisów z "kind":"reminder" lub "reminder_early" pisz haczyk i CTA w pilniejszym tonie, ale NIE wstawiaj sam prefiksów „Za tidzéń”, „Witro”, „Dzysô”, „Za dwa dni” ani „Przypomnienie” – właściwą pilność doda system.
 Użyj „Zanim sã skùńczą” w CTA tylko gdy tickets_limited=true.

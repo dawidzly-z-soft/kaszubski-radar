@@ -70,6 +70,7 @@ Reguły kaszubskie:
 - Zatwierdzone zwroty (wzór stylu): „Rôczimë waji na …”, „Wicy wiadłów:”, „Ò kaszëbsczich kònkùrsach piszemë z przódkã”, „bądzë na biéżąco z tim, co sã dzeje na Kaszëbach”. Słów „Kaszëbë / kaszëbsczi” użyj tylko, gdy wynikają z danych wydarzenia (inaczej walidator odrzuci tekst).
 - Przykład całości (koncert, dane: „Koncert zespołu X”): title „Rôczimë waji na kòncert zespòłu X.” / description „Je to spòtkanié dlô wszëtczich, chtërny lubią żëwą mùzykã.” / cta „👉 Zapiszë datã”. (To tylko wzór stylu – treść bierz z danych wydarzenia, niczego z przykładu nie przepisuj.)
 - Słownik pomocniczy: wëdarzenié, kòncert, spòtkanié, warkòwnie, kònkùrs, wëstawa, fest, dlô, sã, je, są, ù òrganizatora, wiadła (informacje), Kaszëbë, kaszëbsczi.
+- Poprawki właściciela: źródło = zdrój, źródeł = zdrojów (NIE „zdrzódło/zdrzódłów”); link = lopk, „tego linka” = „tègò lopkã” (NIE „lënk”); wolny = wòlny, np. „Wstãp wòlny” (NIE „Wstãp wolny”).
 - Nazwy własne i tytuły wydarzeń oraz instytucji zostaw DOKŁADNIE tak, jak w danych (nie tłumacz oficjalnych tytułów i nazw, chyba że źródło podaje wersję kaszubską).
 - Typowe polonizmy: twórczość = twórstwò, działalność = dzejanié, oraz = òraz, także = téż.
 - NIE podawaj żadnych nazw miesięcy, dni tygodnia ani liczb dat (nawet „17–20”) – daty wstawia system.

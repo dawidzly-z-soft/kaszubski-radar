@@ -31,7 +31,7 @@ const L = {
   fbOrganizer: 'Òrganizator:',
   fbMore: 'Wicy wiadłów na stronie òrganizatora.',
   fbContestMore: 'Regùlamin i detale na stronie òrganizatora.',
-  digestWhy: 'Wiadła zebralë jesmë z publicznëch zdrzódłów – przed wëjachanim sprawdzë je ù òrganizatora.',
+  digestWhy: 'Wiadła zebralë jesmë z publicznëch zdrojów – przed wëjachanim sprawdzë je ù òrganizatora.',
   digestOutside: 'Nie le Kaszëbë – wôrt téż w regionie:',
   digestCtaWeekend: '👉 Zapiszë daty i bądzë na biéżąco z tim, co sã dzeje na Kaszëbach',
   digestCtaMonth: '👉 Zapiszë ten kalendôrz i bądzë na biéżąco z tim, co sã dzeje na Kaszëbach',
@@ -70,12 +70,29 @@ function ticketsKszStrict(t) {
   return s !== String(t || '').trim() ? s : null;
 }
 
+/**
+ * Poprawki właściciela (Dawid, 13.12.2026): źródło = zdrój, źródeł = zdrojów; link = lopk, „tego linka” = „tègò lopkã”; wolny = wòlny („Wstãp wòlny”).
+ */
+const OWNER_FIX = [
+  [/zdrzódłów/giu, 'zdrojów'], [/zdrzódłó/giu, 'zdrojów'],
+  [/(?<![\p{L}])zdrzódło(?![\p{L}])/giu, 'zdrój'], [/(?<![\p{L}])zdrzódła(?![\p{L}])/giu, 'zdroja'], [/(?<![\p{L}])zdrzódeł(?![\p{L}])/giu, 'zdrojów'],
+  [/(?<![\p{L}])lënk(ù|a|ã|iem|i|ów)?(?![\p{L}])/giu, 'lopk$1'],
+  [/(\b[Ww]stãp\s+)wolny(?![\p{L}])/gu, '$1wòlny'],
+];
+function ownerFix(s) {
+  for (const [re, rep] of OWNER_FIX) s = s.replace(re, (m, ...a) => {
+    const r = typeof rep === 'string' ? rep.replace(/\$(\d)/g, (_, i) => a[Number(i) - 1] ?? '') : rep;
+    return m[0] === m[0].toUpperCase() && /\p{Lu}/u.test(m[0]) ? r[0].toUpperCase() + r.slice(1) : r;
+  });
+  return s;
+}
+
 /** Pewne, jednoznaczne poprawki drobnych polonizmów, które Grok wciąż wstawia (oraz→òraz, się→sã, jest→je, także→téż). */
 const AUTOFIX = [['oraz', 'òraz'], ['się', 'sã'], ['jest', 'je'], ['także', 'téż']];
 function autocorrect(text) {
   let s = String(text == null ? '' : text);
   for (const [a, b] of AUTOFIX) s = s.replace(new RegExp('(?<![\\p{L}])' + a + '(?![\\p{L}])', 'giu'), m => m[0] === m[0].toUpperCase() ? b[0].toUpperCase() + b.slice(1) : b);
-  return s;
+  return ownerFix(s);
 }
 
 // --- wykrywanie polszczyzny w tekście od Groka (post ma być po kaszubsku) ---

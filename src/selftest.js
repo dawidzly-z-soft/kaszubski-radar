@@ -144,6 +144,9 @@ ok('od 13.12.2026 posty są PO KASZUBSKU: walidator przepuszcza kaszubski, odrzu
   assert.deepStrictEqual(validateCopy({ title: 'Koncert „Nad Kaszëbama gòrô gwiôzda”', description: 'Rôczimë waji na kòncert.' }, { title: 'Nad Kaszëbama gòrô gwiôzda. Koncert kolęd' }), [], 'tytuł ze źródła (z polskimi literami) może zostać');
   const { autocorrect } = require('./lang');
   assert.strictEqual(autocorrect('Òrganizatorzë oraz chùrë się zbierają, jest fajnie także w niedzelã'), 'Òrganizatorzë òraz chùrë sã zbierają, je fajnie téż w niedzelã');
+  // poprawki właściciela: zdrój/zdrojów, lopk, wòlny
+  assert.strictEqual(autocorrect('Wiadła z publicznëch zdrzódłów i zdrzódło. Wstãp wolny. Lënk do kôrtë'), 'Wiadła z publicznëch zdrojów i zdrój. Wstãp wòlny. Lopk do kôrtë');
+  assert.ok(require('./lang').L.digestWhy.includes('z publicznëch zdrojów') && !/zdrzód/.test(require('./lang').L.digestWhy));
 });
 ok('daty i stałe napisy po kaszubsku (dni, miesiące, godzina, „Wicy wiadłów:”)', () => {
   const { datePl } = require('./compose'), K = require('./lang');
