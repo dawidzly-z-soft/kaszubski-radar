@@ -7,7 +7,8 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { pickForToday, reminderDecision, dailyQuota, evidenceFound } = require('../../src/verify');
+const { pickForToday, reminderDecision, dailyQuota, evidenceFound, TICKETS_DEFAULT } = require('../../src/verify');
+const K = require('../../src/lang');
 const { composePost, validateCopy, fallbackCopy, hashtags, ticketsLimited } = require('../../src/compose');
 const { generateEventGraphic } = require('../../banner/event-card');
 const { SYS_COPY_BATCH, COPY_SCHEMA } = require('./prompts');
@@ -86,6 +87,17 @@ async function graphPublishPhoto(cfg, { file, caption, scheduleAt }) {
 }
 
 /** Jedno wywołanie Groka na wszystkie posty dnia (oszczędność). Zwraca Map(id → {title, description, cta}). */
+/** Polskie teksty ze źródła do przetłumaczenia na kaszubski (bilety, dla kogo, jak zgłosić) – bez tych, które kod oddaje sam. */
+function translatable(ev) {
+  const t = String(ev.tickets_info || '').trim();
+  const out = {};
+  if (t && t !== TICKETS_DEFAULT && K.ticketsKsz(t) === t && !/^\s*(kup bilety?|bilety|kup teraz)\s*[.!]?\s*$/i.test(t)) out.tickets = t;
+  const pr = String(ev.price_text || '').trim();
+  if (pr && !K.priceNumeric(pr)) out.price = pr;
+  if (contest.isContest(ev)) { const c = contest.contestDetails(ev); if (c.audience) out.audience = c.audience; if (c.apply) out.apply = c.apply; }
+  return Object.keys(out).length ? out : undefined;
+}
+
 async function writeCopies(ctx, items) {
   const out = new Map();
   if (!items.length) return out;
@@ -100,9 +112,25 @@ async function writeCopies(ctx, items) {
   const payload = items.map(({ ev, kind, daysLeft }) => ({
     id: `${ev.id}:${kind}`, kind, days_left: kind === 'main' ? undefined : daysLeft, title: ev.title, event_type: ev.event_type, category: ev.category, town: ev.town, venue: ev.venue,
     organizer: ev.organizer, tickets_limited: ticketsLimited(ev), context: (ctx.snippets && ctx.snippets.get(ev.id)) || null,
+    translate: translatable(ev),
   }));
   const r = await ctx.grok.call({ purpose: 'compose', schema: COPY_SCHEMA, schemaName: 'posts', system: SYS_COPY_BATCH, user: JSON.stringify(payload, null, 1) });
-  for (const p of (r.data && r.data.posts) || []) out.set(p.id, { title: p.title, description: p.description, cta: p.cta });
+  const toCopy = p => ({ title: K.autocorrect(p.title), description: K.autocorrect(p.description), cta: K.autocorrect(p.cta), tr: { tickets: p.tickets && K.autocorrect(p.tickets), price: p.price && K.autocorrect(p.price), audience: p.audience && K.autocorrect(p.audience), apply: p.apply && K.autocorrect(p.apply) } });
+  for (const p of (r.data && r.data.posts) || []) out.set(p.id, toCopy(p));
+  // jedna zbiorcza poprawka: teksty odrzucone przez walidator (np. polskie słowa w tekście kaszubskim) wracają do Groka z listą problemów
+  const failed = [];
+  for (const { ev, kind } of items) {
+    const id = `${ev.id}:${kind}`, c = out.get(id);
+    const problems = c ? validateCopy(c, { ...ev, context: ctx.snippets && ctx.snippets.get(ev.id) }) : [];
+    if (problems.length) failed.push({ id, problems, previous: c });
+  }
+  if (failed.length && ctx.grok.remaining() > 0) {
+    try {
+      const fixPayload = payload.filter(x => failed.some(f => f.id === x.id)).map(x => { const f = failed.find(y => y.id === x.id); return { ...x, previous_rejected: f.previous, problems: f.problems }; });
+      const r2 = await ctx.grok.call({ purpose: 'compose', schema: COPY_SCHEMA, schemaName: 'posts', system: SYS_COPY_BATCH + '\nPoprzednie teksty zostały odrzucone z powodów podanych w "problems" (pole "previous_rejected" to odrzucona wersja). Napisz je od nowa PO KASZUBSKU, bez polskich słów i bez dat/godzin/cen, i popraw wskazane problemy.', user: JSON.stringify(fixPayload, null, 1) });
+      for (const p of (r2.data && r2.data.posts) || []) out.set(p.id, toCopy(p));
+    } catch (e) { log.warn('Poprawka tekstów (Grok) pominięta: ' + e.message); }
+  }
   return out;
 }
 
@@ -294,7 +322,7 @@ async function runPublishing(ctx, opts = {}) {
       if (!validateCopy(fb, vctx).length) {
         log.warn(`Tekst Groka odrzucony (${problems.join('; ')}) – użyto tekstu awaryjnego: „${ev.title}”`);
         stats.compose_rejected.push({ title: ev.title, problems: problems.concat('użyto tekstu awaryjnego') });
-        copy = fb; problems = [];
+        copy = { ...fb, tr: copy && copy.tr }; problems = [];   // tłumaczenia faktów ze źródła (bilety, dla kogo…) zostają
       }
     }
     if (problems.length) { stats.compose_rejected.push({ title: ev.title, problems }); await recordError(ctx, 'compose', `„${ev.title}”: ${problems.join('; ')}`, { event_id: ev.id }); continue; }

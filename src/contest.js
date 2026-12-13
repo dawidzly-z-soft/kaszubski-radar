@@ -11,7 +11,7 @@ const CONTEST_RE = /\bkonkurs\w*|\bdyktand\w*|recytator\w*|recytatorsk\w*|\bturn
 // wyniki / rozstrzygnięcia / wręczenia – ogłoszenia po zakończonym konkursie
 const RESULTS_RE = /wynik\w*|laureat\w*|rozstrzygni\w*|rozstrzygni[eę]t\w*|werdykt\w*|zwyci[eę]zc\w*|wr[eę]czeni\w*|wr[eę]czono|podsumowanie konkursu|nagrodzon\w*|wyr[oó][zż]nion\w*|podzi[eę]kowanie dla uczestnik/i;
 // słowa o nagrodach (zdania z nimi wypadają z tekstu konkursu)
-const PRIZE_RE = /nagrod\w*|nagrodz\w*|nagr[oó]d\b|wygra[cćj]\w*|wygran\w*|zwyci[eę]zc\w*|laureat\w*|\bpul[aęiy]\b|pieni[eę][zż]\w*|bon(?:y|[oó]w|em|ami)?\b|voucher\w*|kupon\w*|upomink\w*|upominek|statuetk\w*|puchar\w*|dyplom\w*|\bmedal\w*|wyr[oó][zż]nieni\w*|\b(?:z[łl])\b.*\bdo wygrania\b|do wygrania|fundator\w*|ufundowa\w*/i;
+const PRIZE_RE = /n[aô]grod\w*|nagrodz\w*|w[ëy]gr[aôóo]\w*|zw[ëy]c[ãąeę]z\w*|pien[ëi][ãąeę]dz\w*|p[ùu]char\w*|d[ëy]plom\w*|k[ùu]p[òo]n\w*|[ùu]p[òo]minek\w*|f[ùu]ndator\w*|[ùu]f[ùu]ndow\w*|w[ëy]r[óo][zż]ni\w*|nagrodz\w*|nagrodz\w*|nagr[oó]d\b|wygra[cćj]\w*|wygran\w*|zwyci[eę]zc\w*|laureat\w*|\bpul[aęiy]\b|pieni[eę][zż]\w*|bon(?:y|[oó]w|em|ami)?\b|voucher\w*|kupon\w*|upomink\w*|upominek|statuetk\w*|puchar\w*|dyplom\w*|\bmedal\w*|wyr[oó][zż]nieni\w*|\b(?:z[łl])\b.*\bdo wygrania\b|do wygrania|fundator\w*|ufundowa\w*/i;
 
 function isContest(e) {
   if (!e) return false;

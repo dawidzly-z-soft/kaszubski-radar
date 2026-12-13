@@ -10,7 +10,7 @@ let n = 0; const t = (name, fn) => { fn(); n++; console.log('✔ ' + name); };
 
 const ev = { title: 'Konkurs recytatorski literatury kaszubskiej „Rodnô Mòwa” – finał', category: 'konkursy', start_date: '2027-06-05', start_time: '10:00', town: 'Chmielno', venue: 'Dom Kultury', organizer: 'GOKSiR Chmielno', official_url: 'https://example.org/rm', subregion: 'Kaszuby', kashubian_score: 3,
   verification: { contest: { deadline: '2027-05-10', audience: 'dzieci, młodzież i dorośli', apply: 'zgłoszenia przez szkołę' } } };
-const copy = { title: 'Finał konkursu recytatorskiego literatury kaszubskiej w Chmielnie', description: 'Konkurs dla recytatorów literatury kaszubskiej.', cta: '👉 Sprawdź regulamin konkursu' };
+const copy = { title: 'Rôczimë waji na fínałowé spòtkanié kònkùrsu recytatorsczégò w Chmielnie', description: 'Kònkùrs dlô recytatorów, chtërny lubią kaszëbską lëteraturã.', cta: '👉 Przeczëtôj regùlamin kònkùrsu', tr: { audience: 'dzecë, młodzëzna i dorosłi', apply: 'zgłoszenia przez szkołę' } };
 
 t('kategoria konkursy jest w schemacie', () => assert(CATEGORIES.includes('konkursy')));
 t('rozpoznanie konkursu i ogłoszenia wyników', () => {
@@ -36,29 +36,34 @@ t('normalizacja: konkurs → kategoria konkursy, turniej sportowy zostaje sporte
   assert.strictEqual(normalizeExtracted({ title: 'Koncert kolęd', category: 'muzyka', start_date: '2027-03-05' }, ctx).category, 'muzyka');
 });
 t('post o konkursie: układ, termin zgłoszeń, bez nagród, stała ostatnia linia', () => {
-  const p = composePost(ev, { ...copy, description: 'Konkurs dla recytatorów literatury kaszubskiej. Nagrody czekają na laureatów.' }, 'main');
-  for (const s of ['📅 sobota, 5 czerwca 2027, godz. 10:00', '📝 Zgłoszenia do: 10 maja 2027', '📍 Dom Kultury, Chmielno', '🏛️ Organizator: GOKSiR Chmielno', '👥 Dla kogo: dzieci, młodzież i dorośli', '✍️ Jak zgłosić: zgłoszenia przez szkołę', '🔗 https://example.org/rm', '#kaszubskiradar #konkurs']) assert(p.includes(s), s);
-  assert(!/nagrod|laureat|🎟️/i.test(p), p);
-  assert(p.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly'));
+  const p = composePost(ev, { ...copy, description: 'Kònkùrs dlô recytatorów kaszëbsczi lëteraturë. Nôgrodë czekają na laureatów.' }, 'main');
+  for (const s of ['📅 sobòta, 5 czerwińca 2027, gòdz. 10:00', '📝 Zapisë do: 10 môja 2027', '📍 Dom Kultury, Chmielno', '🏛️ Òrganizator: GOKSiR Chmielno', '👥 Dlô kògò: dzecë, młodzëzna i dorosłi', '✍️ Jak sã zgłosëc: zgłoszenia przez szkołę', '🔗 Wicy wiadłów: https://example.org/rm', '#kaszubskiradar #konkurse']) assert(p.includes(s), s);
+  assert(!/nagrod|nôgrod|laureat|🎟️/i.test(p), p);
+  assert(p.trim().endsWith('Wspòmòżë dzejanié Kaszëbsczégò Radaru https://cuplink.to/dawidzly'));
   assert(!p.includes('undefined'));
 });
 t('przypomnienie o konkursie ma pilność', () => {
   const p = composePost(ev, { ...copy, cta: '' }, 'reminder', 2);
-  assert(p.startsWith('To już pojutrze!'), p);
-  assert(p.includes('👉 Sprawdź regulamin konkursu — to już pojutrze'), p);
+  assert(p.startsWith('Za dwa dni!'), p);
+  assert(p.includes('👉 Przeczëtôj regùlamin kònkùrsu — za dwa dni'), p);
 });
 t('walidacja odrzuca słowa o nagrodach w konkursie; tekst awaryjny konkursu bez nagród', () => {
   assert(validateCopy({ ...copy, cta: '👉 Weź udział i wygraj' }, ev).some(x => /nagrod/.test(x)));
+  assert(validateCopy({ ...copy, cta: '👉 Wezmë ùdzél i wëgrôj' }, ev).some(x => /nagrod/.test(x)), 'kaszubskie słowa o wygranej też odrzucane');
+  assert(c.hasPrizeWords('Nôgrodë dlô laureatów') && c.hasPrizeWords('Pienãdze do wëgraniô') && !c.hasPrizeWords('Przeczëtôj regùlamin kònkùrsu'));
   assert.deepStrictEqual(validateCopy(copy, ev), []);
   const fb = fallbackCopy(ev);
   assert(!c.hasPrizeWords(fb.description));
-  assert(composePost(ev, fb, 'main').includes('👉 Sprawdź regulamin konkursu'));
+  assert(composePost(ev, fb, 'main').includes('👉 Przeczëtôj regùlamin kònkùrsu'));
+  assert.deepStrictEqual(validateCopy(fb, ev), [], 'tekst awaryjny jest po kaszubsku i przechodzi walidację');
+  const noTr = composePost(ev, fb, 'main');
+  assert(noTr.includes('👥 Dlô kògò: dzieci, młodzież i dorośli'), 'bez tłumaczenia od Groka pole ze źródła zostaje dosłownie');
 });
 t('zwykłe wydarzenie bez zmian (linia biletów zostaje)', () => {
-  const p = composePost({ ...ev, category: 'muzyka', title: 'Koncert kolęd kaszubskich' }, { title: 'Koncert kolęd kaszubskich', description: 'Wieczór kolęd.', cta: '' }, 'main');
+  const p = composePost({ ...ev, category: 'muzyka', title: 'Koncert kolęd kaszubskich' }, { title: 'Kòncert kaszëbsczich kòlãdów', description: 'Wieczór kòlãdów.', cta: '' }, 'main');
   assert(p.includes('🎟️'));
 });
-t('hashtagi konkursu', () => assert(hashtags(ev).includes('#konkurs')));
+t('hashtagi konkursu', () => assert(hashtags(ev).includes('#konkurse')));
 t('przeglądy nie wywracają się na konkursie (moduł się ładuje, funkcje pomocnicze działają)', () => {
   assert.strictEqual(typeof D.composeWeekendText, 'function');
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'digest.js'), 'utf8');

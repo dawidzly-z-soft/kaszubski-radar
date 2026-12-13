@@ -91,6 +91,13 @@ const ev = (id, o) => ({ id, status: 'verified', event_status_src: 'scheduled', 
     assert.ok(!/Poza kaszubskim kręgiem/.test(t));   // 11.12.2026: wyłącznie wydarzenia kaszubskie
     const m = D.composeMonthText({ items: [ev('x', { title: 'Koncert', start_date: '2026-12-20', tickets_info: 'BRAK BILETÓW' })], period: { from: '2026-12-01', to: '2026-12-31' } });
     assert.ok(!/BRAK BILET/i.test(m)); assert.deepStrictEqual(D.validateDigestText(m), []);
+    // 13.12.2026: tekst przeglądów po kaszubsku (nagłówek, CTA, stopka, kalendarz miesiąca z kaszubską nazwą miesiąca)
+    assert.ok(t.startsWith('Co sã dzeje na Kaszëbach w weekend '), t.split('\n')[0]);
+    assert.ok(t.includes('👉 Zapiszë daty i bądzë na biéżąco z tim, co sã dzeje na Kaszëbach'));
+    assert.ok(t.includes('Wiadła zebralë jesmë') && SUPPORT_LINE.startsWith('Wspòmòżë dzejanié Kaszëbsczégò Radaru'));
+    assert.ok(!/Co na Kaszubach|Wybraliśmy|Zapisz |godz\.|Wspieraj|udostępnij/.test(t + m), 'żadnych polskich szablonów w tekście posta');
+    assert.ok(m.startsWith('Co sã dzeje na Kaszëbach w gòdnikù? '), m.split('\n')[0]);
+    assert.ok(m.includes('📅 niedzela, 20 gòdnika 2026'));
     assert.ok(D.validateDigestText('coś\n' + SUPPORT_LINE + '\nstopka').length > 0);
     assert.ok(D.validateDigestText('👉 #kaszubskiradar Oznacz znajomego\n' + SUPPORT_LINE).some(p => /bait/.test(p)));
   });

@@ -1,0 +1,93 @@
+'use strict';
+/**
+ * Kaszubski tekst postów (decyzja właściciela 13.12.2026: WSZYSTKIE posty Kaszubskiego Radaru piszemy po kaszubsku,
+ * standardowa ortografia: ë, ò, ó, ô, ù, ã, ą, é, ł). Tu mieszkają stałe napisy szablonów – jedno miejsce do poprawek.
+ * Dane ze źródeł (tytuły, nazwy własne, organizatorzy) zostają dosłownie takie, jak podaje źródło.
+ */
+const DAYS = ['niedzela', 'pòniedzôłk', 'wtórk', 'strzoda', 'czwiôrtk', 'piątk', 'sobòta'];
+const MONTHS_GEN = ['stëcznika', 'gromicznika', 'strumiannika', 'łżëkwiata', 'môja', 'czerwińca', 'lëpińca', 'zélnika', 'séwnika', 'rujana', 'lëstopadnika', 'gòdnika'];
+const MONTHS_LOC = ['stëcznikù', 'gromicznikù', 'strumiannikù', 'łżëkwiace', 'môjù', 'czerwińcu', 'lëpińcu', 'zélnikù', 'séwnikù', 'rujanie', 'lëstopadnikù', 'gòdnikù'];
+// nazwy kategorii (zatwierdzone przez właściciela) – do hashtagów i tekstów
+const CATEGORY = { muzyka: 'Mùzyka', literatura: 'Lëteratura', sztuka: 'Kùńszt', warsztaty: 'Warkòwnie', nauka: 'Nôuka', festyny: 'Festinë', sport: 'Sport', rodzina: 'Rodzëna', kulinaria: 'Kùchniô', konkursy: 'Kònkùrsë', kaszuby: 'Kaszëbë', inne: 'Pòmòrsczé' };
+
+const L = {
+  support: 'Wspòmòżë dzejanié Kaszëbsczégò Radaru https://cuplink.to/dawidzly',
+  ticketsDefault: 'Wiadła ò biletach są ù òrganizatora.',
+  ticketsOnline: 'Biletë online: biletyna.pl',
+  ticketsFree: 'Wstãp wòlny',
+  time: 'gòdz.',
+  moreInfo: 'Wicy wiadłów:',
+  contestDeadline: 'Zapisë do:',
+  organizer: 'Òrganizator:',
+  forWhom: 'Dlô kògò:',
+  howToApply: 'Jak sã zgłosëc:',
+  contest: 'Kònkùrs:',
+  ctaContest: 'Przeczëtôj regùlamin kònkùrsu',
+  ctaSaveDate: 'Zapiszë datã',
+  ctaBringFamily: 'Wezmë blëskich',
+  ctaTickets: 'Zabezpieczë biletë, zanim sã skùńczą',
+  fbEvent: 'Wëdarzenié',
+  fbContest: 'Kònkùrs',
+  fbOrganizer: 'Òrganizator:',
+  fbMore: 'Wicy wiadłów na stronie òrganizatora.',
+  fbContestMore: 'Regùlamin i detale na stronie òrganizatora.',
+  digestWhy: 'Wiadła zebralë jesmë z publicznëch zdrzódłów – przed wëjachanim sprawdzë je ù òrganizatora.',
+  digestOutside: 'Nie le Kaszëbë – wôrt téż w regionie:',
+  digestCtaWeekend: '👉 Zapiszë daty i bądzë na biéżąco z tim, co sã dzeje na Kaszëbach',
+  digestCtaMonth: '👉 Zapiszë ten kalendôrz i bądzë na biéżąco z tim, co sã dzeje na Kaszëbach',
+  digestMonthNote: 'To je wëbór: nôprzód wëdarzenia fùl kaszëbsczé.',
+};
+
+function pluralWydarzenia(n) {   // „wëdarzenié” – w tekście liczebnika unikamy odmiany: używamy form „wëdarzenié / wëdarzenia”
+  return n === 1 ? 'wëdarzenié' : 'wëdarzenia';
+}
+
+/** Źródłowe napisy o biletach, które da się pewnie oddać po kaszubsku; reszta zostaje dosłownie ze źródła. */
+function ticketsKsz(t) {
+  const s = String(t || '').trim();
+  if (/^wstęp wolny\.?$/i.test(s)) return L.ticketsFree;
+  return s;
+}
+
+/**
+ * Kaszubskie tłumaczenie (od Groka) wolnego tekstu ze źródła (bilety, „dla kogo”, „jak zgłosić”) wolno przyjąć tylko, gdy zachowuje
+ * wszystkie liczby, adresy e-mail i linki z oryginału i nie jest podejrzanie długie; inaczej zostaje oryginał (dosłownie ze źródła).
+ */
+function safeTranslation(orig, tr) {
+  const o = String(orig || '').trim(), t = String(tr || '').trim();
+  if (!o || !t) return o;
+  const keep = o.match(/\d+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?:\/\/\S+|www\.\S+/g) || [];
+  if (keep.some(k => !t.includes(k))) return o;
+  if (t.length > o.length * 2 + 20) return o;
+  return t;
+}
+
+/** Do przeglądów (bez Groka): tylko napisy o biletach, które da się pewnie oddać po kaszubsku; reszta jest pomijana. */
+/** Cena do przeglądu: tylko czysto liczbowa („20 zł”, „15–25 zł”) – napisy słowne ze źródła pomijamy. */
+function priceNumeric(p) { const s = String(p || '').trim(); return s && /\d/.test(s) && !s.replace(/zł|pln|\d|[\s,.–\-\/+]/gi, '') ? s : null; }
+function ticketsKszStrict(t) {
+  const s = ticketsKsz(t);
+  return s !== String(t || '').trim() ? s : null;
+}
+
+/** Pewne, jednoznaczne poprawki drobnych polonizmów, które Grok wciąż wstawia (oraz→òraz, się→sã, jest→je, także→téż). */
+const AUTOFIX = [['oraz', 'òraz'], ['się', 'sã'], ['jest', 'je'], ['także', 'téż']];
+function autocorrect(text) {
+  let s = String(text == null ? '' : text);
+  for (const [a, b] of AUTOFIX) s = s.replace(new RegExp('(?<![\\p{L}])' + a + '(?![\\p{L}])', 'giu'), m => m[0] === m[0].toUpperCase() ? b[0].toUpperCase() + b.slice(1) : b);
+  return s;
+}
+
+// --- wykrywanie polszczyzny w tekście od Groka (post ma być po kaszubsku) ---
+// Alfabet kaszubski nie ma liter ę, ś, ć, ź; poniższe słowa są typowo polskie (kaszubskie odpowiedniki: sã, je, dlô, wëdarzenié, rôczimë…).
+const POLISH_ONLY_LETTERS = /[ęśćź]/i;
+const POLISH_MARKERS = new Set(['się', 'jest', 'oraz', 'który', 'która', 'które', 'którzy', 'zapraszamy', 'zapraszam', 'warto', 'będzie', 'będą', 'można', 'wszystkich', 'dla', 'podczas', 'więcej', 'wydarzenie', 'wydarzenia', 'wspólnie', 'mieszkańców', 'także', 'również', 'jako', 'wszyscy', 'przyjdź', 'zapisz', 'sprawdź', 'bilety', 'koncert', 'spotkanie', 'dzieci', 'rodzinie', 'zabierz', 'zobacz']);
+const KSZ_LETTERS = /[ëòôùãé]/i;
+function polishWordsOutsideFacts(text, factsText) {
+  const facts = String(factsText || '').toLowerCase();
+  return [...new Set((String(text).match(/[\p{L}]+/gu) || []).map(w => w.toLowerCase())
+    .filter(w => (POLISH_ONLY_LETTERS.test(w) || POLISH_MARKERS.has(w)) && !facts.includes(w)))];
+}
+function looksKashubian(text) { return KSZ_LETTERS.test(String(text || '')); }
+
+module.exports = { DAYS, MONTHS_GEN, MONTHS_LOC, CATEGORY, L, pluralWydarzenia, ticketsKsz, ticketsKszStrict, priceNumeric, autocorrect, safeTranslation, polishWordsOutsideFacts, looksKashubian };

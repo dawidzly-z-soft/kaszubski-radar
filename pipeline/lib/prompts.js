@@ -47,13 +47,15 @@ Zwróć JSON zgodny ze schematem.`;
 
 const COPY_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['posts'],
-  properties: { posts: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'title', 'description', 'cta'], properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, cta: { type: 'string' } } } } },
+  properties: { posts: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'title', 'description', 'cta', 'tickets', 'price', 'audience', 'apply'], properties: { id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, cta: { type: 'string' }, tickets: S('string'), price: S('string'), audience: S('string'), apply: S('string') } } } },
 };
 const SYS_COPY_BATCH = SYS_COPY + `
-Dostaniesz listę wydarzeń (JSON). Dla KAŻDEGO zwróć obiekt {"id", "title", "description", "cta"} z tym samym "id".
-Opieraj się WYŁĄCZNIE na polach wpisu i fragmencie "context". Nie dopisuj przymiotników ani motywów (np. „kaszubski”, „rodzinny”, „wyjątkowy”), których nie ma w danych.
-Dla wpisów z "kind":"reminder" lub "reminder_early" pisz haczyk i CTA w pilniejszym tonie, ale NIE wstawiaj sam prefiksów „To już pojutrze”, „To już jutro”, „Za tydzień” ani „Przypomnienie” – właściwą pilność doda system.
-Użyj „Zanim się skończą” w CTA tylko gdy tickets_limited=true.
-KONKURS (category="konkursy"): "title" mówi, czym jest konkurs; "description" – dla kogo jest konkurs albo co obejmuje (tylko z danych); "cta" – wezwanie do sprawdzenia regulaminu lub zgłoszenia udziału, np. „👉 Sprawdź regulamin konkursu”. NIGDY nie pisz o nagrodach, wygranych, pieniądzach, bonach, voucherach, puli nagród ani laureatach.`;
+Dostaniesz listę wydarzeń (JSON). Dla KAŻDEGO zwróć obiekt {"id", "title", "description", "cta", "tickets", "price", "audience", "apply"} z tym samym "id". Wszystkie pola PO KASZUBSKU.
+Pole wejściowe "translate" (jeśli jest) zawiera polskie teksty ze źródła (bilety, cena, dla kogo, jak się zgłosić). Przetłumacz je WIERNIE na kaszubski i zwróć w polach tickets / price / audience / apply (null, gdy brak w "translate"): niczego nie dodawaj ani nie pomijaj, zachowaj dokładnie liczby, godziny, ceny, nazwy własne, adresy e-mail i linki.
+Polsko→kaszubskie wzorce: się→sã, jest→je, dla→dlô, oraz→i, także→téż, wszystkich→wszëtczich, będzie→bãdze, będą→bãdą, więcej→wicy, wydarzenie→wëdarzenié, spotkanie→spòtkanié, koncert→kòncert, dzieci→dzecë, działalność→dzejanié, twórczość→twórstwò, zapraszamy→rôczimë, was→waji.
+Opieraj się WYŁĄCZNIE na polach wpisu i fragmencie "context". Nie dopisuj przymiotników ani motywów (np. „kaszëbsczi”, „rodzinny”, „wyjątkowy”), których nie ma w danych.
+Dla wpisów z "kind":"reminder" lub "reminder_early" pisz haczyk i CTA w pilniejszym tonie, ale NIE wstawiaj sam prefiksów „Za tidzéń”, „Witro”, „Dzysô”, „Za dwa dni” ani „Przypomnienie” – właściwą pilność doda system.
+Użyj „Zanim sã skùńczą” w CTA tylko gdy tickets_limited=true.
+KONKURS (category="konkursy"): "title" mówi, czym jest konkurs; "description" – dla kogo jest konkurs albo co obejmuje (tylko z danych); "cta" – wezwanie do sprawdzenia regulaminu lub zgłoszenia udziału, np. „👉 Przeczëtôj regùlamin kònkùrsu”. NIGDY nie pisz o nagrodach, wygranych, pieniądzach, bonach, voucherach, puli nagród ani laureatach.`;
 
 module.exports = { SYS_EXTRACT, SYS_COPY, SYS_COPY_BATCH, SYS_DISCOVER, EXTRACT_SCHEMA, COPY_SCHEMA, CATEGORIES };

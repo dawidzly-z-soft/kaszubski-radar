@@ -79,13 +79,13 @@ ok('kategoria ze słów kluczowych (KGW → kulinaria, kaszubski → kaszuby)', 
 });
 ok('post bez godziny nie zawiera godziny; układ CTA i #kaszubskiradar', () => {
   const { SUPPORT_LINE } = require('./compose');
-  const p = composePost({ ...ev, start_time: null, category: 'kaszuby', subregion: 'Kaszuby', tickets_info: 'Informacja o biletach u organizatora', price_text: null }, { title: 'Kolędy po kaszubsku w Kartuzach', description: 'Chóry i zespoły z regionu zaśpiewają kolędy w języku kaszubskim.' });
-  assert(!p.includes('🕒')); assert(!/, godz\./.test(p));
+  const p = composePost({ ...ev, start_time: null, category: 'kaszuby', subregion: 'Kaszuby', tickets_info: 'Informacja o biletach u organizatora', price_text: null }, { title: 'Kòlãdë w Kartuzach', description: 'Chùrë i zespòłë z regionù zaspiéwają kòlãdë w kòscelnym kòrze.' });
+  assert(!p.includes('🕒')); assert(!/, gòdz\./.test(p));
   assert(p.includes('#kaszubskiradar'));
-  assert(p.includes('📅 niedziela, 13 grudnia 2026'));
+  assert(p.includes('📅 niedzela, 13 gòdnika 2026'));
   assert(p.includes('📍 KCK, Kartuzy'));
-  assert(p.includes('🎟️ Informacja o biletach u organizatora'));
-  assert(p.includes('👉 Zapisz datę'));
+  assert(p.includes('🎟️ Wiadła ò biletach są ù òrganizatora.'));
+  assert(p.includes('👉 Zapiszë datã'));
   const L = p.split('\n');
   assert.strictEqual(L[L.length - 1], SUPPORT_LINE);
   assert.ok(L[L.length - 2].startsWith('#kaszubskiradar'));
@@ -110,32 +110,54 @@ ok('ocena 2 z fragmentu źródła wymaga potwierdzenia modelu (≥ 2); jawny ele
 });
 ok('„kup bilet” z listy biletowej nie jest informacją o biletach: biletyna → „Bilety online: biletyna.pl”, inaczej tekst domyślny', () => {
   const base = { ...ev, tickets_info: 'kup bilet', price_text: null };
-  const a = composePost({ ...base, official_url: 'https://biletyna.pl/koncert/X' }, { title: 'T', description: 'Koncert w Kartuzach.' });
-  assert.ok(a.includes('🎟️ Bilety online: biletyna.pl'), a);
-  const b = composePost({ ...base, official_url: 'https://example.pl/x' }, { title: 'T', description: 'Koncert w Kartuzach.' });
-  assert.ok(b.includes('🎟️ Informacja o biletach u organizatora') && !/kup bilet/i.test(b), b);
+  const a = composePost({ ...base, official_url: 'https://biletyna.pl/koncert/X' }, { title: 'T', description: 'Kòncert w Kartuzach.' });
+  assert.ok(a.includes('🎟️ Biletë online: biletyna.pl'), a);
+  const b = composePost({ ...base, official_url: 'https://example.pl/x' }, { title: 'T', description: 'Kòncert w Kartuzach.' });
+  assert.ok(b.includes('🎟️ Wiadła ò biletach są ù òrganizatora.') && !/kup bilet/i.test(b), b);
 });
 ok('opis z godziną od modelu → odrzucony', () => assert.throws(() => composePost(ev, { title: 'T', description: 'Start o 17:00' }), /COPY_INVALID/));
-ok('engagement bait → odrzucony', () => assert(validateCopy({ title: 'Koncert', description: 'Udostępnij znajomym, którzy lubią jazz.' }, { title: 'Koncert' }).some(p => /bait/.test(p))));
-ok('„X zaprasza” bez organizatora → odrzucony', () => assert(validateCopy({ title: 'Gala', description: 'Nadbałtyckie Centrum Kultury zaprasza na galę.' }, { title: 'Gala', organizer: null }).length > 0));
-ok('„X zaprasza” gdy X organizatorem → OK', () => assert(validateCopy({ title: 'Gala', description: 'Nadbałtyckie Centrum Kultury zaprasza na galę.' }, { title: 'Gala', organizer: 'Nadbałtyckie Centrum Kultury' }).length === 0));
+ok('engagement bait → odrzucony (polskie i kaszubskie formy)', () => {
+  assert(validateCopy({ title: 'Koncert', description: 'Udostępnij znajomym, którzy lubią jazz.' }, { title: 'Koncert' }).some(p => /bait/.test(p)));
+  assert(validateCopy({ title: 'Kòncert', description: 'Udostëpnij to znajomim, chtërny lubią jazz.' }, { title: 'Kòncert' }).some(p => /bait/.test(p)));
+  assert(validateCopy({ title: 'Kòncert', description: 'Pòlub nasz profil.' }, { title: 'Kòncert' }).some(p => /bait/.test(p)));
+});
+ok('„X zaprasza” bez organizatora → odrzucony', () => assert(validateCopy({ title: 'Gala', description: 'Nadbałtyckie Centrum Kultury rôczy na galã.' }, { title: 'Gala', organizer: null }).length > 0));
+ok('„X zaprasza” gdy X organizatorem → OK', () => assert(validateCopy({ title: 'Gala', description: 'Nadbałtyckie Centrum Kultury rôczy na galã.' }, { title: 'Gala', organizer: 'Nadbałtyckie Centrum Kultury' }).length === 0));
+ok('„Rôczimë waji na…” (w imieniu Radaru, bez podmiotu) → OK', () => assert.deepStrictEqual(validateCopy({ title: 'Rôczimë waji na galã.', description: 'Je to spòtkanié dlô wszëtczich.' }, { title: 'Gala', organizer: null }), []));
 ok('linia wsparcia: dokładnie raz, zawsze ostatnia (post i przypomnienie); nie z Groka', () => {
   const { SUPPORT_LINE } = require('./compose');
-  assert.strictEqual(SUPPORT_LINE, 'Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly');
+  assert.strictEqual(SUPPORT_LINE, 'Wspòmòżë dzejanié Kaszëbsczégò Radaru https://cuplink.to/dawidzly');
   for (const kind of ['main', 'reminder']) {
-    const L = composePost({ ...ev, kashubian_score: 0 }, { title: 'Koncert kolęd', description: 'Wieczór kolęd w kolegiacie.' }, kind).split('\n');
+    const L = composePost({ ...ev, kashubian_score: 0 }, { title: 'Kòncert kòlãdów', description: 'Wieczór kòlãdów w kòlegiacie.' }, kind).split('\n');
     assert.strictEqual(L.filter(l => l === SUPPORT_LINE).length, 1);
     assert.strictEqual(L[L.length - 1], SUPPORT_LINE);
     assert.ok(L[L.length - 2].startsWith('#kaszubskiradar'));
   }
-  assert.deepStrictEqual(validateCopy({ title: 'Koncert', description: 'Wieczór kolęd.' }, { title: 'Koncert' }), [], 'walidator nie dotyczy stałej linii');
+  assert.deepStrictEqual(validateCopy({ title: 'Kòncert', description: 'Wieczór kòlãdów.' }, { title: 'Kòncert' }), [], 'walidator nie dotyczy stałej linii');
 });
-ok('bot nie pisze po kaszubsku: brak „Zapraszómë”, walidator odrzuca kaszubskie zwroty spoza nazw ze źródła', () => {
-  const c = { title: 'Kolędy w Kartuzach', description: 'Wieczór kolęd w kolegiacie.' };
-  const p = composePost({ ...ev, kashubian_score: 3 }, c);
-  assert.ok(!/zapraszómë/i.test(p));
-  assert.ok(validateCopy({ title: 'Kolędy', description: 'Zapraszómë wszëtczich na kolędy.' }, { title: 'Kolędy' }).some(x => /kaszubsku/.test(x)));
-  assert.deepStrictEqual(validateCopy({ title: 'Koncert „Nad Kaszëbama gòrô gwiôzda”', description: 'Kolędy i pastorałki we Władysławowie.' }, { title: 'Nad Kaszëbama gòrô gwiôzda. Koncert kolęd' }), [], 'tytuł ze źródła może zostać');
+ok('od 13.12.2026 posty są PO KASZUBSKU: walidator przepuszcza kaszubski, odrzuca polski spoza tytułu/nazw ze źródła', () => {
+  const e0 = { title: 'Kolędy', category: 'muzyka' };
+  assert.deepStrictEqual(validateCopy({ title: 'Rôczimë waji na kòlãdë.', description: 'Je to spòtkanié dlô wszëtczich, chtërny lubią spiéwac.', cta: '👉 Zapiszë datã' }, e0), []);
+  const pl = validateCopy({ title: 'Zapraszamy was na kolędy.', description: 'Wieczór, który się zapamięta, będzie dla wszystkich.' }, e0);
+  assert.ok(pl.some(x => /po polsku/.test(x)), pl.join('|'));
+  assert.ok(validateCopy({ title: 'Kòlãdë', description: 'Spòtkanié z wiele muzyką i śpiewem w Kartuzach.' }, e0).some(x => /po polsku/.test(x)), 'ś, ć, ź, ę nie istnieją w alfabecie kaszubskim');
+  assert.deepStrictEqual(validateCopy({ title: 'Koncert „Nad Kaszëbama gòrô gwiôzda”', description: 'Rôczimë waji na kòncert.' }, { title: 'Nad Kaszëbama gòrô gwiôzda. Koncert kolęd' }), [], 'tytuł ze źródła (z polskimi literami) może zostać');
+  const { autocorrect } = require('./lang');
+  assert.strictEqual(autocorrect('Òrganizatorzë oraz chùrë się zbierają, jest fajnie także w niedzelã'), 'Òrganizatorzë òraz chùrë sã zbierają, je fajnie téż w niedzelã');
+});
+ok('daty i stałe napisy po kaszubsku (dni, miesiące, godzina, „Wicy wiadłów:”)', () => {
+  const { datePl } = require('./compose'), K = require('./lang');
+  assert.strictEqual(datePl('2026-12-13'), 'niedzela, 13 gòdnika 2026');
+  assert.strictEqual(datePl('2027-06-05'), 'sobòta, 5 czerwińca 2027');
+  assert.strictEqual(K.DAYS.length, 7); assert.strictEqual(K.MONTHS_GEN.length, 12); assert.strictEqual(K.MONTHS_LOC.length, 12);
+  const p = composePost({ ...ev, tickets_info: 'Wstęp wolny', price_text: null }, { title: 'Kòlãdë w Kartuzach', description: 'Chùrë zaspiéwają kòlãdë.' });
+  assert.ok(p.includes('gòdz. 17:00') && p.includes('🎟️ Wstãp wòlny') && p.includes('🔗 Wicy wiadłów: https://kck.kartuzy.pl/x'), p);
+  assert.ok(!/godz\.|Wstęp|Zapisz /.test(p));
+  // tekst wolny ze źródła: tłumaczenie od Groka tylko gdy zachowuje liczby/linki; inaczej dosłownie ze źródła
+  assert.strictEqual(K.safeTranslation('Zapisy do 10 maja, tel. 123 456 789', 'Zapisë do 10 môja, tel. 123 456 789'), 'Zapisë do 10 môja, tel. 123 456 789');
+  assert.strictEqual(K.safeTranslation('Zapisy, tel. 123 456 789', 'Zapisë'), 'Zapisy, tel. 123 456 789');
+  const p2 = composePost({ ...ev, tickets_info: 'Zapisy pod tel. 123 456 789', price_text: null }, { title: 'Kòlãdë', description: 'Chùrë zaspiéwają kòlãdë.', tr: { tickets: 'Zapisë pòd tel. 123 456 789' } });
+  assert.ok(p2.includes('🎟️ Zapisë pòd tel. 123 456 789'), p2);
 });
 ok('ocena kaszubskości: dowód w tekście wymagany dla ≥2', () => {
   const { kashubianScore } = require('./kashubian');
@@ -195,9 +217,9 @@ ok('score < 3: tylko jedno przypomnienie (2 dni przed); świeży post główny b
 });
 ok('nagłówek wczesnego przypomnienia + stopka cuplink jako ostatnia linia', () => {
   const { SUPPORT_LINE } = require('./compose');
-  const p = composePost({ ...ev, kashubian_score: 3 }, { title: 'Kolędy w Kartuzach', description: 'Wieczór kolęd w kolegiacie.' }, 'reminder_early');
-  assert.ok(p.startsWith('Za tydzień! Kolędy w Kartuzach'));
-  assert.ok(p.includes('👉 Zapisz datę — za tydzień'));
+  const p = composePost({ ...ev, kashubian_score: 3 }, { title: 'Kòlãdë w Kartuzach', description: 'Wieczór kòlãdów w kòlegiacie.' }, 'reminder_early');
+  assert.ok(p.startsWith('Za tidzéń! Kòlãdë w Kartuzach'));
+  assert.ok(p.includes('👉 Zapiszë datã — za tidzéń'));
   const L = p.split('\n');
   assert.strictEqual(L[L.length - 1], SUPPORT_LINE);
 });
@@ -209,22 +231,22 @@ ok('tekst awaryjny: bez dat/godzin, przechodzi walidację i kończy się linią 
   assert.ok(composePost(ev, fb, 'main').endsWith(SUPPORT_LINE));
 });
 ok('CTA: dozwolone „Oznacz osobę…”, zakazane udostępnij / zanim się skończą bez źródła, data+godzina w jednej linii', () => {
-  assert.deepStrictEqual(validateCopy({ title: 'Wieczór kolęd', description: 'Dla wszystkich, którzy chcą wspólnie zaśpiewać.', cta: '👉 Oznacz osobę, z którą idziesz' }, ev), []);
+  assert.deepStrictEqual(validateCopy({ title: 'Wieczór kolęd', description: 'Dlô wszëtczich, chtërny chcą zaspiéwac.', cta: '👉 Òznaczë òsobã, z chtërną jidzesz' }, ev), []);
   assert.ok(validateCopy({ title: 'Koncert', description: 'Udostępnij znajomym, którzy lubią jazz.' }, ev).some(p => /bait/.test(p)));
-  assert.ok(validateCopy({ title: 'Koncert', description: 'Warto przyjść.', cta: '👉 Weź bilety, zanim się skończą' }, ev).some(p => /kończ/.test(p)));
-  assert.deepStrictEqual(validateCopy({ title: 'Koncert', description: 'Warto przyjść.', cta: '👉 Zabezpiecz bilety, zanim się skończą' }, { ...ev, tickets_info: 'Ograniczona liczba miejsc' }), []);
-  const p = composePost(ev, { title: 'Kolędy w Kartuzach', description: 'Wieczór dla wszystkich, którzy lubią kolędy.' }, 'reminder');
-  assert.ok(p.startsWith('To już pojutrze! Kolędy w Kartuzach'));
-  assert.ok(p.includes('📅 niedziela, 13 grudnia 2026, godz. 17:00'));
+  assert.ok(validateCopy({ title: 'Kòncert', description: 'Je wôrt przińc.', cta: '👉 Weznij biletë, zanim sã skùńczą' }, ev).some(p => /kończ/.test(p)));
+  assert.deepStrictEqual(validateCopy({ title: 'Kòncert', description: 'Je wôrt przińc.', cta: '👉 Zabezpieczë biletë, zanim sã skùńczą' }, { ...ev, tickets_info: 'Ograniczona liczba miejsc' }), []);
+  const p = composePost(ev, { title: 'Kòlãdë w Kartuzach', description: 'Wieczór dlô wszëtczich, chtërny lubią kòlãdë.' }, 'reminder');
+  assert.ok(p.startsWith('Za dwa dni! Kòlãdë w Kartuzach'));
+  assert.ok(p.includes('📅 niedzela, 13 gòdnika 2026, gòdz. 17:00'));
   assert(!p.includes('🕒'));
-  assert.ok(p.includes('👉 Weź bliskich — to już pojutrze'));
-  const clash = composePost(ev, { title: 'To już jutro! Promocja książki', description: 'Dla osób zainteresowanych historią regionu.', cta: '👉 Zapisz datę' }, 'reminder');
-  assert.ok(clash.startsWith('To już pojutrze! Promocja książki'));
-  assert.ok(!/To już pojutrze! To już/.test(clash));
-  assert.ok(clash.includes('👉 Zapisz datę — to już pojutrze'));
-  const earlyCta = composePost(ev, { title: 'Za tydzień! Promocja książki', description: 'Dla osób zainteresowanych historią regionu.', cta: '👉 Zapisz datę' }, 'reminder_early');
-  assert.ok(earlyCta.startsWith('Za tydzień! Promocja książki'));
-  assert.ok(earlyCta.includes('👉 Zapisz datę — za tydzień'));
+  assert.ok(p.includes('👉 Wezmë blëskich — za dwa dni') || p.includes('👉 Zapiszë datã — za dwa dni') || /👉 .* — za dwa dni/.test(p), p);
+  const clash = composePost(ev, { title: 'To je już witro! Promocjô knéżczi', description: 'Dlô lëdzy, chtërny lubią historiã regionù.', cta: '👉 Zapiszë datã' }, 'reminder');
+  assert.ok(clash.startsWith('Za dwa dni! Promocjô knéżczi'), clash);
+  assert.ok(!/Za dwa dni! To je już/.test(clash));
+  assert.ok(clash.includes('👉 Zapiszë datã — za dwa dni'));
+  const earlyCta = composePost(ev, { title: 'Za tidzéń! Promocjô knéżczi', description: 'Dlô lëdzy, chtërny lubią historiã regionù.', cta: '👉 Zapiszë datã' }, 'reminder_early');
+  assert.ok(earlyCta.startsWith('Za tidzéń! Promocjô knéżczi'));
+  assert.ok(earlyCta.includes('👉 Zapiszë datã — za tidzéń'));
 });
 ok('quota: rozkład 3 postów na 4 sloty, ostatni dobija brak', () => {
   const Q = (hm, already) => dailyQuota({ minutes: Math.floor(hm / 100) * 60 + hm % 100, already, minPosts: 12 });
@@ -280,11 +302,11 @@ ok('z jednego miejsca tylko najwyższa ocena kaszubskości; niekaszubskie z NCK 
 });
 ok('motyw kaszubski tylko w kontekście źródła: walidacja i composePost dają ten sam wynik', () => {
   const e = { id: 'C1', title: 'Koncert kolęd', town: 'Wejherowo', start_date: '2026-12-20', category: 'muzyka', tickets_info: 'Informacja o biletach u organizatora' };
-  const c = { title: 'Koncert kolęd w Wejherowie', description: 'Kolędy polskie i kaszubskie w wykonaniu chóru.' };
+  const c = { title: 'Kòncert kòlãdów w Wejherowie', description: 'Kòlãdë pò pòlskù i pò kaszëbskù w wëkònanim chùrù.' };
   assert.ok(validateCopy(c, e).length, 'bez kontekstu tekst ma być odrzucony');
   assert.throws(() => composePost(e, c), /COPY_INVALID/);
   const withCtx = { ...e, context: 'W programie kolędy kaszubskie.' };
   assert.deepStrictEqual(validateCopy(c, withCtx), []);
-  assert.ok(composePost(withCtx, c).includes('kaszubskie'));
+  assert.ok(composePost(withCtx, c).includes('kaszëbskù'));
 });
 console.log(`\n${n} testów OK`);

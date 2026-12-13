@@ -6,12 +6,20 @@
 const { plain } = require('./normalize');
 const { TICKETS_DEFAULT } = require('./verify');
 const contest = require('./contest');
+const K = require('./lang');
+const { L } = K;
 
-const DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
-const MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
-const CAT_TAG = { muzyka: 'koncert', literatura: 'literatura', sztuka: 'kultura', warsztaty: 'warsztaty', nauka: 'wykład', festyny: 'festyn', sport: 'sport', rodzina: 'dladzieci', kaszuby: 'kaszuby', kulinaria: 'kgw', konkursy: 'konkurs', inne: 'pomorskie' };
+// Polskie nazwy dni/miesięcy zostają TYLKO dla grafik (karty) i walidatora; w tekście posta używamy kaszubskich (src/lang.js).
+const DAYS_PL = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+const MONTHS_PL = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+const DAYS = K.DAYS, MONTHS = K.MONTHS_GEN;
+// hashtagi kategorii = zatwierdzone kaszubskie nazwy kategorii (bez znaków diakrytycznych, jak każdy hashtag)
+const CAT_TAG = { muzyka: 'muzyka', literatura: 'leteratura', sztuka: 'kunszt', warsztaty: 'warkownie', nauka: 'nauka', festyny: 'festine', sport: 'sport', rodzina: 'rodzena', kaszuby: 'kaszebe', kulinaria: 'kuchnio', konkursy: 'konkurse', inne: 'pomorskie' };
 
+/** Data po kaszubsku („sobòta, 5 czerwińca 2027”) – do tekstu posta. */
 function datePl(iso) { const d = new Date(iso + 'T12:00:00Z'); return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
+/** Data po polsku – tylko dla grafik (karty wydarzeń/przeglądów), których w tej wersji nie zmieniamy. */
+function datePolish(iso) { const d = new Date(iso + 'T12:00:00Z'); return `${DAYS_PL[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS_PL[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
 function tag(s) { return '#' + plain(s).replace(/\s+/g, ''); }
 
 function hashtags(e) {
@@ -28,40 +36,42 @@ function ticketsLimited(e) {
   return /limit|ograniczon|ostatnie miejsc|mało bilet|niewielka liczba|pula bilet|kończ[ąa] się bilet|wyczerp/i.test(t);
 }
 
-/** Fraza pilności zależna od liczby dni do wydarzenia (przypomnienia: 7 → „za tydzień”, 2 → „pojutrze”, 1 → „jutro”, 0 → „dziś”). */
+/** Fraza pilności po kaszubsku (przypomnienia: 7 → „za tidzéń”, 2 → „za dwa dni”, 1 → „witro”, 0 → „dzysô”). */
 function urgencyPhrase(kind, daysLeft) {
-  if (kind === 'reminder_early') return daysLeft == null || daysLeft >= 7 ? 'za tydzień' : `za ${daysLeft} dni`;
-  if (kind === 'reminder') return daysLeft === 0 ? 'to już dziś' : daysLeft === 1 ? 'to już jutro' : 'to już pojutrze';
+  if (kind === 'reminder_early') return daysLeft == null || daysLeft >= 7 ? 'za tidzéń' : `za ${daysLeft} dni`;
+  if (kind === 'reminder') return daysLeft === 0 ? 'to je już dzysô' : daysLeft === 1 ? 'to je już witro' : 'za dwa dni';
   return '';
 }
+// pilność dopisana przez model (kaszubska lub polska) – zdejmujemy ją, system stawia właściwą dla liczby dni
+const URGENCY_RE = '(?:to (?:je )?już\\s+)?(?:pojutrze|jutro|dzi[śs]|dzysô|witro|za tydzień|za tidzéń|za dwa dni|za \\d+ dni)';
 
 /** Domyślne CTA (gdy Grok nie zwróci albo tekst nie przejdzie). Bez engagement baitu. */
 function defaultCta(kind, e, daysLeft) {
   if (ticketsLimited(e)) {
-    if (kind !== 'main') return `👉 Zabezpiecz bilety, zanim się skończą — ${urgencyPhrase(kind, daysLeft)}`;
-    return '👉 Zabezpiecz bilety, zanim się skończą';
+    if (kind !== 'main') return `👉 ${L.ctaTickets} — ${urgencyPhrase(kind, daysLeft)}`;
+    return `👉 ${L.ctaTickets}`;
   }
-  if (kind === 'reminder') return `👉 Weź bliskich — ${urgencyPhrase(kind, daysLeft)}`;
-  if (kind === 'reminder_early') return `👉 Zapisz datę — ${urgencyPhrase(kind, daysLeft)}`;
-  return '👉 Zapisz datę';
+  if (kind === 'reminder') return `👉 ${L.ctaBringFamily} — ${urgencyPhrase(kind, daysLeft)}`;
+  if (kind === 'reminder_early') return `👉 ${L.ctaSaveDate} — ${urgencyPhrase(kind, daysLeft)}`;
+  return `👉 ${L.ctaSaveDate}`;
 }
 
 /** Bezpieczny tekst awaryjny (bez Groka), tylko z faktów wydarzenia – gdy Grok dwa razy nie przejdzie walidacji. */
 function fallbackCopy(e) {
   if (contest.isContest(e)) {
-    const org = e.organizer ? ` Organizator: ${e.organizer}.` : '';
-    return { title: String(e.title || '').trim(), description: `Konkurs${e.town ? ' w miejscowości ' + e.town : ''}.${org} Szczegóły i regulamin na stronie organizatora.`, cta: 'Sprawdź regulamin konkursu' };
+    const org = e.organizer ? ` ${L.fbOrganizer} ${e.organizer}.` : '';
+    return { title: String(e.title || '').trim(), description: `${L.fbContest}${e.town ? ' – ' + e.town : ''}.${org} ${L.fbContestMore}`, cta: L.ctaContest };
   }
-  const where = e.town ? `Wydarzenie w miejscowości ${e.town}` : 'Wydarzenie w regionie';
-  const org = e.organizer ? `, organizator: ${e.organizer}` : '';
-  return { title: String(e.title || '').trim(), description: `${where}${org}. Szczegóły na stronie organizatora.`, cta: '' };
+  const org = e.organizer ? ` ${L.fbOrganizer} ${e.organizer}.` : '';
+  return { title: String(e.title || '').trim(), description: `${L.fbEvent}${e.town ? ' – ' + e.town : ''}.${org} ${L.fbMore}`, cta: '' };
 }
 
 function hasEngagementBait(txt) {
   // Zakazane: lajkuj, udostępnij, skomentuj, wpisz TAK, kliknij, oznacz żeby wygrać.
   // Dozwolone przykłady CTA: „Oznacz osobę, z którą idziesz”, „Zapisz datę”, „Weź bliskich”.
-  if (/\b(udost[eę]pnij|polub|zalajkuj|skomentuj|napisz w komentarzu|wpisz (tak|nie)|daj (lajka|serduszko|znać w komentarzu)|kliknij|żeby wygra[cć])/i.test(txt)) return true;
-  if (/\boznacz\b/i.test(txt) && !/\boznacz (osobę|kogoś|blisk)/i.test(txt)) return true;
+  // (polskie i kaszubskie formy – Grok bywa, że przechodzi na polski)
+  if (/\b(udost[eę]pnij|udostëpni|polub|pòlub|zalajkuj|skomentuj|kòmentuj|napisz w komentarzu|napiszë w kòmentarzu|wpisz (tak|nie)|wpiszë (tak|nie)|daj (lajka|serduszko|znać w komentarzu)|dôj (lajka|serdëszko)|kliknij|klëkni|żeby wygra[cć]|żebës wygrôł)/i.test(txt)) return true;
+  if (/\b(oznacz|òznaczë)\b/i.test(txt) && !/\b(oznacz|òznaczë) (osobę|kogoś|blisk|òsobã|kògòs|blëskich)/i.test(txt)) return true;
   return false;
 }
 
@@ -71,19 +81,21 @@ function validateCopy(copy, e) {
   if (!copy || !copy.title || !copy.description) problems.push('brak tytułu/opisu');
   const txt = `${copy.title || ''} ${copy.description || ''} ${copy.cta || ''}`;
   if (/\d{1,2}[:.]\d{2}|\bzł\b|pln/i.test(txt)) problems.push('opis zawiera godzinę lub cenę – fakty wstawia kod');
-  if (/\b\d{1,2}(\s*[-–]\s*\d{1,2})?\s+(stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)/i.test(txt)) problems.push('opis zawiera datę – fakty wstawia kod');
-  if (/!!|szok|musisz|nie uwierzysz|ostatnia szansa|hit roku/i.test(txt)) problems.push('clickbait');
+  if (new RegExp('\\b\\d{1,2}(\\s*[-–]\\s*\\d{1,2})?\\s+(' + [...K.MONTHS_GEN, 'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'].join('|') + ')', 'i').test(txt)) problems.push('opis zawiera datę – fakty wstawia kod');
+  if (/!!|szok|musisz|mùszisz|nie uwierzysz|nie ùwierzësz|ostatnia szansa|òstatnô szansa|hit roku/i.test(txt)) problems.push('clickbait');
   if (hasEngagementBait(txt)) problems.push('engagement bait');
-  if (/zanim się skończ|ostatnie bilety|zostało tylko/i.test(txt) && !ticketsLimited(e || {}))
+  if (/zanim się skończ|zanim sã skùńcz|ostatnie bilety|òstatné biletë|zostało tylko|òstało le/i.test(txt) && !ticketsLimited(e || {}))
     problems.push('sformułowanie o kończących się biletach bez potwierdzenia w źródle');
-  // „X zaprasza” tylko, gdy X jest organizatorem
-  if (/zaprasza/i.test(txt)) {
-    const m = txt.match(/([A-ZŁŚŻŹĆŃÓĘĄ][^\s.,]*(?:\s+[^\s.,]+){0,4})\s+zaprasz/);
+  // „X zaprasza / rôczy” tylko, gdy X jest organizatorem („Rôczimë waji na…” – bez podmiotu, w imieniu Radaru – wolno)
+  if (/zaprasza|zaprószô|zapraszô|rôczy\b|rôczą/i.test(txt)) {
+    const m = txt.match(/([A-ZŁŚŻŹĆŃÓĘĄ][^\s.,]*(?:\s+[^\s.,]+){0,4})\s+(?:zaprasz|zaprósz|rôcz)/i);
     const who = m ? plain(m[1]).split(' ').filter(w => w.length > 3) : [];
     if (!e || !e.organizer || !who.some(w => plain(e.organizer).includes(w))) problems.push('„zaprasza” w imieniu kogoś, kto nie jest podany jako organizator');
   }
   if ((copy.description || '').length > 280) problems.push('opis za długi');
-  { const kw = kashubianWordsOutsideFacts(txt, e || {}); if (kw.length) problems.push('tekst po kaszubsku spoza tytułu/nazw ze źródła: ' + kw.join(', ')); }
+  // tekst posta ma być PO KASZUBSKU (13.12.2026): odrzucamy polskie słowa/litery spoza tytułu i nazw ze źródła
+  { const pw = polishWordsOutsideFacts(txt, e || {}); if (pw.length) problems.push('tekst po polsku zamiast po kaszubsku: ' + pw.join(', ')); }
+  if ((copy.description || '').length >= 40 && !K.looksKashubian(copy.description)) problems.push('opis bez kaszubskich liter – wygląda na polski');
   // anty-halucynacja: przymiotnik „kaszubski” tylko wtedy, gdy wynika z danych wydarzenia lub tekstu źródła
   const facts = [e && e.title, e && e.event_type, e && e.category, e && e.venue, e && e.town, e && e.organizer, e && e.context].filter(Boolean).join(' ');
   if (/kaszub|kaszëb/i.test(txt) && !/kaszub|kaszëb/i.test(facts)) problems.push('tekst dodaje motyw kaszubski, którego nie ma w danych');
@@ -94,18 +106,17 @@ function validateCopy(copy, e) {
 }
 
 // Stała linia wsparcia (tekst w kodzie, nie z Groka) – zawsze OSTATNIA linijka, po hashtagach, w postach i przypomnieniach.
-const SUPPORT_LINE = 'Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly';
-// Bot NIE pisze po kaszubsku (decyzja właściciela 01.12.2026): żadnych kaszubskich zwrotów od kodu ani od Groka.
-// Kaszubskie nazwy własne i tytuły mogą pojawić się tylko dosłownie tak, jak w danych wydarzenia ze źródła.
-const KASHUBIAN_LETTERS = /[ëòôùãéÉËÒÔÙÃ]/;
-function kashubianWordsOutsideFacts(text, e) {
-  const facts = [e.title, e.venue, e.town, e.organizer, e.event_type].filter(Boolean).join(' ').toLowerCase();
-  return (text.match(/[\p{L}-]+/gu) || []).filter(w => KASHUBIAN_LETTERS.test(w) && !facts.includes(w.toLowerCase()));
+const SUPPORT_LINE = L.support;
+// Od 13.12.2026 (decyzja właściciela) CAŁY tekst postów jest po kaszubsku – zastępuje regułę z 01.12.2026 („tylko po polsku”).
+// Nazwy własne i tytuły wydarzeń/instytucji zostają dosłownie takie, jak w źródle (nie tłumaczymy ich, chyba że źródło ma wersję kaszubską).
+function polishWordsOutsideFacts(text, e) {
+  const facts = [e.title, e.venue, e.town, e.organizer, e.event_type].filter(Boolean).join(' ');
+  return K.polishWordsOutsideFacts(text, facts);
 }
 
 function hookLine(copy, kind, daysLeft) {
   // Zdejmij pilność dopisaną przez model (np. „To już jutro!”) – system stawia właściwą dla rodzaju posta.
-  let hook = (copy.title || '').trim().replace(/^(to już\s+)?(pojutrze|jutro|dzi[śs]|za tydzień|za dwa dni|za 2 dni|za [2-7] dni|za siedem dni)[!.,:]?\s*/i, '');
+  let hook = (copy.title || '').trim().replace(new RegExp('^' + URGENCY_RE + '[!.,:]?\\s*', 'i'), '');
   if (kind !== 'main') { const u = urgencyPhrase(kind, daysLeft); hook = u.charAt(0).toUpperCase() + u.slice(1) + '! ' + hook; }
   return hook;
 }
@@ -115,7 +126,7 @@ function ctaLine(copy, kind, e, daysLeft) {
   if (!cta) return defaultCta(kind, e, daysLeft);
   if (kind !== 'main') {
     // CTA od modelu może mieć inną (błędną) pilność – zdejmujemy ją i stawiamy właściwą dla liczby dni
-    cta = cta.replace(/\s*[—–-]\s*(to już\s+)?(pojutrze|jutro|dzi[śs]|za tydzień|za dwa dni|za \d+ dni)\s*[.!]?$/i, '').replace(/[.!]?$/, '');
+    cta = cta.replace(new RegExp('\\s*[—–-]\\s*' + URGENCY_RE + '\\s*[.!]?$', 'i'), '').replace(/[.!]?$/, '');
     cta += ' — ' + urgencyPhrase(kind, daysLeft);
   }
   return '👉 ' + cta;
@@ -124,11 +135,11 @@ function ctaLine(copy, kind, e, daysLeft) {
 function dateTimeLine(e) {
   let s = `📅 ${datePl(e.start_date)}`;
   if (e.end_date && e.end_date !== e.start_date) s += ' – ' + datePl(e.end_date);
-  if (e.start_time) s += `, godz. ${e.start_time}`;
+  if (e.start_time) s += `, ${L.time} ${e.start_time}`;
   return s;
 }
 
-/** Data po polsku bez dnia tygodnia (termin zgłoszeń). */
+/** Data po kaszubsku bez dnia tygodnia (termin zapisów). */
 function dateShortPl(iso) { const d = new Date(iso + 'T12:00:00Z'); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
 
 /**
@@ -137,25 +148,28 @@ function dateShortPl(iso) { const d = new Date(iso + 'T12:00:00Z'); return `${d.
  */
 function composeContestPost(e, copy, kind, daysLeft) {
   const c = contest.contestDetails(e);
+  const tr = copy.tr || {};
+  const audience = c.audience ? K.safeTranslation(c.audience, tr.audience) : null;
+  const apply = c.apply ? K.safeTranslation(c.apply, tr.apply) : null;
   const desc = contest.stripPrizeSentences(copy.description).text.trim();
   const lines = [];
   lines.push(hookLine(copy, kind, daysLeft));
   lines.push('');
   lines.push(dateTimeLine(e));
-  if (c.deadline) lines.push(`📝 Zgłoszenia do: ${/^\d{4}-\d{2}-\d{2}$/.test(c.deadline) ? dateShortPl(c.deadline) : c.deadline}`);
+  if (c.deadline) lines.push(`📝 ${L.contestDeadline} ${/^\d{4}-\d{2}-\d{2}$/.test(c.deadline) ? dateShortPl(c.deadline) : c.deadline}`);
   const place = [e.venue, e.town].filter(Boolean).join(', ');
   if (place) lines.push(`📍 ${place}`);
-  if (e.organizer) lines.push(`🏛️ Organizator: ${e.organizer}`);
-  if (c.audience) lines.push(`👥 Dla kogo: ${c.audience}`);
-  if (c.apply) lines.push(`✍️ Jak zgłosić: ${c.apply}`);
+  if (e.organizer) lines.push(`🏛️ ${L.organizer} ${e.organizer}`);
+  if (audience) lines.push(`👥 ${L.forWhom} ${audience}`);
+  if (apply) lines.push(`✍️ ${L.howToApply} ${apply}`);
   const link = c.apply_url || e.official_url;
-  if (link) lines.push(`🔗 ${link}`);
+  if (link) lines.push(`🔗 ${L.moreInfo} ${link}`);
   if (desc) { lines.push(''); lines.push(desc); }
   lines.push('');
   let cta = (copy.cta || '').trim().replace(/^👉\s*/, '');
-  if (!cta || ticketsLimited(e) === false && /weź bliskich|zabezpiecz bilety/i.test(cta)) cta = 'Sprawdź regulamin konkursu';
+  if (!cta || ticketsLimited(e) === false && /weź bliskich|wezmë blëskich|zabezpiecz bilety|zabezpieczë biletë/i.test(cta)) cta = L.ctaContest;
   if (kind !== 'main') {
-    cta = cta.replace(/\s*[—–-]\s*(to już\s+)?(pojutrze|jutro|dzi[śs]|za tydzień|za dwa dni|za \d+ dni)\s*[.!]?$/i, '').replace(/[.!]?$/, '');
+    cta = cta.replace(new RegExp('\\s*[—–-]\\s*' + URGENCY_RE + '\\s*[.!]?$', 'i'), '').replace(/[.!]?$/, '');
     cta += ' — ' + urgencyPhrase(kind, daysLeft);
   }
   cta = '👉 ' + cta;
@@ -184,15 +198,18 @@ function composePost(e, copy, kind = 'main', daysLeft = null) {
   if (contest.isContest(e)) return composeContestPost(e, copy, kind, daysLeft);
   // przyciski typu „kup bilet” (listy w serwisach biletowych) nie są informacją o biletach: przy linku do biletyny – „Bilety online: biletyna.pl”, w innym razie tekst domyślny
   let tickets = e.tickets_info || TICKETS_DEFAULT;
-  if (/^\s*(kup bilety?|bilety|kup teraz)\s*[.!]?\s*$/i.test(tickets)) tickets = /^https?:\/\/(www\.)?biletyna\.pl\//i.test(e.official_url || '') ? 'Bilety online: biletyna.pl' : TICKETS_DEFAULT;
-  const priceShown = e.price_text && !plain(tickets).includes(plain(e.price_text)); // bez powtórzeń typu „wolny – wolny, zapisy”
+  if (/^\s*(kup bilety?|bilety|kup teraz)\s*[.!]?\s*$/i.test(tickets)) tickets = /^https?:\/\/(www\.)?biletyna\.pl\//i.test(e.official_url || '') ? L.ticketsOnline : TICKETS_DEFAULT;
+  // domyślna informacja z bazy („Informacja o biletach u organizatora”) → kaszubska wersja; inne napisy ze źródła zostają dosłownie
+  tickets = tickets === TICKETS_DEFAULT ? L.ticketsDefault : (K.ticketsKsz(tickets) !== tickets ? K.ticketsKsz(tickets) : K.safeTranslation(tickets, copy.tr && copy.tr.tickets));
+  const priceTxt = e.price_text ? (K.priceNumeric(e.price_text) || K.safeTranslation(e.price_text, copy.tr && copy.tr.price)) : null;
+  const priceShown = priceTxt && !plain(tickets).includes(plain(priceTxt)); // bez powtórzeń typu „wolny – wolny, zapisy”
   const lines = [];
   lines.push(hookLine(copy, kind, daysLeft));
   lines.push('');
   lines.push(dateTimeLine(e));
   lines.push(`📍 ${[e.venue, e.town].filter(Boolean).join(', ')}`);
-  lines.push(`🎟️ ${priceShown ? e.price_text + ' – ' : ''}${tickets}`);
-  if (e.official_url) lines.push(`🔗 ${e.official_url}`);
+  lines.push(`🎟️ ${priceShown ? priceTxt + ' – ' : ''}${tickets}`);
+  if (e.official_url) lines.push(`🔗 ${L.moreInfo} ${e.official_url}`);
   lines.push('');
   lines.push(copy.description.trim());
   lines.push('');
@@ -203,4 +220,4 @@ function composePost(e, copy, kind = 'main', daysLeft = null) {
   return lines.join('\n');
 }
 
-module.exports = { composePost, composeContestPost, hashtags, datePl, validateCopy, SUPPORT_LINE, kashubianWordsOutsideFacts, ticketsLimited, defaultCta, fallbackCopy, urgencyPhrase };
+module.exports = { composePost, composeContestPost, hashtags, datePl, validateCopy, SUPPORT_LINE, polishWordsOutsideFacts, datePolish, ticketsLimited, defaultCta, fallbackCopy, urgencyPhrase };

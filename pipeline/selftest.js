@@ -22,7 +22,7 @@ const { redact, setSecrets } = require('./lib/log');
     found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [] };
   const run = await db.startRun({ trigger: 'manual', dry_run: true });
   let graphCalls = 0; const origFetch = global.fetch; global.fetch = async (u) => { if (String(u).includes('graph.facebook.com')) graphCalls++; throw new Error('sieć wyłączona w teście'); };
-  const grok = { calls: 0, remaining: () => 9, call: async ({ user }) => { grok.calls++; const items = JSON.parse(user); return { data: { posts: items.map(i => ({ id: i.id, title: 'Koncert kolęd w Kartuzach', description: 'Wieczór kolęd w kolegiacie – wspólne śpiewanie dla całych rodzin.' })) } }; } };
+  const grok = { calls: 0, remaining: () => 9, call: async ({ user }) => { grok.calls++; const items = JSON.parse(user); return { data: { posts: items.map(i => ({ id: i.id, title: 'Kòncert kòlãdów w Kartuzach', description: 'Wieczór kòlãdów w kòlegiacie – wspólné spiéwanié dlô całëch rodzënów.' })) } }; } };
   const ctx = { cfg, db, run, stats, grok, snippets: new Map(), reserve: 0 };
   const d = shiftDate(todayWarsaw(), 10);
   const text = `Koncert kolęd kaszubskich – ${d} godz. 19:00, Kolegiata w Kartuzach, wstęp wolny`;
@@ -47,8 +47,8 @@ const { redact, setSecrets } = require('./lib/log');
   assert.strictEqual(stats.wouldPublish.length, 1);
   assert.strictEqual(db.pubs[0].status, 'draft');
   assert.ok(fs.existsSync(stats.wouldPublish[0].banner));
-  assert.ok(/#kaszubskiradar/.test(stats.wouldPublish[0].message) && /📅 .*, godz\. 19:00/.test(stats.wouldPublish[0].message) && /👉 /.test(stats.wouldPublish[0].message));
-  assert.ok(stats.wouldPublish[0].message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly'));
+  assert.ok(/#kaszubskiradar/.test(stats.wouldPublish[0].message) && /📅 .*, gòdz\. 19:00/.test(stats.wouldPublish[0].message) && /👉 /.test(stats.wouldPublish[0].message));
+  assert.ok(stats.wouldPublish[0].message.trim().endsWith('Wspòmòżë dzejanié Kaszëbsczégò Radaru https://cuplink.to/dawidzly'));
   assert.strictEqual(warsawTime('2026-01-15', '06:00').toISOString(), '2026-01-15T05:00:00.000Z');
   assert.strictEqual(warsawTime('2026-07-15', '06:00').toISOString(), '2026-07-15T04:00:00.000Z');
   // budżet miesięczny: po przekroczeniu żadnego wywołania Groka
@@ -71,7 +71,7 @@ const { redact, setSecrets } = require('./lib/log');
     db2.events.push({ ...base, id: '11111111-0000-0000-0000-000000000003', title: 'Warsztaty haftu kaszubskiego', town: 'Wdzydze', status: 'published', start_date: shiftDate(t, 7), kashubian_score: 3 });
     db2.pubs.push({ event_id: '11111111-0000-0000-0000-000000000003', kind: 'main', status: 'published', published_at: shiftDate(t, -20) + 'T10:00:00Z' });
     const stats2 = { ...JSON.parse(JSON.stringify({ found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [] })), posts_prepared: 0, posts_published: 0, publish_errors: 0 };
-    const grok2 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spotkanie w muzeum', description: 'Wieczór z tradycją regionu.' })) } }) };
+    const grok2 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spòtkanié w mùzeum', description: 'Wieczór z tradicją regionù.' })) } }) };
     const run2 = await db2.startRun({ trigger: 'manual', dry_run: true });
     // strona źródła (ponowna weryfikacja przed przypomnieniem) – atrapa; Graph API nie może być wywołane
     global.fetch = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html><body><h1>Warsztaty haftu kaszubskiego</h1></body></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
@@ -83,7 +83,7 @@ const { redact, setSecrets } = require('./lib/log');
     assert.ok(!stats2.horizon_waived, 'brak poluzowania horyzontu – niekaszubskich nie dopełniamy');
     assert.strictEqual(stats2.queue_kashubian, 1); assert.strictEqual(stats2.blocked_non_kashubian, 1);
     const early = stats2.wouldPublish.find(w => w.kind === 'reminder_early');
-    assert.ok(early && early.message.startsWith('Za tydzień!') && early.message.includes('cuplink.to/dawidzly') && early.message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly'), 'wczesne przypomnienie 7 dni przed');
+    assert.ok(early && early.message.startsWith('Za tidzéń!') && early.message.includes('cuplink.to/dawidzly') && early.message.trim().endsWith('Wspòmòżë dzejanié Kaszëbsczégò Radaru https://cuplink.to/dawidzly'), 'wczesne przypomnienie 7 dni przed');
   }
   // Kolejka kaszubska (08:00, slot 1/14): ocena ≥ 2 – WSZYSTKIE od razu (3 → 2, w ramach oceny najbliższa data), ocena 1 – równomiernie (1 z 2 w tym slocie), ocena 0 tylko do tempa minimum
   {
@@ -92,7 +92,7 @@ const { redact, setSecrets } = require('./lib/log');
       event_status_src: 'scheduled', official_url: 'https://example.org/e' + n, tickets_info: 'Wstęp wolny', start_time: '18:00', start_date: shiftDate(t, days), kashubian_score: sc });
     mk(1, 1, 3); mk(2, 3, 40); mk(3, 2, 5); mk(4, 3, 9); mk(5, 1, 70); mk(6, 0, 4); mk(7, 2, 6);
     const stats3 = { found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 };
-    const grok3 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spotkanie ' + i.title, description: 'Wydarzenie dla mieszkańców regionu.', cta: '👉 Zapisz datę' })) } }) };
+    const grok3 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spòtkanié ' + i.title, description: 'Je to wëdarzenié dlô lëdzy z regionù.', cta: '👉 Zapiszë datã' })) } }) };
     const run3 = await db3.startRun({ trigger: 'manual', dry_run: true });
     global.fetch = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
     await runPublishing({ cfg, db: db3, run: run3, stats: stats3, grok: grok3, snippets: new Map(), reserve: 0 });
@@ -102,7 +102,7 @@ const { redact, setSecrets } = require('./lib/log');
     assert.deepStrictEqual((stats3.awaiting_approval || []).map(x => x.title.replace(/^.*Wydarzenie /, '')).sort(), ['3', '7'], 'ocena 2 trafia do „czeka na zgodę”');
     assert.ok(db3.events.filter(e => ['3', '7'].includes(e.id.slice(-1)) && e.title.startsWith('Wydarzenie')).every(e => e.verification && e.verification.approval && e.verification.approval.state === 'awaiting'), 'flaga awaiting zapisana');
     assert.ok(!order.includes('1') && !order.includes('5') && !order.includes('6'), 'oceny 0 i 1 nigdy nie wychodzą, także „do tempa minimum”'); assert.strictEqual(stats3.blocked_non_kashubian, 3); assert.strictEqual(stats3.shortfall, 0, 'tempo slotu 1/14 dotrzymane samymi kaszubskimi');
-    assert.ok(stats3.wouldPublish.every(w => w.message.trim().endsWith('Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly')));
+    assert.ok(stats3.wouldPublish.every(w => w.message.trim().endsWith('Wspòmòżë dzejanié Kaszëbsczégò Radaru https://cuplink.to/dawidzly')));
   }
   // Dry-run: jarmark z innego źródła (to samo miasto, data, godzina, podobny tytuł) nie idzie drugi raz
   {
@@ -113,7 +113,7 @@ const { redact, setSecrets } = require('./lib/log');
     db4.events.push({ id: 'bbbbbbbb-0000-0000-0000-000000000002', title: 'Jarmark Bożonarodzeniowy', category: 'festyny', town: 'Sierakowice', venue: 'rynek w Sierakowicach', importance: 2, status: 'verified', event_status_src: 'scheduled', official_url: 'https://ck.sierakowice.pl/jarmark', tickets_info: 'Wstęp wolny', start_time: '09:00', start_date: day, kashubian_score: 3 });
     db4.events.push({ id: 'cccccccc-0000-0000-0000-000000000003', title: 'Koncert kolęd w kościele', category: 'muzyka', town: 'Sierakowice', venue: 'kościół', importance: 2, status: 'verified', event_status_src: 'scheduled', official_url: 'https://example.org/koledy', tickets_info: 'Wstęp wolny', start_time: '09:00', start_date: day, kashubian_score: 3 });
     const stats4 = { found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 };
-    const grok4 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: i.title, description: 'Wydarzenie dla mieszkańców regionu.', cta: '👉 Zapisz datę' })) } }) };
+    const grok4 = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: i.title, description: 'Je to wëdarzenié dlô lëdzy z regionù.', cta: '👉 Zapiszë datã' })) } }) };
     const run4 = await db4.startRun({ trigger: 'manual', dry_run: true });
     global.fetch = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
     await runPublishing({ cfg, db: db4, run: run4, stats: stats4, grok: grok4, snippets: new Map(), reserve: 0 });
@@ -155,10 +155,10 @@ const { redact, setSecrets } = require('./lib/log');
       assert.deepStrictEqual(rem, ['Dzisiejszy koncert', 'Wieczór kaszubski', 'Zgubiony slot jutro'], `3 przypomnienia mimo awarii Groka (${JSON.stringify(mode)}): ` + JSON.stringify(st.reminderLog));
       assert.ok(!st.wouldPublish.some(w => w.kind === 'main'), 'nowe zapowiedzi stoją (brak Groka)');
       const byTitle = Object.fromEntries(st.wouldPublish.map(w => [w.title, w.message]));
-      assert.ok(byTitle['Wieczór kaszubski'].startsWith('To już pojutrze!'));
-      assert.ok(byTitle['Zgubiony slot jutro'].startsWith('To już jutro!'));
-      assert.ok(byTitle['Dzisiejszy koncert'].startsWith('To już dziś!'));
-      assert.ok(Object.values(byTitle).every(m => m.includes('Informacja o biletach') || m.includes('Wstęp wolny')) && Object.values(byTitle).every(m => m.trim().endsWith('https://cuplink.to/dawidzly')));
+      assert.ok(byTitle['Wieczór kaszubski'].startsWith('Za dwa dni!'));
+      assert.ok(byTitle['Zgubiony slot jutro'].startsWith('To je już witro!'));
+      assert.ok(byTitle['Dzisiejszy koncert'].startsWith('To je już dzysô!'));
+      assert.ok(Object.values(byTitle).every(m => m.includes('Wiadła ò biletach') || m.includes('Wstãp wòlny')) && Object.values(byTitle).every(m => m.trim().endsWith('https://cuplink.to/dawidzly')));
     }
     // b) źródło chwilowo niedostępne: wcześniejszy termin wstrzymany (ponowienie), ostatni termin (≤ 1 dzień) wysyłany
     {
@@ -184,7 +184,7 @@ const { redact, setSecrets } = require('./lib/log');
     const mkEv = (db, n, sc, days) => db.events.push({ id: `44444444-0000-0000-0000-${String(n).padStart(12, '0')}`, title: `Zdarzenie ${n}`, category: sc >= 2 ? 'kaszuby' : 'inne', town: 'Miasto' + n, venue: 'Dom Kultury ' + n, organizer: 'Org ' + n, importance: 2, status: 'verified',
       event_status_src: 'scheduled', official_url: 'https://example.org/z' + n, tickets_info: 'Wstęp wolny', start_time: '18:00', start_date: shiftDate(t, days), kashubian_score: sc });
     const mkStats = () => ({ found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 });
-    const grokOk = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spotkanie ' + i.title, description: 'Wydarzenie dla mieszkańców regionu.', cta: '👉 Zapisz datę' })) } }) };
+    const grokOk = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spòtkanié ' + i.title, description: 'Je to wëdarzenié dlô lëdzy z regionù.', cta: '👉 Zapiszë datã' })) } }) };
     const page = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
     const run = async (cfgX, db) => { const st = mkStats(); const r = await db.startRun({ trigger: 'manual', dry_run: true }); global.fetch = page; await runPublishing({ cfg: cfgX, db, run: r, stats: st, grok: grokOk, snippets: new Map(), reserve: 0 }); global.fetch = origFetch; return st; };
     // a) 8 wydarzeń mocno kaszubskich naraz – wszystkie wychodzą (bez limitu 3 na przebieg)
@@ -279,7 +279,7 @@ const { redact, setSecrets } = require('./lib/log');
     db.events.push({ id: '66666666-0000-0000-0000-000000000007', title: 'Aprobata 7 przypomnienie', category: 'kaszuby', town: 'Miasto7', venue: 'Dom 7', importance: 2, status: 'published', event_status_src: 'scheduled', official_url: 'https://example.org/a7', tickets_info: 'Wstęp wolny', start_time: '18:00', start_date: shiftDate(t, 2), kashubian_score: 2, kashubian_reason: 'kaszubska instytucja', main_published_at: shiftDate(t, -10) + 'T10:00:00Z' });
     db.pubs.push({ event_id: '66666666-0000-0000-0000-000000000007', kind: 'main', status: 'published', published_at: shiftDate(t, -10) + 'T10:00:00Z' });
     const st = { found: [], review: [], rejected: [], errors: [], reminderLog: [], wouldPublish: [], published: [], compose_rejected: [], publish_duplicates: [], posts_prepared: 0, posts_published: 0, publish_errors: 0 };
-    const grok = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spotkanie ' + i.title, description: 'Wydarzenie dla mieszkańców regionu.', cta: '👉 Zapisz datę' })) } }) };
+    const grok = { calls: 0, remaining: () => 9, call: async ({ user }) => ({ data: { posts: JSON.parse(user).map(i => ({ id: i.id, title: 'Spòtkanié ' + i.title, description: 'Je to wëdarzenié dlô lëdzy z regionù.', cta: '👉 Zapiszë datã' })) } }) };
     const run = await db.startRun({ trigger: 'manual', dry_run: true });
     global.fetch = async (u) => { if (String(u).includes('graph.facebook.com')) throw new Error('Graph w teście!'); return new Response('<html><body><h1>Aprobata 7 przypomnienie</h1></body></html>', { status: 200, headers: { 'content-type': 'text/html' } }); };
     await runPublishing({ cfg: cfgA, db, run, stats: st, grok, snippets: new Map(), reserve: 0 });
@@ -288,6 +288,21 @@ const { redact, setSecrets } = require('./lib/log');
     assert.deepStrictEqual(mains, ['1', '3'], 'publikowane tylko ocena 3 i ocena 2 ze zgodą: ' + mains);
     assert.deepStrictEqual((st.awaiting_approval || []).map(x => x.title.replace('Aprobata ', '')).sort(), ['2', '4'], 'wstrzymane: ocena 2 i niejednoznaczna ocena 3');
     assert.ok(st.wouldPublish.some(w => w.kind !== 'main' && /Aprobata 7/.test(w.title)), 'przypomnienie już opublikowanego wydarzenia z oceną 2 wychodzi bez zmian: ' + JSON.stringify(st.reminderLog));
+  }
+  {
+    // 13.12.2026: teksty po kaszubsku – odrzucony polski tekst wraca do Groka z listą problemów (jedna poprawka), a „oraz/się” są poprawiane kodem
+    const { writeCopies } = require('./lib/publish');
+    const ev1 = { id: 'aaaaaaaa-0000-0000-0000-000000000001', title: 'Koncert kolęd', category: 'muzyka', town: 'Kartuzy', venue: 'KCK', tickets_info: 'Zapisy do 10 maja', price_text: null };
+    let calls = 0; const seen = [];
+    const gk = { remaining: () => 9, call: async ({ user, system }) => { calls++; seen.push(system.includes('odrzucone')); const it = JSON.parse(user)[0];
+      return { data: { posts: [calls === 1 ? { id: it.id, title: 'Zapraszamy was na koncert.', description: 'Będzie to wieczór dla wszystkich, który się zapamięta.', cta: '👉 Zapisz datę', tickets: 'Zapisy do 10 maja', price: null, audience: null, apply: null }
+        : { id: it.id, title: 'Rôczimë waji na kòncert.', description: 'Je to wieczór dlô wszëtczich, oraz sã dobrze bawic.', cta: '👉 Zapiszë datã', tickets: 'Zapisë do 10 môja', price: null, audience: null, apply: null }] } }; } };
+    const m = await writeCopies({ cfg: {}, grok: gk, snippets: new Map() }, [{ ev: ev1, kind: 'main' }]);
+    const c = m.get(ev1.id + ':main');
+    assert.strictEqual(calls, 2, 'jedna poprawka');
+    assert.ok(seen[1] === true && /Rôczimë waji/.test(c.title) && /òraz sã/.test(c.description) && c.tr.tickets === 'Zapisë do 10 môja', JSON.stringify(c));
+    const { composePost } = require('../src/compose');
+    assert.ok(composePost({ ...ev1, start_date: '2026-12-20' }, c).includes('🎟️ Zapisë do 10 môja'));
   }
   console.log('pipeline selftest OK – baner:', stats.wouldPublish[0].banner);
 })().catch(e => { console.error(e); process.exit(1); });
