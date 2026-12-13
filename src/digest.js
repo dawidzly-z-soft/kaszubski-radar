@@ -10,6 +10,7 @@ const { findPublishedDuplicate } = require('./dedupe');
 const { datePl, SUPPORT_LINE } = require('./compose');
 const { TICKETS_DEFAULT } = require('./verify');
 const { isPublishable } = require('./kashubian');
+const contest = require('./contest');
 
 const OK_STATUS = new Set(['verified', 'published', 'reminded']);
 const MONTH_NOM = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
@@ -87,7 +88,7 @@ function dedupe(list) {
 }
 
 /** „Najlepsze” wydarzenia o ocenie 0: pełne dane (godzina, miejsce) i kultura przed resztą. */
-const CATS_GOOD = new Set(['muzyka', 'sztuka', 'literatura', 'warsztaty', 'rodzina', 'festyny', 'kulinaria', 'nauka']);
+const CATS_GOOD = new Set(['muzyka', 'sztuka', 'literatura', 'warsztaty', 'rodzina', 'festyny', 'kulinaria', 'nauka', 'konkursy']);
 function zeroQuality(e) { return (e.start_time ? 3 : 0) + (e.venue ? 2 : 0) + (CATS_GOOD.has(e.category) ? 1 : 0); }
 
 function selectWeekend(events, { from, to, max = 8, minItems = 4 }) {
@@ -166,6 +167,17 @@ function ticketLine(e) {
 }
 
 // ------------------------------------------------------------------ etykiety i tekst
+/** Tytuł na grafice przeglądu: konkurs dostaje dopisek „Konkurs:” (chyba że tytuł już tak się zaczyna). */
+function digestTitle(e) {
+  const t = e.display_title || e.title;
+  return e.category === 'konkursy' && !/^konkurs/i.test(String(t || '').trim()) ? `Konkurs: ${t}` : t;
+}
+/** Notka konkursu na grafice: termin zgłoszeń, jeśli źródło go podaje (nigdy nagrody). */
+function contestNote(e) {
+  const dl = contest.contestDetails(e).deadline;
+  return dl ? `Zgłoszenia do: ${/^\d{4}-\d{2}-\d{2}$/.test(dl) ? datePl(dl).replace(/^[^,]+, /, '') : dl}` : null;
+}
+
 function plWydarzen(n) {
   if (n === 1) return 'wydarzenie';
   const t = n % 10, h = n % 100;
@@ -180,7 +192,15 @@ function rangeLabel(from, to, withYear = true) {
 const dayHeading = iso => { const { m, d } = ymd(iso); return `${DOW_UP[utcDow(iso)]} ${d}.${pad(m)}`; };
 
 function itemBlock(e, { tickets = true } = {}) {
-  const lines = [`📅 ${datePl(e.start_date)}${e.start_time ? `, godz. ${hhmm(e.start_time)}` : ''}`, `📍 ${placeLine(e)}`, e.display_title || e.title];
+  const isC = e.category === 'konkursy';
+  const title = e.display_title || e.title;
+  const lines = [`📅 ${datePl(e.start_date)}${e.start_time ? `, godz. ${hhmm(e.start_time)}` : ''}`, `📍 ${placeLine(e)}`, isC && !/^konkurs/i.test(String(title).trim()) ? `Konkurs: ${title}` : title];
+  if (isC) {
+    // konkurs: termin zgłoszeń zamiast informacji o biletach; nigdy o nagrodach
+    const dl = contest.contestDetails(e).deadline;
+    if (dl) lines.push(`📝 Zgłoszenia do: ${/^\d{4}-\d{2}-\d{2}$/.test(dl) ? datePl(dl).replace(/^[^,]+, /, '') : dl}`);
+    return lines.join('\n');
+  }
   // kalendarz miesiąca powstaje z wyprzedzeniem – informację o biletach podajemy tylko, gdy jest trwała („wstęp wolny”, „bezpłatne wejściówki”)
   const tk = tickets ? ticketLine(e) : (ticketNote(e) ? '🎟️ ' + ticketNote(e) : null);
   if (tk) lines.push(tk);
@@ -227,9 +247,9 @@ function weekendSpec({ kas, extra, period }, outDir) {
   const groups = [];
   for (const iso of [period.from, addDays(period.from, 1), addDays(period.from, 2)]) {
     const items = kas.filter(e => e.start_date === iso).sort((a, b) => (timeKey(a).localeCompare(timeKey(b))) || ((b.kashubian_score || 0) - (a.kashubian_score || 0)));
-    if (items.length) groups.push({ heading: dayHeading(iso), extra: false, items: items.map(e => ({ when: hhmm(e.start_time), title: e.display_title || e.title, place: placeLine(e), note: ticketNote(e) })) });
+    if (items.length) groups.push({ heading: dayHeading(iso), extra: false, items: items.map(e => ({ when: hhmm(e.start_time), title: digestTitle(e), place: placeLine(e), note: e.category === 'konkursy' ? contestNote(e) : ticketNote(e) })) });
   }
-  if (extra.length) groups.push({ heading: 'WARTO TEŻ W REGIONIE', extra: true, items: extra.map(e => ({ when: `${DOW_SHORT[utcDow(e.start_date)]}${e.start_time ? ' ' + hhmm(e.start_time) : ''}`, title: e.display_title || e.title, place: placeLine(e), note: ticketNote(e) })) });
+  if (extra.length) groups.push({ heading: 'WARTO TEŻ W REGIONIE', extra: true, items: extra.map(e => ({ when: `${DOW_SHORT[utcDow(e.start_date)]}${e.start_time ? ' ' + hhmm(e.start_time) : ''}`, title: digestTitle(e), place: placeLine(e), note: e.category === 'konkursy' ? contestNote(e) : ticketNote(e) })) });
   const top = kas.slice().sort(byRank).slice(0, 3).map(e => truncateTitle(e.display_title || e.title, 60));
   return {
     kind: 'weekend', out_dir: outDir,
@@ -244,7 +264,7 @@ function monthSpec({ items, dot_days }, period, outDir) {
     month: {
       title1: MONTH_NOM[m - 1], title2: 'na Kaszubach', year: y, month: m, subtitle: 'Najważniejsze wydarzenia miesiąca',
       highlight_days: [...new Set(items.map(e => ymd(e.start_date).d))], dot_days,
-      items: items.map(e => ({ day: ymd(e.start_date).d, time: hhmm(e.start_time), title: e.display_title || e.title, place: placeLine(e) })),
+      items: items.map(e => ({ day: ymd(e.start_date).d, time: hhmm(e.start_time), title: digestTitle(e), place: placeLine(e) })),
     },
   };
 }

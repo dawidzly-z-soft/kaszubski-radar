@@ -9,6 +9,7 @@ const { verifyEvent, TICKETS_DEFAULT } = require('../../src/verify');
 const { CATEGORIES } = require('./prompts');
 const { todayWarsaw } = require('./db');
 const { kashubianScore } = require('../../src/kashubian');
+const contest = require('../../src/contest');
 
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 const LOCKED = new Set(['published', 'reminded', 'cancelled', 'past']); // tych statusów nie zmieniamy automatycznie
@@ -25,6 +26,9 @@ function normalizeExtracted(e, ctx) {
   const f = { ...e };
   for (const k of Object.keys(f)) if (typeof f[k] === 'string') { f[k] = f[k].trim(); if (!f[k] || /^(null|brak|n\/a|-)$/i.test(f[k])) f[k] = null; }
   f.category = CATEGORIES.includes(f.category) ? f.category : 'inne';
+  // KONKURSY (13.12.2026): konkurs/dyktando/turniej konkursowy → kategoria „konkursy” (także gdy model wpisał „kaszuby” – o kaszubskości decyduje kashubian_score).
+  // Turnieje sportowe zostają w kategorii „sport”.
+  if (f.category !== 'sport' && (f.category === 'konkursy' || contest.isContestLike(f.title) || contest.isContestLike(f.event_type))) f.category = 'konkursy';
   f.official_url = cleanUrl(f.official_url, ctx.sourceUrl) || ctx.sourceUrl;
   // SS-21: gdy model nie podał linku do wpisu i zostałby adres kanału RSS/API (XML/JSON), post dostaje stronę źródła zamiast kanału
   if (f.official_url === ctx.sourceUrl && ctx.source && ctx.source.url && isFeedUrl(f.official_url)) f.official_url = ctx.source.url;
@@ -49,7 +53,7 @@ function eventRow(f, v) {
     kashubian_score: f.kashubian_score || 0, kashubian_reason: f.kashubian_reason || null,
     event_status_src: f.event_status_src === 'cancelled' ? 'cancelled' : 'scheduled',
     status: v.status, confidence: v.confidence,
-    verification: { reasons: v.reasons, evidence: f.evidence, checked_at: new Date().toISOString() },
+    verification: { reasons: v.reasons, evidence: f.evidence, checked_at: new Date().toISOString(), ...(f.category === 'konkursy' && contest.contestFromExtracted(f) ? { contest: contest.contestFromExtracted(f) } : {}) },
     reject_reason: v.status === 'rejected' ? v.reasons.filter(r => r.startsWith('ODRZUCONE')).join('; ') : null,
   };
 }
@@ -76,6 +80,13 @@ async function processObservation(raw, ctx) {
   const obs = { source_id: ctx.source.id || null, source_url: ctx.sourceUrl || f.official_url, extracted: raw, is_official: !!ctx.source.is_official };
   const sourceTexts = ctx.sourceText ? { [ctx.sourceUrl]: ctx.sourceText } : {};
 
+  // Ogłoszenie wyników zakończonego konkursu (wyniki, laureaci, wręczenie nagród) nie jest nadchodzącym wydarzeniem – nie zapisujemy.
+  if (f.title && contest.isResultsAnnouncement(f)) {
+    stats.events_rejected++;
+    stats.rejected.push({ title: f.title, start_date: f.start_date, reason: 'ogłoszenie wyników konkursu – nie jest nadchodzącym wydarzeniem', source: ctx.source.id || ctx.sourceUrl });
+    return { action: 'skip', status: 'rejected' };
+  }
+
   // Wydarzenia bez poprawnej daty lub przeszłe – odrzucamy bez zapisu (nie zaśmiecamy bazy).
   if (!f.title || !isDate(f.start_date) || f.start_date < today) {
     stats.events_rejected++;
@@ -93,6 +104,11 @@ async function processObservation(raw, ctx) {
     const allObs = [...prevObs.filter(o => o.source_url !== obs.source_url), obs];
     const v = verifyEvent(f, allObs, sourceTexts, { today });
     const patch = { last_seen_at: new Date().toISOString() };
+    if (!LOCKED.has(ex.status) && f.category === 'konkursy') {
+      if (ex.category !== 'konkursy') patch.category = 'konkursy';
+      const cd = contest.contestFromExtracted(f);
+      if (cd) patch.verification = { ...(ex.verification || {}), contest: { ...((ex.verification || {}).contest || {}), ...Object.fromEntries(Object.entries(cd).filter(([, v]) => v)) } };
+    }
     if ((f.kashubian_score || 0) > (ex.kashubian_score || 0)) { patch.kashubian_score = f.kashubian_score; patch.kashubian_reason = f.kashubian_reason; }
     if (!LOCKED.has(ex.status) && dup.action === 'merge') {
       // dopisane źródło może potwierdzić (2 źródła) albo wykazać sprzeczność → przeliczamy status

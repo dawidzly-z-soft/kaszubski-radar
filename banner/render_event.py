@@ -60,15 +60,27 @@ def circular_logo(d_px, ring=8):
     return out
 
 
-def frame(img, inset=36, width=4):
+def frame(img, inset=36, width=4, accent=ORANGE):
     d = ImageDraw.Draw(img)
     W, H = img.size
     x0, y0, x1, y1 = inset, inset, W - inset, H - inset
     d.rectangle((x0, y0, x1, y1), outline=NAVY, width=width)
     r = 6
     for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
-        d.ellipse((x - r, y - r, x + r, y + r), fill=ORANGE)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=accent)
     return img
+
+
+def contest_icon(d, cx, cy, r, colour):
+    """Mała ikona konkursu: rozeta (gwiazdka z kółkiem) – bez motywu pucharu/nagrody."""
+    import math
+    pts = []
+    for i in range(16):
+        ang = -math.pi / 2 + i * math.pi / 8
+        rr = r if i % 2 == 0 else r * 0.55
+        pts.append((cx + rr * math.cos(ang), cy + rr * math.sin(ang)))
+    d.polygon(pts, fill=colour)
+    d.ellipse((cx - r * 0.30, cy - r * 0.30, cx + r * 0.30, cy + r * 0.30), fill=CREAM)
 
 
 def footer(d, W, H, page=None, pages=None, label='#kaszubskiradar'):
@@ -113,10 +125,19 @@ def reminder_when(days_left):
     return f'ZA {days_left} DNI'
 
 
+CONTEST_ACCENT = (15, 118, 110)   # KONKURSY (13.12.2026): własny kolor akcentu – ciemny morski turkus, odróżnia się od pomarańczu pozostałych kategorii
+
+
+def is_contest(ev):
+    return str(ev.get('category') or '').strip().lower() == 'konkursy'
+
+
 def label_for(ev, kind, days_left):
     if kind != 'main':
         w = reminder_when(days_left)
-        return 'PRZYPOMNIENIE' + (f'  ·  {w}' if w else '')
+        return 'PRZYPOMNIENIE' + (f'  ·  {w}' if w else '') + ('  ·  KONKURS' if is_contest(ev) else '')
+    if is_contest(ev):
+        return 'KONKURS' + ('  ·  KASZUBSKI' if (ev.get('kashubian_score') or 0) >= 2 else '')
     if (ev.get('kashubian_score') or 0) >= 2:
         return 'WYDARZENIE KASZUBSKIE'
     cat = (ev.get('category') or '').strip().lower()
@@ -146,6 +167,16 @@ def tickets_line(ev):
     if p and p not in ('0',) and p.lower() not in (t.lower(), 'wolny') and p.lower() not in t.lower():
         parts.append(p)
     return ', '.join(parts) or None
+
+
+def contest_deadline(ev):
+    c = ev.get('contest') or ((ev.get('verification') or {}).get('contest') if isinstance(ev.get('verification'), dict) else None) or {}
+    dl = str((c or {}).get('deadline') or '').strip()
+    m = re.match(r'^(\d{4})-(\d{2})-(\d{2})$', dl)
+    if m:
+        y, mo, d = map(int, m.groups())
+        return f'{d} {MONTHS[mo]} {y}'
+    return dl or None
 
 
 def organizer_line(ev):
@@ -217,7 +248,8 @@ def render(ev, path, W, H, kind='main', days_left=None, story=False):
         seed = 7
     im = paper(W, H, seed=seed)
     d = ImageDraw.Draw(im)
-    frame(im, inset=36, width=4)
+    accent = CONTEST_ACCENT if is_contest(ev) else ORANGE
+    frame(im, inset=36, width=4, accent=accent)
     cx = W // 2
     max_w = W - 2 * 96
 
@@ -259,7 +291,12 @@ def render(ev, path, W, H, kind='main', days_left=None, story=False):
         items = [(pl[0], f_val, NAVY)] + [(x, f_small, SLATE) for x in pl[1:]]
         blocks.append(('GDZIE', items))
     tk = tickets_line(ev)
-    if tk:
+    if is_contest(ev):
+        # konkurs: zamiast biletów – termin zgłoszeń (jeśli źródło go podaje); nigdy informacji o nagrodach
+        dl = contest_deadline(ev)
+        if dl:
+            blocks.append(('ZGŁOSZENIA DO', [(dl, f_val, NAVY)]))
+    elif tk:
         blocks.append(('BILETY', [(tk, f_val if len(tk) <= 40 else sansb(int(val_v * 0.85)), NAVY)]))
     org = organizer_line(ev)
     if org:
@@ -302,9 +339,9 @@ def render(ev, path, W, H, kind='main', days_left=None, story=False):
     im.paste(logo, ((W - logo.width) // 2, int(y)), logo)
     y += logo.height + 18
     y = center(d, 'KASZUBSKI RADAR', cx, y, f_name, NAVY) + 22
-    d.rectangle((cx - 70, y, cx + 70, y + 5), fill=ORANGE)
+    d.rectangle((cx - 70, y, cx + 70, y + 5), fill=accent)
     y += 5 + (40 if story else 30)
-    y = tracked(d, label_for(ev, kind, days_left), cx, y, f_lab, ORANGE, 5)
+    y = tracked(d, label_for(ev, kind, days_left), cx, y, f_lab, accent, 5)
     y += gap_lab_title
 
     # ---- tytuł
@@ -315,12 +352,15 @@ def render(ev, path, W, H, kind='main', days_left=None, story=False):
 
     # ---- separator
     y += (46 if story else 34)
-    d.rectangle((cx - 40, y, cx + 40, y + 4), fill=ORANGE)
+    if is_contest(ev):
+        contest_icon(d, cx, y + 2, 17 if story else 14, accent)
+    else:
+        d.rectangle((cx - 40, y, cx + 40, y + 4), fill=accent)
     y += 4 + (46 if story else 34)
 
     # ---- bloki informacyjne
     for bi, (lab, rows) in enumerate(laid):
-        y = tracked(d, lab, cx, y, f_lv, ORANGE, 4) + 12
+        y = tracked(d, lab, cx, y, f_lv, accent, 4) + 12
         for ln, f, col in rows:
             b = center(d, ln, cx, y, f, col)
             y += cap_h(d, f) + int(f.size * 0.42)

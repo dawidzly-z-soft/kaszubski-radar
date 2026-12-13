@@ -21,6 +21,8 @@ const SYMBOLS = {
   kaszuby:    { file: '09-kaszuby.png',    motif: 'SERCE',        label: 'Kultura kaszubska' },
   kulinaria:  { file: '10-kulinaria.png',  motif: 'TULIPAN',      label: 'Kulinaria i KGW' },
   inne:       { file: '11-inne.png',       motif: 'ZŁOTY PUNKT',  label: 'Pozostałe wydarzenia' },
+  // KONKURSY (13.12.2026): brak osobnego symbolu w bibliotece – stary baner (zapasowy) używa symbolu ogólnego
+  konkursy:   { file: '11-inne.png',       motif: 'ZŁOTY PUNKT',  label: 'Konkursy' },
 };
 
 // 19 dziedzin z sekcji 3 instrukcji → 11 kategorii graficznych
@@ -47,8 +49,9 @@ const DOMAIN_TO_CATEGORY = {
 };
 
 // Słowa kluczowe – używane, gdy Grok nie zwróci kategorii albo zwróci nieznaną.
-// Kolejność ma znaczenie: kultura kaszubska ma pierwszeństwo (priorytet regionalny).
+// Kolejność ma znaczenie: konkursy, potem kultura kaszubska (priorytet regionalny).
 const KEYWORDS = [
+  ['konkursy',   /\bkonkurs|\bdyktand|recytatorsk|\bturniej\w* (recytat|piosenk|wiedz)/],
   ['kaszuby',    /kaszub|kaszëb|kaszëbsk|pomeran|zrzeszeni[ea] kaszubsko|haft kaszub|tabaka|kaszubsk/],
   ['kulinaria',  /\bkgw\b|koło gospodyń|kola gospodyn|kulinar|gastronom|degustac|smak|festiwal (pierog|zup|nalew)|kuchni/],
   ['muzyka',     /koncert|recital|festiwal muz|jazz|rock|disco|chór|chor\b|orkiestr|filharmon|opera|kapel/],

@@ -5,10 +5,11 @@
  */
 const { plain } = require('./normalize');
 const { TICKETS_DEFAULT } = require('./verify');
+const contest = require('./contest');
 
 const DAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
 const MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
-const CAT_TAG = { muzyka: 'koncert', literatura: 'literatura', sztuka: 'kultura', warsztaty: 'warsztaty', nauka: 'wykład', festyny: 'festyn', sport: 'sport', rodzina: 'dladzieci', kaszuby: 'kaszuby', kulinaria: 'kgw', inne: 'pomorskie' };
+const CAT_TAG = { muzyka: 'koncert', literatura: 'literatura', sztuka: 'kultura', warsztaty: 'warsztaty', nauka: 'wykład', festyny: 'festyn', sport: 'sport', rodzina: 'dladzieci', kaszuby: 'kaszuby', kulinaria: 'kgw', konkursy: 'konkurs', inne: 'pomorskie' };
 
 function datePl(iso) { const d = new Date(iso + 'T12:00:00Z'); return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
 function tag(s) { return '#' + plain(s).replace(/\s+/g, ''); }
@@ -47,6 +48,10 @@ function defaultCta(kind, e, daysLeft) {
 
 /** Bezpieczny tekst awaryjny (bez Groka), tylko z faktów wydarzenia – gdy Grok dwa razy nie przejdzie walidacji. */
 function fallbackCopy(e) {
+  if (contest.isContest(e)) {
+    const org = e.organizer ? ` Organizator: ${e.organizer}.` : '';
+    return { title: String(e.title || '').trim(), description: `Konkurs${e.town ? ' w miejscowości ' + e.town : ''}.${org} Szczegóły i regulamin na stronie organizatora.`, cta: 'Sprawdź regulamin konkursu' };
+  }
   const where = e.town ? `Wydarzenie w miejscowości ${e.town}` : 'Wydarzenie w regionie';
   const org = e.organizer ? `, organizator: ${e.organizer}` : '';
   return { title: String(e.title || '').trim(), description: `${where}${org}. Szczegóły na stronie organizatora.`, cta: '' };
@@ -82,6 +87,7 @@ function validateCopy(copy, e) {
   // anty-halucynacja: przymiotnik „kaszubski” tylko wtedy, gdy wynika z danych wydarzenia lub tekstu źródła
   const facts = [e && e.title, e && e.event_type, e && e.category, e && e.venue, e && e.town, e && e.organizer, e && e.context].filter(Boolean).join(' ');
   if (/kaszub|kaszëb/i.test(txt) && !/kaszub|kaszëb/i.test(facts)) problems.push('tekst dodaje motyw kaszubski, którego nie ma w danych');
+  if (contest.isContest(e || {}) && contest.hasPrizeWords(txt)) problems.push('tekst konkursu wspomina o nagrodach/wygranej – o nagrodach nie piszemy');
   if ((copy.title || '').length > 180) problems.push('haczyk za długi');
   if ((copy.cta || '').length > 140) problems.push('CTA za długie');
   return problems;
@@ -122,9 +128,60 @@ function dateTimeLine(e) {
   return s;
 }
 
+/** Data po polsku bez dnia tygodnia (termin zgłoszeń). */
+function dateShortPl(iso) { const d = new Date(iso + 'T12:00:00Z'); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
+
+/**
+ * Post o KONKURSIE (kategoria „konkursy”): czym jest konkurs, data konkursu/finału, termin zgłoszeń (jeśli źródło podaje),
+ * miejsce, organizator, kto może wziąć udział, jak zgłosić / regulamin, link. Nigdy o nagrodach.
+ */
+function composeContestPost(e, copy, kind, daysLeft) {
+  const c = contest.contestDetails(e);
+  const desc = contest.stripPrizeSentences(copy.description).text.trim();
+  const lines = [];
+  lines.push(hookLine(copy, kind, daysLeft));
+  lines.push('');
+  lines.push(dateTimeLine(e));
+  if (c.deadline) lines.push(`📝 Zgłoszenia do: ${/^\d{4}-\d{2}-\d{2}$/.test(c.deadline) ? dateShortPl(c.deadline) : c.deadline}`);
+  const place = [e.venue, e.town].filter(Boolean).join(', ');
+  if (place) lines.push(`📍 ${place}`);
+  if (e.organizer) lines.push(`🏛️ Organizator: ${e.organizer}`);
+  if (c.audience) lines.push(`👥 Dla kogo: ${c.audience}`);
+  if (c.apply) lines.push(`✍️ Jak zgłosić: ${c.apply}`);
+  const link = c.apply_url || e.official_url;
+  if (link) lines.push(`🔗 ${link}`);
+  if (desc) { lines.push(''); lines.push(desc); }
+  lines.push('');
+  let cta = (copy.cta || '').trim().replace(/^👉\s*/, '');
+  if (!cta || ticketsLimited(e) === false && /weź bliskich|zabezpiecz bilety/i.test(cta)) cta = 'Sprawdź regulamin konkursu';
+  if (kind !== 'main') {
+    cta = cta.replace(/\s*[—–-]\s*(to już\s+)?(pojutrze|jutro|dzi[śs]|za tydzień|za dwa dni|za \d+ dni)\s*[.!]?$/i, '').replace(/[.!]?$/, '');
+    cta += ' — ' + urgencyPhrase(kind, daysLeft);
+  }
+  cta = '👉 ' + cta;
+  lines.push(cta);
+  lines.push('');
+  lines.push(hashtags(e).join(' '));
+  lines.push(SUPPORT_LINE);
+  // ostatnia ochrona: żadna linia (poza tytułem wydarzenia ze źródła, linkami i hashtagami) nie może mówić o nagrodach
+  return lines.filter(l => !l || /^🔗|^#|^https?:/.test(l) || l === lines[0] || !contest.hasPrizeWords(l) || l.includes(String(e.title || '\u0000'))).join('\n');
+}
+
+/** Konkurs: zdania o nagrodach wypadają z tekstu Groka ZANIM trafi do walidacji (walidacja i tak odrzuca resztki słów o nagrodach). */
+function stripPrizesFromCopy(copy, e) {
+  if (!copy || !contest.isContest(e)) return copy;
+  const out = { ...copy };
+  for (const k of ['title', 'description', 'cta']) if (typeof out[k] === 'string') out[k] = contest.stripPrizeSentences(out[k]).text;
+  if (!out.description) out.description = fallbackCopy(e).description;
+  if (!out.title) out.title = String(e.title || '').trim();
+  return out;
+}
+
 function composePost(e, copy, kind = 'main', daysLeft = null) {
+  copy = stripPrizesFromCopy(copy, e);
   const problems = validateCopy(copy, e);
   if (problems.length) { const err = new Error('COPY_INVALID: ' + problems.join('; ')); err.code = 'COPY_INVALID'; throw err; }
+  if (contest.isContest(e)) return composeContestPost(e, copy, kind, daysLeft);
   // przyciski typu „kup bilet” (listy w serwisach biletowych) nie są informacją o biletach: przy linku do biletyny – „Bilety online: biletyna.pl”, w innym razie tekst domyślny
   let tickets = e.tickets_info || TICKETS_DEFAULT;
   if (/^\s*(kup bilety?|bilety|kup teraz)\s*[.!]?\s*$/i.test(tickets)) tickets = /^https?:\/\/(www\.)?biletyna\.pl\//i.test(e.official_url || '') ? 'Bilety online: biletyna.pl' : TICKETS_DEFAULT;
@@ -146,4 +203,4 @@ function composePost(e, copy, kind = 'main', daysLeft = null) {
   return lines.join('\n');
 }
 
-module.exports = { composePost, hashtags, datePl, validateCopy, SUPPORT_LINE, kashubianWordsOutsideFacts, ticketsLimited, defaultCta, fallbackCopy, urgencyPhrase };
+module.exports = { composePost, composeContestPost, hashtags, datePl, validateCopy, SUPPORT_LINE, kashubianWordsOutsideFacts, ticketsLimited, defaultCta, fallbackCopy, urgencyPhrase };

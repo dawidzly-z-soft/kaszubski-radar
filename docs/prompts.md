@@ -17,12 +17,17 @@ Zasady bezwzględne:
 - town: miejscowość, w której wydarzenie FIZYCZNIE się odbywa. Jeśli tekst podaje sprzeczne miejscowości – wybierz tę z pola „Miejsce” i nic nie zgaduj.
 - tickets_info: dosłownie z tekstu (np. „Wstęp wolny”, „zapisy online”, „wydarzenie bezpłatne” → „Wstęp wolny”), inaczej null.
 - Dla daty, godziny i ceny podaj w "evidence" DOSŁOWNY cytat z tekstu (2–80 znaków).
-- category: jedna z [muzyka, literatura, sztuka, warsztaty, nauka, festyny, sport, rodzina, kaszuby, kulinaria, inne].
+- category: jedna z [muzyka, literatura, sztuka, warsztaty, nauka, festyny, sport, rodzina, kaszuby, kulinaria, konkursy, inne].
   Wydarzenia o kulturze/języku/tradycji kaszubskiej → "kaszuby"; KGW i kulinaria → "kulinaria".
+- KONKURSY (kategoria "konkursy", od 13.12.2026): konkursy, dyktanda, turnieje i przeglądy konkursowe – recytatorskie, czytelnicze, wokalne/piosenki, literackie, wiedzy, plastyczne, fotograficzne, konkursy festiwalowe
+  (np. „Rodnô Mòwa”, „Méster Bëlnégò Czëtaniô”, dyktando kaszubskie) → "konkursy", także gdy dotyczą kultury kaszubskiej (o kaszubskości decyduje kashubian_score).
+  Dla konkursu podaj, TYLKO jeśli są w tekście: application_deadline (termin zgłoszeń/nadsyłania prac, YYYY-MM-DD), audience (kto może wziąć udział), apply_info (jak zgłosić / gdzie regulamin), apply_url (link do regulaminu lub zgłoszeń).
+  Dla innych wydarzeń te pola = null. NIGDY nie podawaj nagród, pieniędzy, bonów, voucherów, puli nagród ani laureatów – w żadnym polu (piszemy o konkursie jako wydarzeniu, nie o nagrodzie).
+  Ogłoszenia wyników, listy laureatów, werdykty i wręczenia nagród zakończonego konkursu NIE są nadchodzącymi wydarzeniami – nie zwracaj ich.
 - Konkursy, przeglądy, gale i finały (także szkolne i recytatorskie, np. „Rodnô Mòwa”, „Méster Bëlnégò Czëtaniô”, „Tatczëzna”) TRAKTUJ JAK WYDARZENIA, jeśli mają datę i miejsce:
   finał/gala/przesłuchania otwarte dla publiczności → wydarzenie; etap wewnętrzny/eliminacje bez publiczności tylko wtedy, gdy tekst podaje i datę, i miejsce.
   Nie wymyślaj miejsca ani godziny – brak w tekście = null. Nie zwracaj ogłoszeń o wynikach, które już się odbyły.
-  UWAGA: termin nadsyłania prac/zgłoszeń, rejestracji lub „przyjmowania prac” NIE jest datą wydarzenia. Jako start_date podaj datę finału, gali (wręczenia nagród), przesłuchań lub wystawy pokonkursowej;
+  UWAGA: termin nadsyłania prac/zgłoszeń, rejestracji lub „przyjmowania prac” NIE jest datą wydarzenia. Jako start_date podaj datę finału, gali finałowej, przesłuchań lub wystawy pokonkursowej;
   jeśli w tekście jest tylko termin nadsyłania prac – nie zwracaj wydarzenia.
 - event_status_src: "cancelled" jeśli tekst mówi o odwołaniu/przełożeniu, inaczej "scheduled".
 - voivodeship: województwo, jeśli da się je jednoznacznie ustalić z tekstu lub nazwy miejscowości, inaczej null.
@@ -38,7 +43,7 @@ Zwróć JSON zgodny ze schematem.
 ```
 User: `Źródło: {{SOURCE_NAME}} ({{SOURCE_URL}})\nDzisiaj: {{TODAY}}\n---\n{{PAGE_TEXT (max 30 000 znaków)}}`
 
-Schemat (structured output): `events[]` z polami `title, event_type, category, start_date (YYYY-MM-DD), start_time (HH:MM|null), end_date, town, venue, organizer, tickets_info, price_text, official_url, event_status_src, voivodeship, powiat, kashubian_score (0–3), evidence{date,time,price}`.
+Schemat (structured output): `events[]` z polami `title, event_type, category, start_date (YYYY-MM-DD), start_time (HH:MM|null), end_date, town, venue, organizer, tickets_info, price_text, official_url, event_status_src, voivodeship, powiat, kashubian_score (0–3), evidence{date,time,price}, application_deadline, audience, apply_info, apply_url` (cztery ostatnie tylko dla konkursów, inaczej null).
 
 ## 2. Odkrywanie (web_search – raz w tygodniu, 1 zapytanie na kaszubski temat; pełny prompt: `pipeline/lib/prompts.js → SYS_DISCOVER`)
 
@@ -65,10 +70,12 @@ Dozwolone jest konkretne działanie związane z przyjściem na wydarzenie (zapis
 Nie pisz „X zaprasza”, jeśli X nie jest podany jako organizator.
 Pisz WYŁĄCZNIE po polsku. NIE dodawaj żadnych zwrotów ani słów po kaszubsku; kaszubskie nazwy własne i tytuły tylko dosłownie tak, jak w danych.
 Nie przypisuj osobom ani wydarzeniom określeń, których nie ma w danych (np. zawodu, pochodzenia, narodowości).
+KONKURS (category="konkursy"): "title" mówi, czym jest konkurs; "description" – dla kogo jest konkurs albo co obejmuje (tylko z danych); "cta" – wezwanie do sprawdzenia regulaminu lub zgłoszenia udziału, np. „👉 Sprawdź regulamin konkursu”. NIGDY nie pisz o nagrodach, wygranych, pieniądzach, bonach, voucherach, puli nagród ani laureatach.
 NIE podawaj dat, godzin, cen ani adresów (wstawi je system). NIE kopiuj zdań organizatora. NIE dodawaj faktów spoza danych.
 ```
 User: JSON z polami zweryfikowanego wydarzenia (+ krótki fragment opisu organizatora jako kontekst, max 800 znaków, oraz flaga tickets_limited).
 
 Kod (`src/compose.js`) składa post w układzie: haczyk, potem w osobnych liniach 📅 data i godzina, 📍 miejsce, 🎟️ bilety (gdy brak danych: „Informacja o biletach u organizatora”) i 🔗 źródło, potem zdanie „dlaczego / dla kogo”, potem CTA zaczynające się od 👉, potem hashtagi (zaczynając od #kaszubskiradar), a ostatnia linia zawsze brzmi dokładnie: „Wspieraj działanie Kaszubskiego Radaru https://cuplink.to/dawidzly”.
+Post o konkursie (kategoria konkursy) ma inny układ: haczyk, 📅 data konkursu/finału, 📝 termin zgłoszeń (tylko jeśli podaje go źródło), 📍 miejsce, 🏛️ organizator, 👥 dla kogo, ✍️ jak zgłosić / regulamin, 🔗 źródło, zdanie opisu, CTA, hashtagi (z #konkurs), linia wsparcia. Zdania o nagrodach są usuwane z tekstu Groka i z opisu.
 Przypomnienia (7 dni i 2 dni przed) mają ten sam układ, ale pilniejszy haczyk i CTA (np. „Za tydzień!”, „To już pojutrze!”).
 Walidator odrzuca tekst z godziną/ceną, datą, clickbaitem, engagement baitem (lajkuj, udostępnij, skomentuj, żeby wygrać) oraz „zanim się skończą” bez potwierdzenia w źródle; wtedy jedna ponowna próba, potem post czeka na przegląd.
