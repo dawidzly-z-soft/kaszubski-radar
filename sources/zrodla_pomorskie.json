@@ -6095,7 +6095,7 @@
   "metoda_pobierania": "HTML",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": "dodane 14.12.2026 na prośbę właściciela: kaszubskojęzyczny Teatr Zymk (Reda, ul. Obwodowa 29A/U5) nie ma własnej strony poza Facebookiem; bilety sprzedaje Bilety24, gdzie sala nosi nazwę „Zakątek Wyobraźni”. Lista spektakli obiektu z datami (obecnie Moby Dick, 19.01.2027, spektakl w języku kaszubskim). fetch.js odcina menu i sekcję „Popularne w serwisie” (obce koncerty). Organizator na Bilety24: PROCSB Adam Hebel (https://www.bilety24.pl/organizator/procsb-adam-hebel-1671.html) – ta sama lista plus Kabaret Kùńda, nie dodany osobno, żeby nie dublować | próbny przebieg 14.12.2026 (collect, dry_run, run 49370302422): 1 wydarzenie – Moby Dick, 19.01.2027, Reda (zweryfikowane)",
+  "uwagi": "dodane 14.12.2026 na prośbę właściciela: kaszubskojęzyczny Teatr Zymk (Reda, ul. Obwodowa 29A/U5) nie ma własnej strony poza Facebookiem; bilety sprzedaje Bilety24, gdzie sala nosi nazwę „Zakątek Wyobraźni”. Lista spektakli obiektu z datami (obecnie Moby Dick, 19.01.2027, spektakl w języku kaszubskim). fetch.js odcina menu i sekcję „Popularne w serwisie” (obce koncerty). Organizator na Bilety24: PROCSB Adam Hebel (https://www.bilety24.pl/organizator/procsb-adam-hebel-1671.html) – ta sama lista plus Kabaret Kùńda, dodany osobno jako SRC-323 na prośbę właściciela; Moby Dick scala deduplikacja | próbny przebieg 14.12.2026 (collect, dry_run, run 49370302422): 1 wydarzenie – Moby Dick, 19.01.2027, Reda (zweryfikowane)",
   "kaszubskie": "tak"
  },
  {
@@ -6115,6 +6115,25 @@
   "priorytet": 1,
   "aktywne": "tak",
   "uwagi": "dodane 14.12.2026 na prośbę właściciela: komunikaty Klubu Studenckiego „Pomorania” (Gdańsk, Chëcz Pòmòrańców w Łączyńskiej Hucie) z publicznego API kaszubi.pl, tylko tego klubu. Własna strona klubu (pomorania.wordpress.com / pomorania.com) ma ostatni wpis z 1.04.2021, pomorania.com ma na stronie głównej wstawiony spam – nie dodane. Najnowszy komunikat klubu w API: 11.02.2026; kolektor bierze komunikaty z ostatnich 45 dni, więc do czasu nowych wpisów źródło zwraca „brak nadchodzących” | próbny przebieg 14.12.2026 (run 49370302422): brak komunikatów z ostatnich 45 dni – nic do ekstrakcji",
+  "kaszubskie": "tak"
+ },
+ {
+  "id": "SRC-323",
+  "nazwa": "Kabaret Kùńda i Teatr Zymk – Bilety24, organizator PROCSB Adam Hebel",
+  "subregion": "Kaszuby",
+  "typ": "teatr",
+  "kategorie": "kaszuby,kabaret,teatr",
+  "url": "https://www.bilety24.pl/organizator/procsb-adam-hebel-1671.html",
+  "final_url": "https://www.bilety24.pl/organizator/procsb-adam-hebel-1671.html",
+  "http_status": 200,
+  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 14.12.2026)",
+  "rss": "",
+  "ical": "nie",
+  "wordpress": "nie",
+  "metoda_pobierania": "HTML",
+  "priorytet": 1,
+  "aktywne": "tak",
+  "uwagi": "dodane 14.12.2026 na prośbę właściciela („Kabaret Kunda dopisz koniecznie”): lista wydarzeń organizatora PROCSB Adam Hebel na Bilety24 – kaszubski Kabaret Kùńda (obecnie „Bôjczi mëslą nieskażoné”, 15.01.2027, Bolszewo) oraz spektakle Teatru Zymk (Moby Dick, 19.01.2027, Reda – ten sam spektakl co w SRC-321, scala go deduplikacja). fetch.js odcina menu i sekcję „Popularne w serwisie” (obce koncerty)",
   "kaszubskie": "tak"
  }
 ]
