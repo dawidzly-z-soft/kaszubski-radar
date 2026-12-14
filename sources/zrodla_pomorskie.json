@@ -6133,7 +6133,7 @@
   "metoda_pobierania": "HTML",
   "priorytet": 1,
   "aktywne": "tak",
-  "uwagi": "dodane 14.12.2026 na prośbę właściciela („Kabaret Kunda dopisz koniecznie”): lista wydarzeń organizatora PROCSB Adam Hebel na Bilety24 – kaszubski Kabaret Kùńda (obecnie „Bôjczi mëslą nieskażoné”, 15.01.2027, Bolszewo) oraz spektakle Teatru Zymk (Moby Dick, 19.01.2027, Reda – ten sam spektakl co w SRC-321, scala go deduplikacja). fetch.js odcina menu i sekcję „Popularne w serwisie” (obce koncerty)",
+  "uwagi": "dodane 14.12.2026 na prośbę właściciela („Kabaret Kunda dopisz koniecznie”): lista wydarzeń organizatora PROCSB Adam Hebel na Bilety24 – kaszubski Kabaret Kùńda (obecnie „Bôjczi mëslą nieskażoné”, 15.01.2027, Bolszewo) oraz spektakle Teatru Zymk (Moby Dick, 19.01.2027, Reda – ten sam spektakl co w SRC-321, scala go deduplikacja). fetch.js odcina menu i sekcję „Popularne w serwisie” (obce koncerty) | próbny przebieg 14.12.2026 (collect, dry_run, run 49372172861, SRC-321+SRC-323): Grok 2 wydarzenia – Kabaret Kùńda 15.01.2027 Bolszewo (nowe, zweryfikowane) i Moby Dick 19.01.2027 (scalony z wpisem z SRC-321). Uwaga: wpis Moby Dick z Bilety24 nie został scalony z wcześniej opublikowanym 53cddf99 (inny tytuł i miejsce: „Zakątek Wyobraźni” vs „Teatr Zymk, ul. Obwodowa 29A/U5”), istnieje jako osobny wpis 9d23d9bb; przed publikacją działa bezpiecznik duplikatów opublikowanych",
   "kaszubskie": "tak"
  }
 ]
