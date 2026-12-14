@@ -64,6 +64,20 @@ function fixLeadingSlugDates(text) {
   }
   return lines.join('\n');
 }
+/**
+ * Bilety24 – strony organizatora/obiektu (np. Teatr Zymk: organizator PROCSB Adam Hebel, obiekt „Zakątek Wyobraźni”).
+ * Strona ma długie menu (lista miast) i sekcję „Popularne w serwisie” z obcymi koncertami z całej Polski; przez to tekst
+ * przekracza limit i slimText wycina okna wokół dat, gubiąc tytuły wydarzeń. Zostawiamy tylko listę wydarzeń organizatora/obiektu.
+ */
+function trimBilety24Listing(text, url) {
+  if (!/^https?:\/\/(?:www\.)?bilety24\.pl\/(?:organizator|obiekt)\//i.test(String(url || ''))) return text;
+  const lines = String(text).split('\n');
+  let start = lines.findIndex(l => l.trim() === 'WIDOK:');
+  if (start < 0) return text;
+  let end = lines.findIndex((l, i) => i > start && /^Popularne w serwisie\b/.test(l.trim()));
+  if (end < 0) end = lines.length;
+  return lines.slice(start + 1, end).join('\n');
+}
 function slimText(text, limit) {
   text = fixLeadingSlugDates(text);
   const seen = new Set(); const lines = [];
@@ -230,7 +244,7 @@ async function fetchSource(src, cfg) {
     if (r.status === 304) return { ok: true, status: 304, unchanged: true, url };
     if (isChallengePage(r.body, r.status)) return { ok: false, status: r.status, url, error: `HTTP ${r.status} – strona weryfikacji antybotowej (blokada dla serwerów; nie obchodzimy jej)` };
     if (r.status < 200 || r.status >= 400 || !r.body) return { ok: false, status: r.status, url, error: 'HTTP ' + r.status };
-    const text = slimText(htmlToText(r.body, r.finalUrl), cfg.pageTextLimit);
+    const text = slimText(trimBilety24Listing(htmlToText(r.body, r.finalUrl), r.finalUrl), cfg.pageTextLimit);
     if (text.length < 200) return { ok: false, status: r.status, url, error: 'za mało treści (' + text.length + ' znaków) – strona renderowana JS lub blokada' };
     return { ok: true, status: r.status, text, hash: sha256(text), etag: r.etag, lastModified: r.lastModified, url: r.finalUrl };
   } catch (e) {
@@ -238,4 +252,4 @@ async function fetchSource(src, cfg) {
   }
 }
 
-module.exports = { fixLeadingSlugDates, wantsBotUa, fetchSource, fetchText, fetchPage, fetchZkpPage, htmlToText, slimText, sha256, isChallengePage, requestHeaders };
+module.exports = { trimBilety24Listing, fixLeadingSlugDates, wantsBotUa, fetchSource, fetchText, fetchPage, fetchZkpPage, htmlToText, slimText, sha256, isChallengePage, requestHeaders };

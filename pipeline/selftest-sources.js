@@ -68,4 +68,14 @@ ok('SS-31: KCK Kosakowo – data wyświetlana przy wpisie wygrywa z datą w adre
   assert.strictEqual(out[11], raw.split('\n')[11], 'brak daty wyświetlanej – bez zmian');
   assert.ok(slimText(raw, 5000).includes('2026-12-19 Etiuda'));
 });
+ok('Bilety24: lista organizatora/obiektu bez menu i sekcji „Popularne w serwisie” (tytuły zostają), inne strony bez zmian', () => {
+  const { trimBilety24Listing, slimText } = require('./lib/fetch');
+  const raw = ['menu', 'WIDOK:', 'Moby Dick', 'Adaptacja w wykonaniu Teatru Zymk.', '19.01.2027,', 'Reda', 'SPEKTAKL', 'Popularne w serwisie [https://www.bilety24.pl/popularne]', 'Ledisi', '05.11.2027,', 'Katowice'].join('\n');
+  const out = trimBilety24Listing(raw, 'https://www.bilety24.pl/organizator/procsb-adam-hebel-1671.html');
+  assert.ok(out.startsWith('Moby Dick'), out); assert.ok(!out.includes('Ledisi'));
+  assert.strictEqual(trimBilety24Listing(raw, 'https://www.bilety24.pl/obiekt/zakatek-wyobrazni-1562.html'), out);
+  assert.strictEqual(trimBilety24Listing(raw, 'https://kul.org.pl/'), raw);
+  assert.strictEqual(trimBilety24Listing('bez znacznika', 'https://www.bilety24.pl/organizator/x-1.html'), 'bez znacznika');
+  assert.ok(slimText(out, 8000).includes('Moby Dick'));
+});
 console.log('sources selftest OK –', n, 'testów');
