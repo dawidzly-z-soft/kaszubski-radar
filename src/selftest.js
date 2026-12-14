@@ -86,7 +86,7 @@ ok('post bez godziny nie zawiera godziny; układ CTA i #kaszubskiradar', () => {
   assert(p.includes('#kaszubskiradar'));
   assert(p.includes('📅 niedzela, 13 gòdnika 2026'));
   assert(p.includes('📍 KCK, Kartuzy'));
-  assert(p.includes('🎟️ Wiadła ò biletach są ù òrganizatora.'));
+  assert(p.includes('🎟️ Wiadła ò bilietach są ù òrganizatora.'));
   assert(p.includes('👉 Zapiszë datã'));
   const L = p.split('\n');
   assert.strictEqual(L[L.length - 1], SUPPORT_LINE);
@@ -113,9 +113,9 @@ ok('ocena 2 z fragmentu źródła wymaga potwierdzenia modelu (≥ 2); jawny ele
 ok('„kup bilet” z listy biletowej nie jest informacją o biletach: biletyna → „Bilety online: biletyna.pl”, inaczej tekst domyślny', () => {
   const base = { ...ev, tickets_info: 'kup bilet', price_text: null };
   const a = composePost({ ...base, official_url: 'https://biletyna.pl/koncert/X' }, { title: 'T', description: 'Kòncert w Kartuzach.' });
-  assert.ok(a.includes('🎟️ Biletë online: biletyna.pl'), a);
+  assert.ok(a.includes('🎟️ Bilietë online: biletyna.pl'), a);
   const b = composePost({ ...base, official_url: 'https://example.pl/x' }, { title: 'T', description: 'Kòncert w Kartuzach.' });
-  assert.ok(b.includes('🎟️ Wiadła ò biletach są ù òrganizatora.') && !/kup bilet/i.test(b), b);
+  assert.ok(b.includes('🎟️ Wiadła ò bilietach są ù òrganizatora.') && !/kup bilet/i.test(b), b);
 });
 ok('opis z godziną od modelu → odrzucony', () => assert.throws(() => composePost(ev, { title: 'T', description: 'Start o 17:00' }), /COPY_INVALID/));
 ok('engagement bait → odrzucony (polskie i kaszubskie formy)', () => {
@@ -145,10 +145,15 @@ ok('od 13.12.2026 posty są PO KASZUBSKU: walidator przepuszcza kaszubski, odrzu
   assert.ok(validateCopy({ title: 'Kòlãdë', description: 'Spòtkanié z wiele muzyką i śpiewem w Kartuzach.' }, e0).some(x => /po polsku/.test(x)), 'ś, ć, ź, ę nie istnieją w alfabecie kaszubskim');
   assert.deepStrictEqual(validateCopy({ title: 'Koncert „Nad Kaszëbama gòrô gwiôzda”', description: 'Rôczimë waji na kòncert.' }, { title: 'Nad Kaszëbama gòrô gwiôzda. Koncert kolęd' }), [], 'tytuł ze źródła (z polskimi literami) może zostać');
   const { autocorrect } = require('./lang');
-  assert.strictEqual(autocorrect('Òrganizatorzë oraz chùrë się zbierają, jest fajnie także w niedzelã'), 'Òrganizatorzë òraz chùrë sã zbierają, je fajnie téż w niedzelã');
+  assert.strictEqual(autocorrect('Òrganizatorzë oraz chùrë się zbierają, jest fajnie także w niedzelã'), 'Òrganizatorzë i chùrë sã zbierają, je fajnie téż w niedzelã');
+  // słownik Gòłąbka (14.12.2026): biliet/bilietë, kalãdôrz, zgłosec, pùbliczny, ùtwórstwò; „Bilety24” (nazwa) zostaje; „zdrzódła” NIE jest zamieniane na „zdroja”
+  assert.strictEqual(autocorrect('Biletë i bilety. Bilety24. Kalendôrz, zgłosëc, publicznëch twórstwò'), 'Bilietë i bilietë. Bilety24. Kalãdôrz, zgłosec, pùblicznëch ùtwórstwò');
+  assert.strictEqual(autocorrect('z tëch zdrzódła i zdrzôdła'), 'z tëch zdrzódła i zdroje');
+  assert.ok(validateCopy({ title: 'Kòncert', description: 'Wiadła z tëch zdrzódła są wôrt.', cta: '👉 Zapiszë datã' }, { title: 'Kòncert' }).some(p => /zdrzód/.test(p)), 'niepotwierdzona odmiana zdrój jest odrzucana');
+  assert.ok(!/biletë|kalendôrz/.test(JSON.stringify(require('./lang').L)), 'stałe napisy używają bilietë / kalãdôrz');
   // poprawki właściciela: zdrój/zdrojów, lopk, wòlny
-  assert.strictEqual(autocorrect('Wiadła z publicznëch zdrzódłów i zdrzódło. Wstãp wolny. Lënk do kôrtë'), 'Wiadła z publicznëch zdrojów i zdrój. Wstãp wòlny. Lopk do kôrtë');
-  assert.ok(require('./lang').L.digestWhy.includes('z publicznëch zdrojów') && !/zdrzód/.test(require('./lang').L.digestWhy));
+  assert.strictEqual(autocorrect('Wiadła z publicznëch zdrzódłów i zdrzódło. Wstãp wolny. Lënk do kôrtë'), 'Wiadła z pùblicznëch zdrojów i zdrój. Wstãp wòlny. Lopk do kôrtë');
+  assert.ok(require('./lang').L.digestWhy.includes('z pùblicznëch zdrojów') && !/zdrzód/.test(require('./lang').L.digestWhy));
 });
 ok('daty i stałe napisy po kaszubsku (dni, miesiące, godzina, „Wicy wiadłów:”)', () => {
   const { datePl } = require('./compose'), K = require('./lang');
@@ -238,8 +243,8 @@ ok('tekst awaryjny: bez dat/godzin, przechodzi walidację i kończy się linią 
 ok('CTA: dozwolone „Oznacz osobę…”, zakazane udostępnij / zanim się skończą bez źródła, data+godzina w jednej linii', () => {
   assert.deepStrictEqual(validateCopy({ title: 'Wieczór kolęd', description: 'Dlô wszëtczich, chtërny chcą zaspiéwac.', cta: '👉 Òznaczë òsobã, z chtërną jidzesz' }, ev), []);
   assert.ok(validateCopy({ title: 'Koncert', description: 'Udostępnij znajomym, którzy lubią jazz.' }, ev).some(p => /bait/.test(p)));
-  assert.ok(validateCopy({ title: 'Kòncert', description: 'Je wôrt przińc.', cta: '👉 Weznij biletë, zanim sã skùńczą' }, ev).some(p => /kończ/.test(p)));
-  assert.deepStrictEqual(validateCopy({ title: 'Kòncert', description: 'Je wôrt przińc.', cta: '👉 Zabezpieczë biletë, zanim sã skùńczą' }, { ...ev, tickets_info: 'Ograniczona liczba miejsc' }), []);
+  assert.ok(validateCopy({ title: 'Kòncert', description: 'Je wôrt przińc.', cta: '👉 Weznij bilietë, zanim sã skùńczą' }, ev).some(p => /kończ/.test(p)));
+  assert.deepStrictEqual(validateCopy({ title: 'Kòncert', description: 'Je wôrt przińc.', cta: '👉 Zabezpieczë bilietë, zanim sã skùńczą' }, { ...ev, tickets_info: 'Ograniczona liczba miejsc' }), []);
   const p = composePost(ev, { title: 'Kòlãdë w Kartuzach', description: 'Wieczór dlô wszëtczich, chtërny lubią kòlãdë.' }, 'reminder');
   assert.ok(p.startsWith('Za dwa dni! Kòlãdë w Kartuzach'));
   assert.ok(p.includes('📅 niedzela, 13 gòdnika 2026, gòdz. 17:00'));
@@ -247,7 +252,7 @@ ok('CTA: dozwolone „Oznacz osobę…”, zakazane udostępnij / zanim się sko
   assert.ok(p.includes('👉 Wezmë blëskich — za dwa dni') || p.includes('👉 Zapiszë datã — za dwa dni') || /👉 .* — za dwa dni/.test(p), p);
   const clash = composePost(ev, { title: 'To je już witro! Promocjô knéżczi', description: 'Dlô lëdzy, chtërny lubią historiã regionù.', cta: '👉 Zapiszë datã' }, 'reminder');
   assert.ok(clash.startsWith('Za dwa dni! Promocjô knéżczi'), clash);
-  assert.ok(!/Za dwa dni! To je już/.test(clash));
+  assert.ok(!/Za dwa dni! To je (już|ju)/.test(clash));
   assert.ok(clash.includes('👉 Zapiszë datã — za dwa dni'));
   const earlyCta = composePost(ev, { title: 'Za tidzéń! Promocjô knéżczi', description: 'Dlô lëdzy, chtërny lubią historiã regionù.', cta: '👉 Zapiszë datã' }, 'reminder_early');
   assert.ok(earlyCta.startsWith('Za tidzéń! Promocjô knéżczi'));

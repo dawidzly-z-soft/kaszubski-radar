@@ -158,8 +158,8 @@ const { redact, setSecrets } = require('./lib/log');
       assert.ok(!st.wouldPublish.some(w => w.kind === 'main'), 'nowe zapowiedzi stoją (brak Groka)');
       const byTitle = Object.fromEntries(st.wouldPublish.map(w => [w.title, w.message]));
       assert.ok(byTitle['Wieczór kaszubski'].startsWith('Za dwa dni!'));
-      assert.ok(byTitle['Zgubiony slot jutro'].startsWith('To je już witro!'));
-      assert.ok(byTitle['Dzisiejszy koncert'].startsWith('To je już dzysô!'));
+      assert.ok(byTitle['Zgubiony slot jutro'].startsWith('To je ju witro!'));
+      assert.ok(byTitle['Dzisiejszy koncert'].startsWith('To je ju dzysô!'));
       assert.ok(Object.values(byTitle).every(m => m.includes('Wiadła ò biletach') || m.includes('Wstãp wòlny')) && Object.values(byTitle).every(m => m.trim().endsWith('https://cuplink.to/dawidzly')));
     }
     // b) źródło chwilowo niedostępne: wcześniejszy termin wstrzymany (ponowienie), ostatni termin (≤ 1 dzień) wysyłany
@@ -302,7 +302,7 @@ const { redact, setSecrets } = require('./lib/log');
     const m = await writeCopies({ cfg: {}, grok: gk, snippets: new Map() }, [{ ev: ev1, kind: 'main' }]);
     const c = m.get(ev1.id + ':main');
     assert.strictEqual(calls, 2, 'jedna poprawka');
-    assert.ok(seen[1] === true && /Rôczimë waji/.test(c.title) && /òraz sã/.test(c.description) && c.tr.tickets === 'Zapisë do 10 môja', JSON.stringify(c));
+    assert.ok(seen[1] === true && /Rôczimë waji/.test(c.title) && /i sã dobrze/.test(c.description) && !/òraz/.test(c.description) && c.tr.tickets === 'Zapisë do 10 môja', JSON.stringify(c));
     const { composePost } = require('../src/compose');
     assert.ok(composePost({ ...ev1, start_date: '2026-12-20' }, c).includes('🎟️ Zapisë do 10 môja'));
   }

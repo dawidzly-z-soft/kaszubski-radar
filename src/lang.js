@@ -12,29 +12,29 @@ const CATEGORY = { muzyka: 'Mùzyka', literatura: 'Lëteratura', sztuka: 'Kùńs
 
 const L = {
   support: 'Wspòmòżë dzejanié Kaszëbsczégò Radaru https://cuplink.to/dawidzly',
-  ticketsDefault: 'Wiadła ò biletach są ù òrganizatora.',
-  ticketsOnline: 'Biletë online: biletyna.pl',
+  ticketsDefault: 'Wiadła ò bilietach są ù òrganizatora.',
+  ticketsOnline: 'Bilietë online: biletyna.pl',
   ticketsFree: 'Wstãp wòlny',
   time: 'gòdz.',
   moreInfo: 'Wicy wiadłów:',
   contestDeadline: 'Zapisë do:',
   organizer: 'Òrganizator:',
   forWhom: 'Dlô kògò:',
-  howToApply: 'Jak sã zgłosëc:',
+  howToApply: 'Jak sã zgłosec:',
   contest: 'Kònkùrs:',
   ctaContest: 'Przeczëtôj regùlamin kònkùrsu',
   ctaSaveDate: 'Zapiszë datã',
   ctaBringFamily: 'Wezmë blëskich',
-  ctaTickets: 'Zabezpieczë biletë, zanim sã skùńczą',
+  ctaTickets: 'Zabezpieczë bilietë, zanim sã skùńczą',
   fbEvent: 'Wëdarzenié',
   fbContest: 'Kònkùrs',
   fbOrganizer: 'Òrganizator:',
   fbMore: 'Wicy wiadłów na stronie òrganizatora.',
   fbContestMore: 'Regùlamin i detale na stronie òrganizatora.',
-  digestWhy: 'Wiadła zebralë jesmë z publicznëch zdrojów – przed wëjachanim sprawdzë je ù òrganizatora.',
+  digestWhy: 'Wiadła zebralë jesmë z pùblicznëch zdrojów – przed wëjachanim sprawdzë je ù òrganizatora.',
   digestOutside: 'Nie le Kaszëbë – wôrt téż w regionie:',
   digestCtaWeekend: '👉 Zapiszë daty i bądzë na biéżąco z tim, co sã dzeje na Kaszëbach',
-  digestCtaMonth: '👉 Zapiszë ten kalendôrz i bądzë na biéżąco z tim, co sã dzeje na Kaszëbach',
+  digestCtaMonth: '👉 Zapiszë ten kalãdôrz i bądzë na biéżąco z tim, co sã dzeje na Kaszëbach',
   digestMonthNote: 'To je wëbór: nôprzód wëdarzenia fùl kaszëbsczé.',
 };
 
@@ -75,7 +75,10 @@ function ticketsKszStrict(t) {
  */
 const OWNER_FIX = [
   [/zdrzódłów/giu, 'zdrojów'], [/zdrzódłó/giu, 'zdrojów'],
-  [/(?<![\p{L}])zdrzódło(?![\p{L}])/giu, 'zdrój'], [/(?<![\p{L}])zdrzódła(?![\p{L}])/giu, 'zdroja'], [/(?<![\p{L}])zdrzódeł(?![\p{L}])/giu, 'zdrojów'],
+  [/(?<![\p{L}])zdrzódło(?![\p{L}])/giu, 'zdrój'], [/(?<![\p{L}])zdrzódeł(?![\p{L}])/giu, 'zdrojów'],
+  [/(?<![\p{L}])zdrzôdła(?![\p{L}])/giu, 'zdroje'],   // liczba mnoga wg słownika (Gòłąbk, s.428: „zdroje, zdrzôdła pl”)
+  // UWAGA: „zdrzódła” (dopełniacz lp. / mianownik lm.) NIE jest już poprawiane na „zdroja” – ta forma nie jest potwierdzona (docs/glossary-csb.md);
+  // walidator odrzuca tekst z niepotwierdzoną odmianą, a prompt każe użyć tylko: zdrój / zdroje / zdrojów.
   [/(?<![\p{L}])lënk(ù|a|ã|iem|i|ów)?(?![\p{L}])/giu, 'lopk$1'],
   [/(\b[Ww]stãp\s+)wolny(?![\p{L}])/gu, '$1wòlny'],
 ];
@@ -87,11 +90,17 @@ function ownerFix(s) {
   return s;
 }
 
-/** Pewne, jednoznaczne poprawki drobnych polonizmów, które Grok wciąż wstawia (oraz→òraz, się→sã, jest→je, także→téż). */
-const AUTOFIX = [['oraz', 'òraz'], ['się', 'sã'], ['jest', 'je'], ['także', 'téż']];
+/**
+ * Pewne, jednoznaczne poprawki drobnych polonizmów i pisowni, które Grok wciąż wstawia (oraz→i, się→sã, jest→je, także→téż)
+ * oraz formy, które słownik Gòłąbka (T.1 A–M, docs/glossary-csb.md) pisze inaczej niż nasze wcześniejsze zgadywanki
+ * (biletë→bilietë, kalendôrz→kalãdôrz, zgłosëc→zgłosec, publicznëch→pùblicznëch, twórstwò→ùtwórstwò). Cyfry przy słowie blokują zamianę (np. „Bilety24”).
+ * „oraz” → „i”: słownik nie zna „òraz” (a „i” / „a téż” zna – s.18, s.547); wcześniejsze „òraz” było niepotwierdzone.
+ */
+const AUTOFIX = [['oraz', 'i'], ['się', 'sã'], ['jest', 'je'], ['także', 'téż'],
+  ['bilety', 'bilietë'], ['biletów', 'bilietów'], ['biletë', 'bilietë'], ['kalendôrz', 'kalãdôrz'], ['zgłosëc', 'zgłosec'], ['publicznëch', 'pùblicznëch'], ['twórstwò', 'ùtwórstwò']];
 function autocorrect(text) {
   let s = String(text == null ? '' : text);
-  for (const [a, b] of AUTOFIX) s = s.replace(new RegExp('(?<![\\p{L}])' + a + '(?![\\p{L}])', 'giu'), m => m[0] === m[0].toUpperCase() ? b[0].toUpperCase() + b.slice(1) : b);
+  for (const [a, b] of AUTOFIX) s = s.replace(new RegExp('(?<![\\p{L}\\p{N}])' + a + '(?![\\p{L}\\p{N}])', 'giu'), m => m[0] === m[0].toUpperCase() ? b[0].toUpperCase() + b.slice(1) : b);
   return ownerFix(s);
 }
 

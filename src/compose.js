@@ -48,12 +48,12 @@ function urgencyPhrase(kind, daysLeft) {
     return '';
   }
   if (kind === 'reminder_early') return daysLeft == null || daysLeft >= 7 ? 'za tidzéń' : `za ${daysLeft} dni`;
-  if (kind === 'reminder') return daysLeft === 0 ? 'to je już dzysô' : daysLeft === 1 ? 'to je już witro' : 'za dwa dni';
+  if (kind === 'reminder') return daysLeft === 0 ? 'to je ju dzysô' : daysLeft === 1 ? 'to je ju witro' : 'za dwa dni';
   return '';
 }
 // pilność dopisana przez model – zdejmujemy ją, system stawia właściwą dla liczby dni
 const URGENCY_RE = CSB
-  ? '(?:to (?:je )?już\\s+)?(?:pojutrze|jutro|dzi[śs]|dzysô|witro|za tydzień|za tidzéń|za dwa dni|za \\d+ dni)'
+  ? '(?:to (?:je )?(?:już|ju)\\s+)?(?:pojutrze|jutro|dzi[śs]|dzysô|witro|za tydzień|za tidzéń|za dwa dni|za \\d+ dni)'
   : null;
 
 /** Domyślne CTA (gdy Grok nie zwróci albo tekst nie przejdzie). Bez engagement baitu. */
@@ -118,7 +118,7 @@ function validateCopy(copy, e) {
   if (new RegExp('\\b\\d{1,2}(\\s*[-–]\\s*\\d{1,2})?\\s+(' + [...(CSB ? K.MONTHS_GEN : []), 'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'].join('|') + ')', 'i').test(txt)) problems.push('opis zawiera datę – fakty wstawia kod');
   if ((CSB ? /!!|szok|musisz|mùszisz|nie uwierzysz|nie ùwierzësz|ostatnia szansa|òstatnô szansa|hit roku/i : /!!|szok|musisz|nie uwierzysz|ostatnia szansa|hit roku/i).test(txt)) problems.push('clickbait');
   if (hasEngagementBait(txt)) problems.push('engagement bait');
-  if ((CSB ? /zanim się skończ|zanim sã skùńcz|ostatnie bilety|òstatné biletë|zostało tylko|òstało le/i : /zanim się skończ|ostatnie bilety|zostało tylko/i).test(txt) && !ticketsLimited(e || {}))
+  if ((CSB ? /zanim się skończ|zanim sã skùńcz|ostatnie bilety|òstatné biletë|òstatné bilietë|zostało tylko|òstało le/i : /zanim się skończ|ostatnie bilety|zostało tylko/i).test(txt) && !ticketsLimited(e || {}))
     problems.push('sformułowanie o kończących się biletach bez potwierdzenia w źródle');
   // „X zaprasza (/ rôczy)” tylko, gdy X jest organizatorem („Rôczimë waji na…” – bez podmiotu, w imieniu Radaru – wolno)
   if ((CSB ? /zaprasza|zaprószô|zapraszô|rôczy\b|rôczą/i : /zaprasza/i).test(txt)) {
@@ -131,6 +131,8 @@ function validateCopy(copy, e) {
     // tekst posta ma być PO KASZUBSKU (13.12.2026): odrzucamy polskie słowa/litery spoza tytułu i nazw ze źródła
     { const pw = polishWordsOutsideFacts(txt, e || {}); if (pw.length) problems.push('tekst po polsku zamiast po kaszubsku: ' + pw.join(', ')); }
     if ((copy.description || '').length >= 40 && !K.looksKashubian(copy.description)) problems.push('opis bez kaszubskich liter – wygląda na polski');
+    // „zdrzódła” (dopełniacz lp. / mianownik lm.) – odmiana niepotwierdzona (docs/glossary-csb.md): tylko zdrój / zdroje / zdrojów
+    { const zd = (txt.match(/[\p{L}]*zdrzód[\p{L}]*/giu) || []).filter(w => !plain([e && e.title, e && e.organizer, e && e.venue].filter(Boolean).join(' ')).includes(plain(w))); if (zd.length) problems.push('niepotwierdzona forma „zdrzódła” – użyj: zdrój / zdroje / zdrojów (' + [...new Set(zd)].join(', ') + ')'); }
   } else {
     // tryb polski (domyślny): bot NIE pisze po kaszubsku – kaszubskie nazwy/tytuły tylko dosłownie ze źródła
     const kw = kashubianWordsOutsideFacts(txt, e || {}); if (kw.length) problems.push('tekst po kaszubsku spoza tytułu/nazw ze źródła: ' + kw.join(', '));
@@ -211,7 +213,7 @@ function composeContestPost(e, copy, kind, daysLeft) {
   if (desc) { lines.push(''); lines.push(desc); }
   lines.push('');
   let cta = (copy.cta || '').trim().replace(/^👉\s*/, '');
-  if (!cta || ticketsLimited(e) === false && (CSB ? /weź bliskich|wezmë blëskich|zabezpiecz bilety|zabezpieczë biletë/i : /weź bliskich|zabezpiecz bilety/i).test(cta)) cta = L.ctaContest;
+  if (!cta || ticketsLimited(e) === false && (CSB ? /weź bliskich|wezmë blëskich|zabezpiecz bilety|zabezpieczë biletë|zabezpieczë bilietë/i : /weź bliskich|zabezpiecz bilety/i).test(cta)) cta = L.ctaContest;
   if (kind !== 'main') {
     cta = cta.replace(CSB ? new RegExp('\\s*[—–-]\\s*' + URGENCY_RE + '\\s*[.!]?$', 'i') : /\s*[—–-]\s*(to już\s+)?(pojutrze|jutro|dzi[śs]|za tydzień|za dwa dni|za \d+ dni)\s*[.!]?$/i, '').replace(/[.!]?$/, '');
     cta += ' — ' + urgencyPhrase(kind, daysLeft);

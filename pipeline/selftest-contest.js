@@ -39,7 +39,7 @@ t('normalizacja: konkurs → kategoria konkursy, turniej sportowy zostaje sporte
 });
 t('post o konkursie: układ, termin zgłoszeń, bez nagród, stała ostatnia linia', () => {
   const p = composePost(ev, { ...copy, description: 'Kònkùrs dlô recytatorów kaszëbsczi lëteraturë. Nôgrodë czekają na laureatów.' }, 'main');
-  for (const s of ['📅 sobòta, 5 czerwińca 2027, gòdz. 10:00', '📝 Zapisë do: 10 môja 2027', '📍 Dom Kultury, Chmielno', '🏛️ Òrganizator: GOKSiR Chmielno', '👥 Dlô kògò: dzecë, młodzëzna i dorosłi', '✍️ Jak sã zgłosëc: zgłoszenia przez szkołę', '🔗 Wicy wiadłów: https://example.org/rm', '#kaszubskiradar #konkurse']) assert(p.includes(s), s);
+  for (const s of ['📅 sobòta, 5 czerwińca 2027, gòdz. 10:00', '📝 Zapisë do: 10 môja 2027', '📍 Dom Kultury, Chmielno', '🏛️ Òrganizator: GOKSiR Chmielno', '👥 Dlô kògò: dzecë, młodzëzna i dorosłi', '✍️ Jak sã zgłosec: zgłoszenia przez szkołę', '🔗 Wicy wiadłów: https://example.org/rm', '#kaszubskiradar #konkurse']) assert(p.includes(s), s);
   assert(!/nagrod|nôgrod|laureat|🎟️/i.test(p), p);
   assert(p.trim().endsWith('Wspòmòżë dzejanié Kaszëbsczégò Radaru https://cuplink.to/dawidzly'));
   assert(!p.includes('undefined'));
