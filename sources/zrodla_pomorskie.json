@@ -3567,8 +3567,8 @@
   "wordpress": "nie",
   "metoda_pobierania": "HTML",
   "priorytet": 3,
-  "aktywne": "tak",
-  "uwagi": "naprawione 16.12.2026: stary adres mbp.slupsk.pl nie odpowiadał; właściwa strona biblioteki to biblioteka.slupsk.pl, czytamy „Kalendarz imprez” (spotkania, wykłady, warsztaty z datami) | źródło ogólne – o kaszubskości decyduje bramka dla każdego wydarzenia",
+  "aktywne": "nie",
+  "uwagi": "naprawione 16.12.2026: stary adres mbp.slupsk.pl nie odpowiadał; właściwa strona biblioteki to biblioteka.slupsk.pl – ustawiony „Kalendarz imprez” (spotkania, wykłady, warsztaty z datami), lokalnie HTTP 200. Pozostawione nieaktywne: w GitHub Actions pobieranie kończy się UND_ERR_CONNECT_TIMEOUT (próbne przebiegi 49903936043 i 49904890510), serwer prawdopodobnie nie przyjmuje połączeń z serwerów GitHub | źródło ogólne – o kaszubskości decyduje bramka dla każdego wydarzenia",
   "kaszubskie": "nie"
  },
  {
@@ -6152,7 +6152,7 @@
   "metoda_pobierania": "HTML",
   "priorytet": 2,
   "aktywne": "tak",
-  "uwagi": "dodane 16.12.2026 (biblioteki kaszubskie): lista aktualności i oferty MBP Lębork – organizator spotkania z E. Pryczkowskim 17.12.2026; treści kaszubskie na stronie (Méster Bëlnégò Czëtaniô, projekt „Czëtôj pò kaszëbskù”, „Kaszubskie opowieści”); brak RSS (/feed/ 404, /wp-json nie odpowiada), czytamy HTML | źródło ogólne – o kaszubskości decyduje bramka dla każdego wydarzenia",
+  "uwagi": "dodane 16.12.2026 (biblioteki kaszubskie): lista aktualności i oferty MBP Lębork – organizator spotkania z E. Pryczkowskim 17.12.2026; treści kaszubskie na stronie (Méster Bëlnégò Czëtaniô, projekt „Czëtôj pò kaszëbskù”, „Kaszubskie opowieści”); brak RSS (/feed/ 404, /wp-json nie odpowiada), czytamy HTML | źródło ogólne – o kaszubskości decyduje bramka dla każdego wydarzenia | próbny przebieg 16.12.2026: pierwsze pobranie z GitHub Actions – timeout, ponowne (run 49904890510) – HTTP 200",
   "kaszubskie": "tak"
  },
  {
