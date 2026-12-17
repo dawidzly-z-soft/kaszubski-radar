@@ -78,8 +78,28 @@ function trimBilety24Listing(text, url) {
   if (end < 0) end = lines.length;
   return lines.slice(start + 1, end).join('\n');
 }
+/**
+ * Kalendarze, w których data stoi w osobnej linii pod tytułem (np. miasto Puck: „Festiwal Kolęd… 2026” / „19 - 12 - 2026”).
+ * slimText usuwa linie będące samą datą, więc tytuł tracił datę. Doklejamy taką datę (z rokiem) na koniec poprzedniej linii z tytułem.
+ */
+const FULL_DATE_LINE = /^\d{1,2}\s*[.\/\-]\s*\d{1,2}\s*[.\/\-]\s*\d{4}\s*r?\.?$|^\d{4}-\d{2}-\d{2}$/;
+function attachStandaloneDates(text) {
+  const lines = String(text).split('\n');
+  const out = [];
+  for (const raw of lines) {
+    const l = raw.replace(/\s+/g, ' ').trim();
+    if (FULL_DATE_LINE.test(l)) {
+      let j = out.length - 1;
+      while (j >= 0 && !out[j].replace(/\s+/g, ' ').trim()) j--;
+      const prev = j >= 0 ? out[j].replace(/\s+/g, ' ').trim() : '';
+      if (prev && prev.length >= 4 && !/[\d]\s*[.\/\-]\s*\d/.test(prev) && !/^zobacz/i.test(prev)) { out[j] = out[j].trimEnd() + ' – ' + l; continue; }
+    }
+    out.push(raw);
+  }
+  return out.join('\n');
+}
 function slimText(text, limit) {
-  text = fixLeadingSlugDates(text);
+  text = attachStandaloneDates(fixLeadingSlugDates(text));
   const seen = new Set(); const lines = [];
   for (let l of text.split('\n')) {
     l = l.replace(/\s+/g, ' ').trim();
@@ -252,4 +272,4 @@ async function fetchSource(src, cfg) {
   }
 }
 
-module.exports = { trimBilety24Listing, fixLeadingSlugDates, wantsBotUa, fetchSource, fetchText, fetchPage, fetchZkpPage, htmlToText, slimText, sha256, isChallengePage, requestHeaders };
+module.exports = { attachStandaloneDates, trimBilety24Listing, fixLeadingSlugDates, wantsBotUa, fetchSource, fetchText, fetchPage, fetchZkpPage, htmlToText, slimText, sha256, isChallengePage, requestHeaders };
