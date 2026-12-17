@@ -6648,5 +6648,24 @@
   "aktywne": "tak",
   "uwagi": "dodane 17.12.2026 (przegląd kalendarzy kaszubskich miast i powiatów): lista wydarzeń The Events Calendar z datą nad tytułem i miejscem; nadchodzące m.in. „Kaszubska Wigilia” 20.12.2026 (Kartuzy), Koncert Noworoczny 6.01.2027, XXI Dzień Jedności Kaszubów 20.03.2027 (Przodkowo). SRC-076 czyta aktualności powiatu | źródło ogólne – o kaszubskości decyduje bramka dla każdego wydarzenia",
   "kaszubskie": "nie"
+ },
+ {
+  "id": "SRC-351",
+  "nazwa": "Miasto Lębork – kalendarz wydarzeń (RSS)",
+  "subregion": "Kaszuby",
+  "typ": "kalendarz",
+  "kategorie": "kultura,koncerty,wydarzenia,Lębork",
+  "url": "https://www.lebork.pl/kalendarz/",
+  "final_url": "https://www.lebork.pl/kalendarz/",
+  "http_status": 200,
+  "zweryfikowane": "TAK – HTTP 200 (sprawdzone 17.12.2026)",
+  "rss": "https://www.lebork.pl/kalendarz.xml",
+  "ical": "nie",
+  "wordpress": "nie",
+  "metoda_pobierania": "RSS",
+  "priorytet": 2,
+  "aktywne": "tak",
+  "uwagi": "dodane 17.12.2026 (druga tura kalendarzy kaszubskich miast i gmin): kanał RSS kalendarza UM Lębork (32 wpisy, m.in. Méster Bëlnégò Czëtaniô 8.12.2026, III Jarmark Bożonarodzeniowy 17–20.12.2026, koncerty w styczniu 2027); data wydarzenia jest w <pubDate> wpisu. Strona /kalendarz jest renderowana JS (205 znaków), dlatego czytamy kanał. SRC-192 czyta tylko pierwszy kanał (feed.xml – aktualności), więc kalendarz nie był pobierany | źródło ogólne – o kaszubskości decyduje bramka dla każdego wydarzenia",
+  "kaszubskie": "nie"
  }
 ]
