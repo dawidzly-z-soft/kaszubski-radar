@@ -61,6 +61,12 @@ function warsawTime(date, hhmm) {
 
 /** Ponowne sprawdzenie źródła przed przypomnieniem: strona dostępna, data nadal w tekście, brak informacji o odwołaniu. */
 async function recheckSource(ev, cfg) {
+  // Wydarzenia dodane ręcznie przez właściciela bez strony źródła (np. z plakatu): nie ma czego sprawdzać – opieramy się na jego danych.
+  if (!ev.official_url) {
+    const ap = ev.verification && ev.verification.approval;
+    if (ap && ap.state === 'approved' && ap.by === 'owner') return { ok: true };
+    return { ok: false, soft: true, reason: 'brak adresu źródła' };
+  }
   try {
     const r = await fetchPage(ev.official_url, cfg);
     if (r.status >= 400) return { ok: false, soft: r.status >= 500 || r.status === 403 || r.status === 429, reason: 'strona źródła: HTTP ' + r.status };
