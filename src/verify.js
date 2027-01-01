@@ -8,7 +8,7 @@
 const { plain } = require('./normalize');
 
 const TICKETS_DEFAULT = 'Informacja o biletach u organizatora';
-const CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie|cancelled|postponed/i;
+const CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|(?<!\p{L})nie\s+(?:odbędzie|odbedzie)|cancelled|postponed/iu;
 const POMORSKIE_POWIATY = ['bytowski','chojnicki','człuchowski','gdański','kartuski','kościerski','kwidzyński','lęborski','malborski','nowodworski','pucki','słupski','starogardzki','sztumski','tczewski','wejherowski','gdańsk','gdynia','sopot','słupsk'];
 
 function todayWarsaw() { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date()); }

@@ -24,7 +24,7 @@ const { findPublishedDuplicate } = require('../../src/dedupe');
 const { isPublishable, canAutoPublish, needsApproval, holdReason, isApprovalRejected } = require('../../src/kashubian');
 const contest = require('../../src/contest');
 
-const CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|nie odbędzie|nie odbedzie/i;
+const CANCEL_RE = /odwołan|odwolan|przełożon|przelozon|anulowan|(?<!\p{L})nie\s+(?:odbędzie|odbedzie)/iu;
 
 /** Odrzuca z kolejki wydarzenie, które powiela już opublikowany/zaplanowany post (to samo miasto+data+godzina, podobny tytuł). W trybie publikacji oznacza je jako rejected, żeby nie wracało do kolejki. */
 async function dropPublishedDuplicates(list, ctx, already = []) {
